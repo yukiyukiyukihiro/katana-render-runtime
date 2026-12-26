@@ -58,7 +58,9 @@ GitHub のブランチ保護（branch protection）では、少なくとも次�
 macOS検査の対象はApple Silicon。保守者はDraftの候補コミットをクリーンな状態で開き、次のコマンドでローカル検査を実行し、結果の要約をPRへ投稿できる。
 
 ```sh
-python3 scripts/release/local_macos_evidence.py --repo HiroyukiFuruno/katana-render-runtime --pr <PR番号> --publish
+bun install --frozen-lockfile
+bun run macos-proof --check
+bun run macos-proof --pr <PR番号> --publish
 ```
 
 Ubuntuの検査範囲判定で、ジョブの割り当て前に証跡を検証する。対象は同じリポジトリのPRに限り、保守者、期限、PR番号、ベースと候補のコミット、検査定義、ツール、ブラウザーを含む全検査の結果を照合する。対象OSはCIの基準と同じメジャーか1つ先に限る。ローカルのJavaはTemurin 25を使い、Graphvizとともに検査用ディレクトリへ展開する。

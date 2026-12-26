@@ -10,6 +10,7 @@
     "#zenuml/*": "./crates/katana-render-runtime/src/markdown/diagram_runtime/source/zenuml/*.ts"
   },
   "scripts": {
+    "macos-proof": "python3 -B node_modules/katana-render-validation/scripts/macos_proof/collect_all.py --repo yukiyukiyukihiro/katana-render-runtime",
     "biome": "biome check --error-on-warnings",
     "runtime-bundle:build": "bun run scripts/runtime-bundles/bundle-runtime.ts --write",
     "runtime-bundle:check": "bun run scripts/runtime-bundles/bundle-runtime.ts --check",
@@ -36,7 +37,7 @@
     "acorn-loose": "^8.5.2",
     "acorn-walk": "^8.3.5",
     "css-tree": "3.2.1",
-    "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#6195a2b53aeb5727c5c5c5fcb5091a584e4ab071",
+    "katana-render-validation": "github:yukiyukiyukihiro/katana-render-validation#7dd20ab416a14d44646bb2983862e491064454da",
     "magic-string": "1.5.3",
     "p-map": "7.1.2",
     "parse5": "8.1.1",
