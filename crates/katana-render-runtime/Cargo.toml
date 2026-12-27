@@ -40,14 +40,14 @@ name = "assets_compat"
 path = "tests/assets_compat.rs"
 
 [dependencies]
-katana-render-contract = "0.1.0"
-katana-render-support = "0.1.0"
-katana-render-drawio = "0.4.27"
+katana-render-contract = "0.1.1"
+katana-render-support = "0.1.1"
+katana-render-drawio = "0.4.28"
 katana-render-html = "0.4.27"
-katana-render-mathjax = "0.4.28"
-katana-render-mermaid = "0.4.26"
-katana-render-plantuml = "0.4.27"
-katana-svg-engine = "0.4.51"
+katana-render-mathjax = "0.4.29"
+katana-render-mermaid = "0.4.27"
+katana-render-plantuml = "0.4.28"
+katana-svg-engine = "0.4.52"
 
 [dev-dependencies]
 katana-render-runtime-assets.workspace = true
