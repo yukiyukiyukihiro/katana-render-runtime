@@ -13,7 +13,9 @@ fn legacy_markup(changes_pixels: bool) -> String {
         ""
     };
     /* WHY: divは既定focus描画がなく、no-op clickの画素差を混ぜない。 */
-    format!("<html><head><style>body{{margin:0}}#target{{position:absolute;left:10px;top:10px;width:100px;height:60px;background:#f00}}</style></head><body><div id=target{handler}>go</div></body></html>")
+    format!(
+        "<html><head><style>body{{margin:0}}#target{{position:absolute;left:10px;top:10px;width:100px;height:60px;background:#f00}}</style></head><body><div id=target{handler}>go</div></body></html>"
+    )
 }
 
 fn legacy_inputs(
