@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import { inspectOwnedValidationContract } from "./owned-validation-contract";
+import { inspectMoonCacheFixtureRoute } from "./owned-validation-contract";
 import { writeJson } from "./validation-fixture-writer";
 import {
   type MoonRootFixtureConfig,
@@ -108,11 +108,11 @@ export function validationMoonInvalidation(): void {
     );
     mutate(config);
     writeJson(root, "moon.yml", config);
-    const report = inspectOwnedValidationContract(root);
-    expect(report.moonCacheFixture.ownerAstVerified).toBe(true);
-    expect(report.moonCacheFixture.ownerVerified).toBe(false);
-    expect(report.moonCacheFixture.rootDagVerified).toBe(false);
-    expect(report.issues).toContainEqual(
+    const { binding, issues } = inspectMoonCacheFixtureRoute(root);
+    expect(binding.ownerAstVerified).toBe(true);
+    expect(binding.ownerVerified).toBe(false);
+    expect(binding.rootDagVerified).toBe(false);
+    expect(issues).toContainEqual(
       expect.objectContaining({ code: "moon-cache-fixture-root-dag-unverified", path: "moon.yml" }),
     );
   });
