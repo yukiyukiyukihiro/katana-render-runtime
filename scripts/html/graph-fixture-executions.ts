@@ -58,6 +58,14 @@ export function duplicationFixtureExecutions(
   };
 }
 
+// CLI の引数解決から PNG 出力までを同じ呼び出し経路として確認する。
+const DRAWIO_CLI_SOURCES = {
+  "main.rs": "2912ee3ce781f3f562d10c3a8988741b0d10c57fa259aee8bb7eae3e9e0c5a17",
+  "commands.rs": "05914f7114509dde1efc138a3eb0ab625c39213a613717bcf241dbd175faa3ad",
+  "diagram_cmd.rs": "d67773372f36ec1a60178c8b96c16a2bab39690ef49fd5f2a96dfeb3cc642d71",
+  "rasterize.rs": "10d7855341505b9905df31755c433c6bd7b21196b05fc8b8ebdcc3e450e8087f",
+} as const;
+
 export function drawioCandidateExecutions(
   module: Record<string, unknown>,
   source: string,
@@ -70,19 +78,12 @@ export function drawioCandidateExecutions(
     sourceDigest(source) !== "1f5656e1851acaeb54e000943ea2895e5f70873362aa3cedb782f49f07ee86f3"
   )
     return result;
-  const entrypoint = "crates/katana-render-runtime-cli/src/main.rs";
-  const producer = "crates/katana-render-runtime-cli/src/diagram_cmd.rs";
-  const entrypointSource = context.read(entrypoint);
-  const producerSource = context.read(producer);
-  if (
-    entrypointSource === undefined ||
-    producerSource === undefined ||
-    sourceDigest(entrypointSource) !==
-      "2912ee3ce781f3f562d10c3a8988741b0d10c57fa259aee8bb7eae3e9e0c5a17" ||
-    sourceDigest(producerSource) !==
-      "7ae6af316a170f7a58b1b59f22155e1463d00c6d88b21f5d7b2a461be8ae3caa"
-  )
-    return result;
+  const directory = "crates/katana-render-runtime-cli/src";
+  for (const [file, reviewed] of Object.entries(DRAWIO_CLI_SOURCES)) {
+    const input = context.read(`${directory}/${file}`);
+    if (input === undefined || sourceDigest(input) !== reviewed) return result;
+  }
+  const entrypoint = `${directory}/main.rs`;
   const calls = astNodes(module).filter((node) => {
     if (node.type !== "CallExpression") return false;
     const process = processMethod(object(node.callee), processes);
