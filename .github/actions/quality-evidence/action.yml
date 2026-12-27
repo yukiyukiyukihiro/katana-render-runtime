@@ -1,5 +1,5 @@
 name: KRR quality evidence
-description: Run quality evidence for katana-render-runtime
+description: Collect KRR quality evidence and diagnose root coverage failures
 inputs:
   result:
     description: Status of the caller before collecting evidence
@@ -15,10 +15,9 @@ runs:
           echo 'Coverage diagnostic: disk usage'
           df -h
           echo 'Coverage diagnostic: process table'
-          ps -eo pid,ppid,stat,etime,cmd --sort=-etime | head -80
-          echo 'Coverage diagnostic: llvm-cov summary'
-          cargo llvm-cov report --summary-only
-          cargo llvm-cov report --show-missing-lines
+          ps -eo pid,ppid,stat,etime,comm --sort=-etime | head -80
+          echo 'Coverage diagnostic: krr-coverage profile'
+          just native-root-coverage-detail
 
       - name: Record Ubuntu build disk usage after coverage
         if: always()

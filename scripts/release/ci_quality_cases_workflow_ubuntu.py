@@ -43,6 +43,10 @@ class LinuxQualityWorkflowTests(WorkflowContractBase):
         coverage = workflow[workflow.index("- name: Run coverage") :]
         self.assertIn("timeout-minutes: 45", coverage)
         self.assertIn("- name: Diagnose coverage failure", coverage)
+        diagnostic = coverage.split("- name: Diagnose coverage failure", 1)[1].split("- name:", 1)[0]
+        self.assertIn("ps -eo pid,ppid,stat,etime,comm --sort=-etime", diagnostic)
+        self.assertIn("just native-root-coverage-detail", diagnostic)
+        self.assertNotIn("cargo llvm-cov report", diagnostic)
         self.assertIn("- name: Record immutable PR base evidence", workflow)
         self.assertIn("- name: Upload immutable PR base evidence", workflow)
         self.assertIn("ci-quality-evidence-${{ github.run_id }}-${{ github.run_attempt }}", workflow)

@@ -50,7 +50,7 @@ runs:
         if: startsWith(github.head_ref, 'release/v')
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-preflight-ubuntu-stable-all-features
+          shared-key: release-preflight-ubuntu-stable-all-features-${{ hashFiles('Cargo.lock', 'scripts/html/performance-harness/Cargo.lock') }}
 
       - name: Repair cached V8 archive on Ubuntu
         if: startsWith(github.head_ref, 'release/v')

@@ -59,7 +59,7 @@ runs:
         if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: ci-v2-${{ inputs.os }}-stable-default
+          shared-key: ci-v2-${{ inputs.os }}-stable-default-${{ hashFiles('Cargo.lock', 'scripts/html/performance-harness/Cargo.lock') }}
 
       - name: Install Bun
         if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')
