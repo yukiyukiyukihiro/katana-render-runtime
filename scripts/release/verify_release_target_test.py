@@ -8,6 +8,7 @@ try:
     from release_history_cases import HistoryTests as HistoryTests
     from release_manifest_cases import ManifestTests as ManifestTests
     from release_squash_cases import SquashTests as SquashTests
+    from release_transition_cases import TransitionTests as TransitionTests
 finally:
     sys.path.pop(0)
 

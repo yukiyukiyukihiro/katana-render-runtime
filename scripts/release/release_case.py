@@ -19,8 +19,8 @@ assert MODULE_SPEC is not None and MODULE_SPEC.loader is not None
 VERIFY_RELEASE_TARGET = util.module_from_spec(MODULE_SPEC)
 sys.modules[MODULE_SPEC.name] = VERIFY_RELEASE_TARGET
 MODULE_SPEC.loader.exec_module(VERIFY_RELEASE_TARGET)
-CANDIDATE_VERSION = "v0.4.28"
-PREVIOUS_VERSION = "v0.4.27"
+CANDIDATE_VERSION = "v0.4.29"
+PREVIOUS_VERSION = "v0.4.28"
 REQUIRED_RELEASE_COMMITS = VERIFY_RELEASE_TARGET.REQUIRED_RELEASE_COMMITS
 REQUIRED_CANDIDATE_ANCESTORS = (
     VERIFY_RELEASE_TARGET.REQUIRED_RELEASE_CANDIDATE_ANCESTORS
@@ -29,6 +29,7 @@ REQUIRED_CANDIDATE_ANCESTORS = (
 REJECTED_STALE_V0426_VALIDATION_SNAPSHOT = "536658729364519837b50b10e1fb2ad8139ced1e"
 REJECTED_V0426_VALIDATION_SNAPSHOT = "db20e187c39e56589dadb2356da150bd3e820987"
 PUBLISHED_V0427_SNAPSHOT = "c2bb1dea0b958e92a2b617ffff12850b11e3c032"
+PUBLISHED_V0428_SNAPSHOT = "06eb812c91706c62b8b83f58fad2ce2d9aaeee98"
 PUBLISHED_V0426_SNAPSHOT = "e48463b05508d2562193407d2147633b5e546f5c"
 PUBLISHED_V0422_SNAPSHOT = "185d056de67282a4056729296e57c164a6a343d6"
 PUBLISHED_V0422_RELEASE_BASE = "7f984d16400fe3e097a3380dd7641d78c5852352"
@@ -59,18 +60,23 @@ class ReleaseCase(unittest.TestCase):
         return self.run_check(CANDIDATE_VERSION, PREVIOUS_VERSION, head_ref, cwd)
 
     def run_published_v0427(self, latest: str, ref: str) -> subprocess.CompletedProcess[str]:
+        return self.run_published("v0.4.27", PUBLISHED_V0427_SNAPSHOT, latest, ref)
+
+    def run_published(
+        self, version: str, snapshot: str, latest: str, ref: str
+    ) -> subprocess.CompletedProcess[str]:
         # 公開当時の検査器と補助モジュールを同じコミットから取り出す。
         with tempfile.TemporaryDirectory() as directory:
             for filename in (
                 SCRIPT.name, "release_target_cli.py", "release_target_core.py", "release_target_manifest.py",
             ):
-                revision = f"{PUBLISHED_V0427_SNAPSHOT}:scripts/release/{filename}"
+                revision = f"{snapshot}:scripts/release/{filename}"
                 content = subprocess.check_output(
                     ["git", "show", revision], cwd=REPOSITORY_ROOT, env=isolated_git_environment()
                 )
                 (Path(directory) / filename).write_bytes(content)
             return self.run_check(
-                "v0.4.27", latest, ref, REPOSITORY_ROOT, script=Path(directory) / SCRIPT.name
+                version, latest, ref, REPOSITORY_ROOT, script=Path(directory) / SCRIPT.name
             )
 
     def run_check(
