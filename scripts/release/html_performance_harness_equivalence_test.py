@@ -1,7 +1,9 @@
 """The historical harness accepts only the proven RSS extraction."""
 from __future__ import annotations
 
+import functools
 import hashlib
+import io
 import subprocess
 import unittest
 from pathlib import Path
@@ -9,15 +11,40 @@ from pathlib import Path
 import html_performance_harness_equivalence as equivalence
 
 
-def harness_sources(revision: str) -> dict[str, bytes]:
+PRE_RETENTION = "a6b21479204f13feb41eeb3e668c97b0781ab7e0"
+PUBLISHED_PROBE = "06eb812c91706c62b8b83f58fad2ce2d9aaeee98"
+SPLIT_PROBE = "e361800c1d1c7a034bc621ae00937421e1bdac6b"
+
+
+@functools.cache
+def _historical_blobs(revision: str) -> tuple[tuple[str, bytes], ...]:
     root = Path(__file__).resolve().parents[2]
-    paths = subprocess.check_output(
-        ["git", "--no-replace-objects", "ls-tree", "-r", "--name-only", revision,
-         "--", equivalence.ROOT], cwd=root, text=True,
-    ).splitlines()
-    return {path: subprocess.check_output(
-        ["git", "--no-replace-objects", "show", f"{revision}:{path}"], cwd=root,
-    ) for path in paths}
+    git = ["git", "--no-replace-objects"]
+    tree = subprocess.check_output(
+        [*git, "ls-tree", "-rz", revision, "--", equivalence.ROOT], cwd=root,
+    )
+    entries = [row.split(b"\t", 1) for row in tree.split(b"\0") if row]
+    blobs = [(meta.split()[2], path.decode()) for meta, path in entries]
+    stream = io.BytesIO(subprocess.check_output(
+        [*git, "cat-file", "--batch"], input=b"".join(oid + b"\n" for oid, _ in blobs), cwd=root,
+    ))
+    result = []
+    for oid, path in blobs:
+        actual, kind, size = stream.readline().split()
+        if actual != oid or kind != b"blob":
+            raise ValueError(f"unexpected historical blob: {path}")
+        content = stream.read(int(size))
+        if len(content) != int(size) or stream.read(1) != b"\n":
+            raise ValueError(f"incomplete historical blob: {path}")
+        result.append((path, content))
+    if not result or stream.read():
+        raise ValueError("unexpected historical harness inventory")
+    return tuple(result)
+
+
+def harness_sources(revision: str) -> dict[str, bytes]:
+    # 負例で書き換える辞書をテスト間で共有しない。
+    return dict(_historical_blobs(revision))
 
 
 class HarnessEquivalenceTest(unittest.TestCase):
@@ -40,11 +67,10 @@ class HarnessEquivalenceTest(unittest.TestCase):
                         b'[[bin]]\nname = "diagram_resource_probe"\npath = "src/bin/diagram_resource_probe.rs"\n')
         other = equivalence.ROOT + "src/measurement.rs"
         self.old = {equivalence.MANIFEST: manifest, equivalence.MAIN: old_main.encode(), other: b"timing"}
-        probe = (Path(__file__).resolve().parents[2] / equivalence.PROBE).read_bytes()
+        published = harness_sources(PUBLISHED_PROBE)
         self.current = {equivalence.MANIFEST: new_manifest, equivalence.MAIN: current_main.encode(),
-                        equivalence.RSS: rss.encode(), equivalence.PROBE: probe,
-                        equivalence.PROBE_TEST: (Path(__file__).resolve().parents[2]
-                                                 / equivalence.PROBE_TEST).read_bytes(),
+                        equivalence.RSS: rss.encode(), equivalence.PROBE: published[equivalence.PROBE],
+                        equivalence.PROBE_TEST: published[equivalence.PROBE_TEST],
                         other: b"timing"}
 
     def verify(self) -> None:
@@ -57,6 +83,11 @@ class HarnessEquivalenceTest(unittest.TestCase):
     def test_only_rss_extraction_and_independent_diagnostic_are_accepted(self) -> None:
         self.verify()
 
+    def test_split_probe_does_not_qualify_as_the_published_diagnostic(self) -> None:
+        self.current[equivalence.PROBE] = harness_sources(SPLIT_PROBE)[equivalence.PROBE]
+        with self.assertRaisesRegex(ValueError, "harness diagnostic source differs"):
+            self.verify()
+
     def test_historical_two_file_diagnostic_remains_accepted(self) -> None:
         del self.current[equivalence.PROBE_TEST]
         self.current[equivalence.PROBE] = subprocess.check_output(
@@ -66,7 +97,7 @@ class HarnessEquivalenceTest(unittest.TestCase):
         self.verify()
 
     def test_pinned_history_accepts_only_the_reviewed_retention_addition(self) -> None:
-        self.old = harness_sources("a6b21479")
+        self.old = harness_sources(PRE_RETENTION)
         self.current = harness_sources("fe5b455bdc041a102b4eb9cc0d146380357efb33")
         self.verify()
         for path in ("src/main.rs", "src/retention.rs", "src/retention_tests.rs",
@@ -95,8 +126,8 @@ class HarnessEquivalenceTest(unittest.TestCase):
             self.verify()
 
     def test_pinned_history_accepts_only_the_reviewed_retention_diagnostic(self) -> None:
-        self.old = harness_sources("a6b21479")
-        self.current = harness_sources("e6f04044")
+        self.old = harness_sources(PRE_RETENTION)
+        self.current = harness_sources("e6f040448f2efd3048f59000f8aa90371a467613")
         self.verify()
         old_retention = harness_sources("fe5b455bdc041a102b4eb9cc0d146380357efb33")
         for path, unexpected in (
@@ -114,7 +145,7 @@ class HarnessEquivalenceTest(unittest.TestCase):
                 self.current[path] = previous
 
     def test_reviewed_v026_coverage_delta_preserves_historical_measurement(self) -> None:
-        self.old = harness_sources("a6b21479")
+        self.old = harness_sources(PRE_RETENTION)
         self.current = harness_sources("e35fff83ca026e6d413fb9176517d048e12f6a9b")
         self.verify()
         for path in (*equivalence._COVERAGE_DELTA, equivalence.MAIN,
