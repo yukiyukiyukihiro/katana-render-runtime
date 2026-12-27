@@ -15,7 +15,7 @@ on:
         description: Platform requiring the correction
         required: true
         type: choice
-        options: [linux, macos, windows]
+        options: [linux, macos, windows, linux-root-coverage]
       rust_cases:
         description: JSON array of exact Rust test names
         required: true
@@ -43,7 +43,7 @@ env:
 
 jobs:
   target:
-    if: github.ref == 'refs/heads/release/verify'
+    if: github.ref == 'refs/heads/release/verify' && inputs.target_os != 'linux-root-coverage'
     runs-on: ${{ fromJSON('{"linux":"ubuntu-latest","macos":"macos-latest","windows":"windows-latest"}')[inputs.target_os] }}
     timeout-minutes: 90
     defaults:
@@ -124,3 +124,66 @@ jobs:
           name: os-limited-fix-${{ inputs.head_sha }}
           path: ${{ steps.verify.outputs.receipt }}
           if-no-files-found: error
+
+  # 限定診断は OS 修正の証跡を発行せず、公開前の全件 CI と区別する。
+  linux-root-coverage:
+    if: github.ref == 'refs/heads/release/verify' && inputs.target_os == 'linux-root-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BASE_SHA: ${{ inputs.base_sha }}
+      HEAD_SHA: ${{ inputs.head_sha }}
+    steps:
+      - name: Validate candidate identities
+        run: |
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the diagnostic to the release branch
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse origin/release/v0.4.29)" = "$HEAD_SHA"
+          test "$(git rev-parse origin/master)" = "$BASE_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
+      - uses: ./.github/actions/native-tools
+        with: {os: ubuntu-latest, platform: linux64, mac_reuse: 'false'}
+      - name: Prepare coverage prerequisites
+        run: |
+          python3 -B scripts/release/repair_cached_v8.py
+          python3 scripts/build/initialize_ci_capacity_state.py --root "$PWD"
+          bash scripts/release/install-linux-runtime-prerequisites.sh
+      - uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@5bc2a09275d7e20339de4b3a6828cb65538bfabe
+      - name: Prepare browser and image tools
+        run: |
+          bunx playwright install --with-deps chrome chromium
+          mkdir -p "$RUNNER_TEMP/imagemagick/bin"
+          cd "$RUNNER_TEMP/imagemagick"
+          curl --fail --location --retry 3 --output imagemagick.AppImage https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-33/ImageMagick-7.1.2-33-gcc-x86_64.AppImage
+          printf '%s  %s\n' af598b07ab4dd8b8123623602dc9fc69d5e32185a36fd3739795a0deb02c1fb7 imagemagick.AppImage | sha256sum --check
+          chmod +x imagemagick.AppImage
+          ./imagemagick.AppImage --appimage-extract > /dev/null
+          ln -s ../squashfs-root/AppRun bin/magick
+          echo "$RUNNER_TEMP/imagemagick/bin" >> "$GITHUB_PATH"
+      - name: Run the Linux root coverage producer
+        timeout-minutes: 45
+        run: |
+          if [[ -d target ]]; then du -s -B1 target; fi
+          just root-test-and-coverage
+      - name: Record build size and coverage stage results
+        if: always()
+        run: |
+          if [[ -d target ]]; then du -s -B1 target; fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          attempts = Path('tmp/quality/standalone-performance-coverage/root-nextest-attempts')
+          for result in sorted(attempts.glob('*/*/result.json')):
+              stage = result.parent.name
+              if stage in {'clean', 'tests', 'report'}:
+                  data = json.loads(result.read_bytes())
+                  print(stage, int(data['exit']), float(data['seconds']))
+          PY
