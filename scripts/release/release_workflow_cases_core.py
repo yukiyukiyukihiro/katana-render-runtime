@@ -72,7 +72,7 @@ class ReleaseWorkflowCoreTest(ReleaseWorkflowContractBase):
         self.assertNotIn("with:", fonts)
         self.assertNotIn("continue-on-error:", fonts)
         ref = re.search(
-            r"^        uses: HiroyukiFuruno/katana-render-validation/\.github/actions/"
+            r"^        uses: yukiyukiyukihiro/katana-render-validation/\.github/actions/"
             r"linux-fonts@([0-9a-f]{40})$", fonts, re.MULTILINE,
         )
         self.assertIsNotNone(ref)

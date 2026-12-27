@@ -68,7 +68,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target-version", required=True)
     parser.add_argument("--latest-version")
-    parser.add_argument("--repo", default="HiroyukiFuruno/katana-render-runtime")
+    parser.add_argument("--repo", default="yukiyukiyukihiro/katana-render-runtime")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--head-ref", default="HEAD")
     parser.add_argument("--print-release-manifest", action="store_true")

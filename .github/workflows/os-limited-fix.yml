@@ -103,7 +103,7 @@ jobs:
 
       - name: Install verified Linux rendering fonts
         if: inputs.target_os == 'linux'
-        uses: HiroyukiFuruno/katana-render-validation/.github/actions/linux-fonts@6195a2b53aeb5727c5c5c5fcb5091a584e4ab071
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@5bc2a09275d7e20339de4b3a6828cb65538bfabe
       - name: Install macOS Graphviz
         if: inputs.target_os == 'macos'
         run: brew install graphviz

@@ -103,6 +103,7 @@ class EvidenceScopeCases(MacWorkflowContractBase):
 
     def test_previous_workflow_hash_cannot_satisfy_the_current_scope(self) -> None:
         previous_hashes = (
+            "045526dabbedcd9118d5119328483c71846dfc85c61d77c7b6bc4f4eabf3f5e2",
             "de32be96be953735f1119cc39c6b44d3441faab8440e16a1182d35132c8f05d8",
             "31dc702d27315a94b788ef892f915540672309df17704ff39051a02de77f4903",
             "90c725cbb7b4340db893396ec34859e5d2d3bef23d53d04de7e54a60024d9981",
