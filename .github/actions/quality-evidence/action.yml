@@ -16,8 +16,21 @@ runs:
           df -h
           echo 'Coverage diagnostic: process table'
           ps -eo pid,ppid,stat,etime,comm --sort=-etime | head -80
-          echo 'Coverage diagnostic: krr-coverage profile'
-          just native-root-coverage-detail
+          # 失敗した計測の出力だけを調べ、別のプロファイルで再集計しない。
+          echo 'Coverage diagnostic: allocated bytes'
+          for path in target target/llvm-cov-target/krr-coverage; do
+            if [[ -d "$path" ]]; then du -s -B1 "$path"; fi
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          attempts = Path('tmp/quality/standalone-performance-coverage/root-nextest-attempts')
+          for result in sorted(attempts.glob('*/*/result.json')):
+              stage = result.parent.name
+              if stage in {'clean', 'tests', 'report'}:
+                  data = json.loads(result.read_bytes())
+                  print(stage, int(data['exit']), float(data['seconds']))
+          PY
 
       - name: Record Ubuntu build disk usage after coverage
         if: always()

@@ -1,11 +1,30 @@
 from __future__ import annotations
 
+import subprocess
+import sys
+import tempfile
+import textwrap
+from pathlib import Path
+
 from ci_contract_workflow import expanded_ci, legacy_ci
 from ci_quality_cases_evidence_base import MODULE, PINNED_SETUP_UV_STEP
 from ci_quality_cases_evidence_support import WorkflowContractBase
 
 
 class LinuxQualityWorkflowTests(WorkflowContractBase):
+    def test_diagnostic_only_reports_the_original_coverage_stages(self) -> None:
+        action = expanded_ci().split("- name: Diagnose coverage failure", 1)[1].split("- name:", 1)[0]
+        code = textwrap.dedent(action.split("python3 - <<'PY'\n", 1)[1]).split("\nPY", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "tmp/quality/standalone-performance-coverage/root-nextest-attempts"
+            for stage in ("clean", "tests", "report", "unrelated"):
+                result = root / "attempt" / stage / "result.json"
+                result.parent.mkdir(parents=True)
+                status = 1 if stage == "report" else 0
+                result.write_text(f'{{"exit":{status},"seconds":1.5,"extra":"unused"}}', encoding="utf-8")
+            output = subprocess.check_output([sys.executable, "-c", code], text=True, cwd=tmp)
+        self.assertEqual(output.splitlines(), ["clean 0 1.5", "report 1 1.5", "tests 0 1.5"])
+
     def test_ubuntu_ci_owns_the_quality_steps_and_bounded_coverage(self) -> None:
         workflow = expanded_ci()
         test_job = workflow[workflow.index("  test:\n") : workflow.index("  paired-performance:\n")]
@@ -45,7 +64,9 @@ class LinuxQualityWorkflowTests(WorkflowContractBase):
         self.assertIn("- name: Diagnose coverage failure", coverage)
         diagnostic = coverage.split("- name: Diagnose coverage failure", 1)[1].split("- name:", 1)[0]
         self.assertIn("ps -eo pid,ppid,stat,etime,comm --sort=-etime", diagnostic)
-        self.assertIn("just native-root-coverage-detail", diagnostic)
+        self.assertIn("target/llvm-cov-target/krr-coverage", diagnostic)
+        self.assertIn("root-nextest-attempts", diagnostic)
+        self.assertNotIn("just ", diagnostic)
         self.assertNotIn("cargo llvm-cov report", diagnostic)
         self.assertIn("- name: Record immutable PR base evidence", workflow)
         self.assertIn("- name: Upload immutable PR base evidence", workflow)
