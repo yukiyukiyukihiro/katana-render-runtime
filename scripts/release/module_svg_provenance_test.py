@@ -34,8 +34,7 @@ class ModuleSvgProvenanceTest(unittest.TestCase):
         engine_manifest.parent.mkdir(parents=True)
         engine_manifest.write_text(
             "[dependencies.harfrust]\nversion = \"0.16.2\"\n"
-            "[dependencies.skrifa]\nversion = \"^0.50\"\n"
-            "[dependencies.svg_harfrust]\nversion = \"0.12.0\"\npackage = \"harfrust\"\n",
+            "[dependencies.skrifa]\nversion = \"^0.50\"\n",
             encoding="utf-8",
         )
         (engine_manifest.parent / ".cargo_vcs_info.json").write_text(json.dumps({"git": {"sha1": "a" * 40, "dirty": False}}), encoding="utf-8")
@@ -45,8 +44,6 @@ class ModuleSvgProvenanceTest(unittest.TestCase):
         (self.root / "Cargo.lock").write_text(
             f"[[package]]\nname = \"katana-svg-engine\"\nversion = \"{VERSION}\"\n"
             f"source = \"{REGISTRY}\"\nchecksum = \"{'b' * 64}\"\n\n"
-            "[[package]]\nname = \"harfrust\"\nversion = \"0.12.0\"\n"
-            f"source = \"{REGISTRY}\"\nchecksum = \"{'c' * 64}\"\n\n"
             "[[package]]\nname = \"harfrust\"\nversion = \"0.16.2\"\n"
             f"source = \"{REGISTRY}\"\nchecksum = \"{'d' * 64}\"\n\n"
             "[[package]]\nname = \"skrifa\"\nversion = \"0.50.0\"\n"
@@ -57,33 +54,54 @@ class ModuleSvgProvenanceTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.directory.cleanup()
 
-    def metadata(self, alias: bool = True) -> dict[str, object]:
+    def metadata(self) -> dict[str, object]:
         engine_dependencies = [dependency("harfrust", "^0.16.2"), dependency("skrifa", "^0.50")]
-        if alias:
-            engine_dependencies.append(dependency("harfrust", "^0.12.0", "svg_harfrust"))
         runtime_id = "path+file:///workspace/katana-render-runtime#0.4.27"
         return {
             "packages": [
                 package("katana-render-runtime", "0.4.27", None, "/workspace/katana-render-runtime/Cargo.toml", [dependency("katana-svg-engine", f"^{VERSION}")]),
                 package("katana-svg-engine", VERSION, REGISTRY, str(self.root / "registry/katana-svg-engine/Cargo.toml"), engine_dependencies),
-                package("harfrust", "0.12.0", REGISTRY, "/registry/harfrust/Cargo.toml", []),
                 package("harfrust", "0.16.2", REGISTRY, "/registry/harfrust/Cargo.toml", []),
                 package("skrifa", "0.50.0", REGISTRY, "/registry/skrifa/Cargo.toml", []),
             ],
             "resolve": {"nodes": [
                 {"id": runtime_id, "deps": [{"name": "katana_svg_engine", "pkg": ENGINE_ID}]},
-                {"id": ENGINE_ID, "deps": [{"name": "svg_harfrust", "pkg": f"{REGISTRY}#harfrust@0.12.0"}, {"name": "harfrust", "pkg": f"{REGISTRY}#harfrust@0.16.2"}, {"name": "skrifa", "pkg": f"{REGISTRY}#skrifa@0.50.0"}]},
+                {"id": ENGINE_ID, "deps": [{"name": "harfrust", "pkg": f"{REGISTRY}#harfrust@0.16.2"}, {"name": "skrifa", "pkg": f"{REGISTRY}#skrifa@0.50.0"}]},
             ]},
         }
 
     def test_registry_engine_and_font_closure_pass(self) -> None:
         MODULE.verify_split_svg(self.root, self.metadata())
 
-    def test_missing_engine_alias_fails_closed(self) -> None:
+    def test_missing_normal_harfrust_dependency_fails_closed(self) -> None:
         manifest = self.root / "registry/katana-svg-engine/Cargo.toml"
-        manifest.write_text(manifest.read_text(encoding="utf-8").split("[dependencies.svg_harfrust]")[0], encoding="utf-8")
+        body = manifest.read_text(encoding="utf-8")
+        manifest.write_text(body.removeprefix('[dependencies.harfrust]\nversion = "0.16.2"\n'), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "manifest dependency"):
-            MODULE.verify_split_svg(self.root, self.metadata(alias=False))
+            MODULE.verify_split_svg(self.root, self.metadata())
+
+    def test_missing_normal_skrifa_dependency_fails_closed(self) -> None:
+        manifest = self.root / "registry/katana-svg-engine/Cargo.toml"
+        manifest.write_text(manifest.read_text(encoding="utf-8").split("[dependencies.skrifa]")[0], encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "manifest dependency"):
+            MODULE.verify_split_svg(self.root, self.metadata())
+
+    def test_harfrust_alias_duplicate_fails_closed(self) -> None:
+        manifest = self.root / "registry/katana-svg-engine/Cargo.toml"
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8")
+            + '[dependencies.svg_harfrust]\nversion = "0.12.0"\npackage = "harfrust"\n',
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "manifest dependency|duplicate|alias"):
+            MODULE.verify_split_svg(self.root, self.metadata())
+
+    def test_local_harfrust_replacement_fails_closed(self) -> None:
+        manifest = self.root / "registry/katana-svg-engine/Cargo.toml"
+        body = manifest.read_text(encoding="utf-8")
+        manifest.write_text(body.replace('version = "0.16.2"', 'version = "0.16.2"\npath = "../harfrust"'), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "manifest dependency|registry|local"):
+            MODULE.verify_split_svg(self.root, self.metadata())
 
     def test_lock_checksum_or_source_proof_mismatch_fails_closed(self) -> None:
         lock = self.root / "Cargo.lock"
@@ -91,10 +109,32 @@ class ModuleSvgProvenanceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source SHA or checksum"):
             MODULE.verify_split_svg(self.root, self.metadata())
 
-    def test_previous_pinned_font_requirement_fails_closed(self) -> None:
+    def test_renamed_metadata_dependency_fails_closed(self) -> None:
+        metadata = self.metadata()
+        packages = cast(list[dict[str, object]], metadata["packages"])
+        dependencies = cast(list[dict[str, object]], packages[1]["dependencies"])
+        dependencies.append(dependency("harfrust", "^0.12.0", "legacy_font"))
+        with self.assertRaisesRegex(ValueError, "normal dependency"):
+            MODULE.verify_split_svg(self.root, metadata)
+
+    def test_parallel_resolution_of_old_harfrust_fails_closed(self) -> None:
+        metadata = self.metadata()
+        resolve = cast(dict[str, list[dict[str, object]]], metadata["resolve"])
+        edges = cast(list[dict[str, str]], resolve["nodes"][1]["deps"])
+        edges.append({"name": "legacy_font", "pkg": f"{REGISTRY}#harfrust@0.12.0"})
+        with self.assertRaisesRegex(ValueError, "resolved SVG engine dependency"):
+            MODULE.verify_split_svg(self.root, metadata)
+
+    def test_font_lock_version_mismatch_fails_closed(self) -> None:
+        lock = self.root / "Cargo.lock"
+        lock.write_text(lock.read_text(encoding="utf-8").replace('"0.16.2"', '"0.12.0"'), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Cargo.lock"):
+            MODULE.verify_split_svg(self.root, self.metadata())
+
+    def test_pinned_harfrust_requirement_fails_closed(self) -> None:
         manifest = self.root / "registry/katana-svg-engine/Cargo.toml"
         body = manifest.read_text(encoding="utf-8")
-        manifest.write_text(body.replace('"0.12.0"', '"=0.12.0"'), encoding="utf-8")
+        manifest.write_text(body.replace('"0.16.2"', '"=0.16.2"'), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "manifest dependency"):
             MODULE.verify_split_svg(self.root, self.metadata())
 
