@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { generatedRustContract } from "./owned-generated-assets";
+import { initialReport } from "./owned-initial-report";
+import { NATIVE_WIDTH_BBOX_TRACE, NATIVE_WIDTH_TRACE } from "./owned-input-paths";
 import { hasBunTests, hasPlaywrightTests } from "./owned-javascript";
 import { mathJaxUnusedAuditBinding } from "./owned-mathjax-audit";
 import { metadata } from "./owned-metadata";
@@ -15,10 +17,13 @@ import {
 } from "./owned-playwright-routes";
 import type { OwnedValidationIssue, OwnedValidationReport } from "./owned-report";
 import { rustMembers } from "./owned-rust-workspace";
+import { inspectSources } from "./owned-scan";
 import { readOwnedRepositoryIndex } from "./owned-source-inventory";
-import { parserBodyOnloadTypeScopes } from "./owned-type-scopes";
+import { sourceSafety } from "./owned-source-safety";
+import { parserBodyOnloadTypeScopes, typeScopes } from "./owned-type-scopes";
 import { unitIssues, unitRegistered } from "./owned-unit-lane";
 import { nativeWidthHashFactsBinding } from "./owned-width-binding";
+import { nativeWidthTraceBinding } from "./owned-width-profile";
 
 function routeMetadata(directory: string) {
   const root = fs.realpathSync(directory);
@@ -26,6 +31,23 @@ function routeMetadata(directory: string) {
   const tracked = new Set(index.tracked);
   const visible = new Set([...index.tracked, ...index.untracked]);
   return metadata(root, index, tracked, visible);
+}
+
+export function inspectNativeWidthTraceRoute(
+  directory: string,
+): Pick<OwnedValidationReport, "nativeWidthTrace" | "javascriptTypeCoverage" | "issues"> {
+  const { context, pkg, biome, verifyExternalTools } = routeMetadata(directory);
+  const report = initialReport(context);
+  const inputs = [NATIVE_WIDTH_TRACE, NATIVE_WIDTH_BBOX_TRACE];
+  if (sourceSafety(context, inputs)) {
+    const types = typeScopes(context, pkg);
+    report.nativeWidthTrace = nativeWidthTraceBinding(context, types);
+    const files = inputs.map((name) => path.resolve(context.root, name));
+    inspectSources(context, files, [], report, biome, types);
+  }
+  verifyExternalTools();
+  const { nativeWidthTrace, javascriptTypeCoverage, issues } = report;
+  return { nativeWidthTrace, javascriptTypeCoverage, issues };
 }
 
 export function inspectNativeWidthHashRoute(directory: string): {

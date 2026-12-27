@@ -30,14 +30,12 @@ export function nativeWidthTraceBinding(
   types: TypeScope[],
 ): OwnedValidationReport["nativeWidthTrace"] {
   const present = context.visible.has(NATIVE_WIDTH_TRACE);
-  const consumers = NATIVE_WIDTH_TEST_CONSUMERS.map(
-    (name) => [name, NATIVE_WIDTH_CONSUMER_PINS[name]] as const,
-  );
   const selected = types.find((scope) => scope.name === NATIVE_WIDTH_TYPE_PROFILE);
-  const active = present || consumers.some(([name]) => context.visible.has(name)) || !!selected;
+  const active =
+    present || NATIVE_WIDTH_TEST_CONSUMERS.some((name) => context.visible.has(name)) || !!selected;
   let published: ReturnType<typeof publishedMermaidInputs> | undefined;
   const consumerSources = active
-    ? consumers.map(([name]) => {
+    ? NATIVE_WIDTH_TEST_CONSUMERS.map((name) => {
         if (isPublishedMermaidInput(context.root, name)) {
           published ??= publishedMermaidInputs();
           return { path: name, sha256: published(name).sha256 };
@@ -45,21 +43,7 @@ export function nativeWidthTraceBinding(
         return { path: name, sha256: context.visible.has(name) ? sha(context.read(name)) : null };
       })
     : [];
-  const consumerVerified =
-    active &&
-    consumers.every(([name, expected]) => {
-      if (isPublishedMermaidInput(context.root, name)) {
-        const ownerHash = PUBLISHED_WIDTH_CONSUMER_PINS[name];
-        return (
-          !!ownerHash &&
-          consumerSources.some((row) => row.path === name && row.sha256 === ownerHash)
-        );
-      }
-      return (
-        context.tracked.has(name) &&
-        consumerSources.some((row) => row.path === name && row.sha256 === expected)
-      );
-    });
+  const consumerVerified = active && verifyNativeWidthConsumers(context, consumerSources);
   const typeProfileVerified = nativeWidthTypeProfile(selected);
   if (active) {
     if (!present) add(context, "native-test-trace-missing", NATIVE_WIDTH_TRACE);
@@ -82,4 +66,18 @@ export function nativeWidthTraceBinding(
     typeProfileVerified,
     hostDeclaration: NATIVE_WIDTH_HOST,
   };
+}
+
+export function verifyNativeWidthConsumers(
+  context: Pick<ContractContext, "root" | "tracked">,
+  sources: ReadonlyArray<{ path: string; sha256: string | null }>,
+): boolean {
+  return NATIVE_WIDTH_TEST_CONSUMERS.every((name) => {
+    const published = isPublishedMermaidInput(context.root, name);
+    if (!published && !context.tracked.has(name)) return false;
+    const expected = published
+      ? PUBLISHED_WIDTH_CONSUMER_PINS[name]
+      : NATIVE_WIDTH_CONSUMER_PINS[name];
+    return !!expected && sources.some((row) => row.path === name && row.sha256 === expected);
+  });
 }
