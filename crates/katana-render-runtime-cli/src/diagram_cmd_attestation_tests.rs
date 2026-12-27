@@ -44,6 +44,7 @@ fn fake_bundle(label: &str) -> String {
     )
 }
 
+#[cfg(unix)]
 #[path = "diagram_cmd_attestation_artifact_tests.rs"]
 mod diagram_cmd_attestation_artifact_tests;
 #[path = "diagram_cmd_attestation_capture_tests.rs"]
