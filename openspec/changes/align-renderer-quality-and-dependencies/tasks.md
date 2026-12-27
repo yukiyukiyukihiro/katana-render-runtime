@@ -6,8 +6,8 @@
 
 ## 2. 所有元の更新
 
-- [ ] 2.1 Actions と検査側の固定先を揃え、公開、検証、通常 CI の実行条件を比較する。
-- [ ] 2.2 Rust、JS、検証ツールの直接依存と推移的依存を調べ、各所有元で更新しロックを検証する。
+- [x] 2.1 Actions と検査側の固定先を揃え、公開、検証、通常 CI の実行条件を比較する。
+- [x] 2.2 Rust、JS、検証ツールの直接依存と推移的依存を調べ、各所有元で更新しロックを検証する。
 - [x] 2.3 KRR の CLI、構文検査、計測ハーネスを責務ごとに分け、KAL の厳格な検査を通す。
 - [ ] 2.4 各モジュールの実装、テスト、スクリプトの超過を解消し、行数検査の負例と CI 経路を確認する。
 - [ ] 2.5 KRR の複数言語の検証コードを入出力と所有する状態で分け、全件検査と個別テストで確認する。
@@ -31,4 +31,18 @@
 - [x] `b154dde6` で公開名15個と SVG 関数の呼び出し、型と動作を含む KRR の 42 件が成功。スキップは 0 件。新たな描画比較は各所有元に置く。
 - [x] `owned-validation-contract_test.ts` を Mac で実行した。変更前の `af716b2a` は 748 件中 745 件成功で 3,001.21 秒、`b154dde6` は 738 件すべて成功で 608.85 秒。Mermaid の検査を公開パッケージとの接続確認に整理したため、件数とマシンの負荷が揃った性能比較には使わない。
 - [x] Moon の実行順に関する同じ 33 件を Mac で確認した。全域の解析を呼ぶ場合は 36.16 秒、専用の検査を呼ぶ場合は 13.10 秒。どちらも失敗 0 件。変更後は設定の変更と具体的な拒否理由も検査する。
-- [ ] 先行差分の行数検査は自作 149 件が上限内で、由来を確認した外部ファイルは 9 件。全域検査では自作 2,158 件中 238 件に超過が残る。依存切り替え後の全域と変更対象を再集計する。
+- [x] 依存切り替え後、`origin/master` からの変更対象は自作170件、`805d1992` からは自作1,244件で、どちらも200行超過は0件。外部ファイルは各9件。
+- [ ] 全域検査では自作2,159件中238件に既存超過が残る。外部ファイル323件と区別している。
+
+## 5. 先行公開での確認
+
+- [x] HTML 以外の10リポジトリで、変更対象の自作ファイルを200行以内にする [#166 の子 Issue](https://github.com/yukiyukiyukihiro/katana-render-runtime/issues/166) がすべて完了した。Support、JS Runtime、Bridge、MathJax、PlantUML のマージ後のソースでも 200 行の合格と 201 行の拒否を含む境界テストを各16件確認した。
+- [ ] 既存超過は [共有検証 #97](https://github.com/yukiyukiyukihiro/katana-render-validation/issues/97)、[Mermaid #16](https://github.com/yukiyukiyukihiro/katana-render-mermaid/issues/16)、[Draw.io #12](https://github.com/yukiyukiyukihiro/katana-render-drawio/issues/12)、[JS Runtime #20](https://github.com/yukiyukiyukihiro/katana-js-runtime/issues/20) で追跡する。Draw.io の39件は既存の図形38件と同梱ライブラリ1件で、配布元のハッシュと一致した。JS Runtime の3件は既存の V8 同梱ソース。全域検査には超過として残している。
+- [x] [Mermaid の Mac 採点](https://github.com/yukiyukiyukihiro/katana-render-mermaid/pull/26#issuecomment-8111124535) は英語59件で最低99.085711、日本語58件で最低99.108010。全117件が99点以上だった。[main の検査](https://github.com/yukiyukiyukihiro/katana-render-mermaid/actions/runs/52054321355) は元の測定コミットを維持して結果を保存した。
+- [x] [Draw.io の PR 検査](https://github.com/yukiyukiyukihiro/katana-render-drawio/actions/runs/52052230988) は GitHub の Mac で通常実行した。全25分類610件で最低99.027875、別枠の代表例20件で最低99.523111。[マージ後の検査](https://github.com/yukiyukiyukihiro/katana-render-drawio/actions/runs/52058151498) と同じ630件でスコア、閾値、判定が一致した。
+- [x] [MathJax 0.4.29](https://github.com/yukiyukiyukihiro/katana-render-mathjax/actions/runs/52057155196) は監査60件と Rust 35件が成功した。別に隔離起動専用の2件があり、親テストが実行結果を確認した。
+- [x] 共有検証の開発依存 `object` は 0.41.1 で固定基準の検査226件中5件が失敗したため 0.41.0 を維持した。[共有検証 #128](https://github.com/yukiyukiyukihiro/katana-render-validation/issues/128) で追跡する。KRR 本体の開発依存とは別に解決する。
+- [x] SVG の公開版では文字組みを `harfrust 0.16.2` に統一した。KRR は旧版の併用、ローカルへの差し替え、依存の欠落を拒否する。公開依存の回帰12件、依存が最新かを調べる検査91件が成功した。
+- [x] HTML 以外の9パッケージを公開した。SVG と Bridge は同じリリースで配布した。KRR の解決結果と [配布物の記録](../../../docs/release/module-proofs.json) を、据え置いた HTML 0.4.27 と Draw.io 資産を含む11件で照合した。
+- [x] `d8fd1752` で KRR の公開 API、描画、同梱資産、利用例を含む42件が成功し、スキップは0件。公開済み KRR 0.4.28 と比較した `cargo semver-checks` は223件成功、31件スキップで、破壊的変更の指摘はなかった。依存と資産508件は両方の Cargo.lock を含めて更新状況を確認した。
+- [x] 公開版 Mermaid から読み込んだ Rust の入口を作業コピーで変更し、読み込まれた内容のハッシュが変わり、登録した参照値と一致しなくなることを確認した。関連テスト11件と Biome、型検査が成功した。
