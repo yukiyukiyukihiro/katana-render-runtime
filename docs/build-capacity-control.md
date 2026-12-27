@@ -6,6 +6,10 @@ Justfileのbuildは容量guardを通す。実測に基づく容量上限を超�
 
 標準の容量整理は `scripts/build/cargo_capacity_guard.py` と `cargo_capacity_guard_lock.py` が実行する。`just build-capacity-check` で独立projectを使った容量・所有権・lock・中断時の回帰を実行する。手動の `sweep` / `clean` レシピは、このguardの復旧手順ではない。
 
+Windows の OS 限定検査では、`release/verify` の GitHub ホスト型ランナーに限り、`windows_coverage_guard.py` が [FileStandardInfo の AllocationSize](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_standard_info) をファイルごとに取得する。ハードリンクは一度だけ計上し、通常の固定基準と上限を適用する。実行中のビルド、対象を使うプロセス、計測済みの出力、保護参照の指定、容量超過、計測不能を検出すると検査を停止する。共有領域の自動整理や基準の再設定は行わない。
+
+計測を始める前に状態ファイル、Cargo の出力先、ロックの同一性と領域が空であることを確認する。通常と同じコマンド・ツール版の検査を経て、カバレッジ出力の初期化と指定ケースの実行をそれぞれ排他制御し、終了時も容量と状態を照合する。対象 OS でのテスト名・実行数・変更行カバレッジの照合は全 OS 共通で行う。
+
 現行の固定基準は `scripts/build/capacity-reference.json` に記録し、ビルド前検査が未作成の `tmp/.cargo-capacity-guard-v2.json` を初期化する。過去の計測が参照する旧stateは、そのまま保持する。`CARGO_CAPACITY_FACTOR` は有限値かつ1より大きい値に限る。
 
 v0.4.24の候補 `47d5fee1` の完全品質検査では、20秒間隔の採取で最大7,632,011,264 bytes（7.11 GiB）を確認した。約2回分を収容するため、1回分を7.5 GiBに丸め、固定上限を15 GiBとする。容量超過時の整理開始条件と保護対象の検査は同じ手順で適用する。
