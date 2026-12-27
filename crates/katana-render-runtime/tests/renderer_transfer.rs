@@ -10,11 +10,14 @@ mod html_facade;
 
 #[test]
 fn svg_facade_exposes_preprocessor_and_returns_public_parse_error() {
-    use katana_render_runtime::markdown::svg_rasterize::{SvgRasterizeError, SvgRasterizeOps};
+    use katana_render_runtime::markdown::svg_rasterize::{
+        SvgRasterizeError, SvgRasterizeOps, escape_xml_attribute,
+    };
 
     let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect style="filter:drop-shadow(0 1px rgba(0,0,0,.5))"></svg>"#;
     // 前処理の出力はSVG側で検査し、ここでは公開シグネチャとエラー型を確認する。
     let _: fn(&str) -> String = SvgRasterizeOps::preprocess_for_rasterizer;
+    let _: fn(&str) -> String = escape_xml_attribute;
     assert!(matches!(
         SvgRasterizeOps::rasterize_svg(svg, 1.0),
         Err(SvgRasterizeError::ParseFailed(_))
