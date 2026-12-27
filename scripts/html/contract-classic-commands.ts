@@ -3,7 +3,9 @@ import {
   classicFactsReferences,
   classicFactsSource,
   classicJustfile,
+  preSplitRustSource,
 } from "./contract-classic-fixtures";
+import { mathjaxFactsReferences } from "./contract-mathjax-fixtures";
 import { guardedFactsRecipeVerified, sourceCode } from "./harness-contract-graph";
 
 export function contractClassicCommands(): void {
@@ -17,6 +19,20 @@ export function contractClassicCommands(): void {
       }),
     ).toContain("!unresolved-executable");
     expect(classicFactsReferences(classicFactsSource, classicJustfile, false)).toContain(
+      "!unresolved-executable",
+    );
+  });
+
+  test("rejects the old syn parser pin in both facts routes", () => {
+    const changedParser = preSplitRustSource.replace(
+      'resolvedVersion: z.literal("3.0.11")',
+      'resolvedVersion: z.literal("3.0.10")',
+    );
+    expect(changedParser).not.toBe(preSplitRustSource);
+    expect(classicFactsReferences(undefined, undefined, true, changedParser)).toContain(
+      "!unresolved-executable",
+    );
+    expect(mathjaxFactsReferences(undefined, undefined, undefined, changedParser)).toContain(
       "!unresolved-executable",
     );
   });

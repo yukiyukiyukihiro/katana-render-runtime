@@ -5,6 +5,7 @@ import {
   CLASSIC_FACTS_CALLER,
   classicSchemaEntriesVerified,
   factsDeclarationsVerified,
+  rustFactParserVerified,
 } from "./graph-classic-facts";
 import { defaultImportBinding } from "./graph-facts-policy";
 import { guardedFactsRecipeVerified } from "./graph-facts-width";
@@ -65,7 +66,11 @@ export function classicFactsCall(
   module: Record<string, unknown>,
   context: SourceCodeContext | undefined,
 ): Record<string, unknown> | undefined {
-  if (context?.name !== CLASSIC_FACTS_CALLER || !classicFactsShapesVerified(module))
+  if (
+    context?.name !== CLASSIC_FACTS_CALLER ||
+    !classicFactsShapesVerified(module) ||
+    !rustFactParserVerified(module, context)
+  )
     return undefined;
   const justfile = context.read("Justfile");
   if (
@@ -139,7 +144,7 @@ export const MATHJAX_FACTS_AST = {
   MATHJAX_RUST_FACT_PATHS: "a3c4ce80f8b89bb031fa984a32313c29cbe7381332fa2fe28f0f226e5a8370db",
   MATHJAX_RUST_INPUT_PATHS: "2073234d2df9dc0850ef311aff4a6065f9fab0830da28d8c3f33013dc439c0f3",
   rustFactRangeSchema: "1fab1e7e72ee9daba05111c8f8e2d7e65d7f618703261af7816fa65f8f595192",
-  mathJaxRustFactsSchema: "59848a48a6d7309a47c78e8077472d65307cd604f4d7fbbad1e14c5ffc791ed6",
+  mathJaxRustFactsSchema: "d656e0eb0ee33591912339a73be04e20a4de24e975e5b5948a4c6a921ddb2834",
   validateMathJaxRustFacts: "5a4908836b4b7cc3137e3aacfa5fd79a52ca4fe20c281b60d6b6670096eabfb7",
   validateMathJaxRustFactRange: "68d6a7e42d70fdb78d7f703eaa0796217b6a41f2e8258c0f379f1ab0436eb1ce",
   parseMathJaxRustFactsOutput: "eb1c1d482ad062557db51596807cc13c1802818987c1e6b526c07a72a3c4bfec",

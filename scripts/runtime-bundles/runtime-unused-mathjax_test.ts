@@ -10,6 +10,7 @@ import {
   parseMathJaxRustFactsOutput,
   validateMathJaxRustFacts,
 } from "./runtime-unused-mathjax";
+import { mathJaxRustFactMutations } from "./runtime-unused-mathjax_test_rust-mutations";
 import { physicalUnusedSource } from "./runtime-unused-origin";
 
 const root = path.resolve(import.meta.dir, "../..");
@@ -41,7 +42,7 @@ test("the guarded Rust facts route binds the live parser, facts, and input inven
     status: "verified",
     parser: {
       crate: "syn",
-      resolvedVersion: "3.0.10",
+      resolvedVersion: "3.0.11",
       features: ["full", "visit"],
       spanLocations: true,
     },
@@ -64,103 +65,7 @@ test("the guarded Rust facts route binds the live parser, facts, and input inven
   expect(rustFacts.overrideContentVerified).toBe(false);
 });
 
-test.each([
-  [
-    "schema",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => Reflect.set(value, "schema", "forged"),
-  ],
-  [
-    "fact ID",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      const fact = value.facts[0];
-      if (!fact) throw new Error("missing fact fixture");
-      fact.id = "forged";
-    },
-  ],
-  [
-    "default materializer fact",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      value.facts = value.facts.filter((fact) => fact.id !== "default-materializer");
-    },
-  ],
-  [
-    "input inventory",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      delete value.inputSha256["Cargo.lock"];
-    },
-  ],
-  [
-    "fact path",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      const fact = value.facts[0];
-      if (!fact) throw new Error("missing fact fixture");
-      fact.path = "forged.rs";
-    },
-  ],
-  [
-    "fact span",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      const fact = value.facts[0];
-      if (!fact) throw new Error("missing fact fixture");
-      fact.range.lineStart = 0;
-    },
-  ],
-  [
-    "reversed fact range",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      const fact = value.facts.find((item) => item.id === "default-materializer");
-      if (!fact) throw new Error("missing materializer fact fixture");
-      [fact.range.lineStart, fact.range.lineEnd] = [fact.range.lineEnd, fact.range.lineStart];
-      [fact.range.columnStart, fact.range.columnEnd] = [
-        fact.range.columnEnd,
-        fact.range.columnStart,
-      ];
-    },
-  ],
-  [
-    "out-of-file fact range",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      const fact = value.facts.find((item) => item.id === "default-materializer");
-      if (!fact) throw new Error("missing materializer fact fixture");
-      fact.range.lineStart = 999_999;
-      fact.range.lineEnd = 999_999;
-      fact.range.columnStart = 1;
-      fact.range.columnEnd = 2;
-    },
-  ],
-  [
-    "source pin",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      value.inputSha256["Cargo.lock"] = "0".repeat(64);
-    },
-  ],
-  [
-    "shared read helper omitted",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      delete value.inputSha256["crates/katana-render-runtime/src/markdown/runtime_assets.rs"];
-    },
-  ],
-  [
-    "shared byte resource omitted",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      delete value.inputSha256["crates/katana-render-runtime/src/resource_bytes.rs"];
-    },
-  ],
-  [
-    "shared byte resource hash",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      value.inputSha256["crates/katana-render-runtime/src/resource_bytes.rs"] = "0".repeat(64);
-    },
-  ],
-  [
-    "shared read helper hash",
-    (value: ReturnType<typeof inspectMathJaxRustFacts>) => {
-      value.inputSha256["crates/katana-render-runtime/src/markdown/runtime_assets.rs"] = "0".repeat(
-        64,
-      );
-    },
-  ],
-])("Rust facts reject mutated %s", (_name, mutate) => {
+test.each(mathJaxRustFactMutations)("Rust facts reject mutated %s", (_name, mutate) => {
   const value = structuredClone(rustFacts);
   mutate(value);
   expect(() => validateMathJaxRustFacts(root, value)).toThrow();
@@ -180,6 +85,9 @@ test("Rust facts reject stale or failed guarded-tool metadata", () => {
   const staleParser = structuredClone(rustFacts);
   Reflect.set(staleParser.parser, "resolvedVersion", "3.0.9");
   expect(() => validateMathJaxRustFacts(root, staleParser)).toThrow();
+  const legacyParser = structuredClone(rustFacts);
+  Reflect.set(legacyParser.parser, "resolvedVersion", "3.0.10");
+  expect(() => validateMathJaxRustFacts(root, legacyParser)).toThrow();
 });
 
 test("current physical actual Unicode diagnostic evidence binds and rejects invalid raw spans", () => {

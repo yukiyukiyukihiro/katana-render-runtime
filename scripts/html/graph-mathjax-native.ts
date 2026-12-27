@@ -2,7 +2,7 @@ import { parseSync } from "@swc/core";
 import { astNodes } from "./graph-ast-nodes";
 import { functionNamed } from "./graph-ast-syntax";
 import { importKey } from "./graph-ast-syntax-helpers";
-import { factsDeclarationsVerified } from "./graph-classic-facts";
+import { factsDeclarationsVerified, rustFactParserVerified } from "./graph-classic-facts";
 import { MATHJAX_FACTS_AST, MATHJAX_FACTS_CALLER } from "./graph-classic-mathjax-facts";
 import { defaultImportBinding } from "./graph-facts-policy";
 import { guardedFactsRecipeVerified } from "./graph-facts-width";
@@ -131,6 +131,7 @@ export function mathjaxFactsCall(
 ): Record<string, unknown> | undefined {
   if (
     context?.name !== MATHJAX_FACTS_CALLER ||
+    !rustFactParserVerified(module, context) ||
     !mathjaxDeclarationsVerified(module, context) ||
     !factsPathBindingVerified(module)
   )

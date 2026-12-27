@@ -15,7 +15,7 @@ export { isCode, policyContract } from "./graph-foundation";
 export { biomeBootstrapDispatchVerified } from "./graph-moon-barrier";
 export { REVIEWED_MOON_VERSION } from "./graph-moon-roots";
 export { moonProjectionClosure, moonStaticTaskProjection } from "./graph-moon-validation";
-export { REVIEWED_SWC_VERSION } from "./graph-native-unit";
+export { canonicalNativeUnitAstDigest, REVIEWED_SWC_VERSION } from "./graph-native-unit";
 export { hostEvidenceSourceVerified } from "./graph-process-escapes";
 export type { MoonSchedulerTask } from "./graph-recipe-imports";
 export {

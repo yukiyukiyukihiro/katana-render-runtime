@@ -1,3 +1,4 @@
+import { parseSync } from "@swc/core";
 import { astNodes } from "./graph-ast-nodes";
 import { functionNamed } from "./graph-ast-syntax";
 import { callArguments, importKey, parameterKey } from "./graph-ast-syntax-helpers";
@@ -86,12 +87,30 @@ export const CLASSIC_FACTS_AST = {
   factPaths: "9159a6ee11e1cb39f40082b3428a97b07a2f34b2678e8dd377a68571eb58c348",
   scriptEntry: "60b243937e96cddd057ad490114fb07bab5823963c86310fc11641821d5199f6",
   relativeIdentity: "51533ef50bf54562579d7cec2781eb1c865e62198d14dbed835675d9af901974",
-  reportSchema: "2cfa74c047e93cd9cfafa1b9eaef4753e6bf71a88c39b7cfc84e5c95e118de7c",
+  reportSchema: "a526eee46f548642cb4033e62f84975f929dd1f93ae2d9ee865bdd4e41679649",
   physicalInputs: "3b0dcedcca61b01578f9248e5a98d1b226450761e74420e71daeb0af46d5d97c",
   validateRange: "bbcb60566a7321003ebcdba19185b038a5a0900fba8b45a19e17c75292d68377",
   validateOutput: "4db5e1eb75453021da952a2da27e3a9cd5ad9cc0baa71434b424e2ae72cfe6f0",
   inspectRustClassicScriptFacts: "effab2aca90d69ebdc300603e05fc8dd888d8b92b007c33cd2d4c215cf7d9d02",
 } as const;
+
+// 呼び出し側の宣言だけでは、共有した解析器の版と機能を検証できない。
+export function rustFactParserVerified(
+  module: Record<string, unknown>,
+  context: SourceCodeContext,
+): boolean {
+  const source = context.read("scripts/runtime-bundles/pre-split-rust.ts");
+  if (
+    !source ||
+    importKey(module, "./pre-split-rust", "rustFactParserSchema") !== "rustFactParserSchema:2"
+  )
+    return false;
+  const provider = parseSync(source, { syntax: "typescript" });
+  return (
+    canonicalNativeUnitAstDigest(provider, [], true) ===
+    "7bbb4fa6a07e1fd8840f59bbbb25dda677d84f21f3bbca142700ae8b7b1d1ec4"
+  );
+}
 
 export function factsDeclarationsVerified(
   module: Record<string, unknown>,

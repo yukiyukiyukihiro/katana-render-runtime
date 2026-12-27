@@ -5,6 +5,8 @@ export const RUNTIME_BUNDLE_TOOL_FINGERPRINT_TEST =
 export const UNUSED_AUDIT = "scripts/runtime-bundles/unused-audit.ts";
 export const MATHJAX_UNUSED_AUDIT_SOURCE = "scripts/runtime-bundles/runtime-unused-check.ts";
 export const MATHJAX_UNUSED_AUDIT_TEST = "scripts/runtime-bundles/runtime-unused-mathjax_test.ts";
+export const MATHJAX_RUST_CASES =
+  "scripts/runtime-bundles/runtime-unused-mathjax_test_rust-mutations.ts";
 export const MATHJAX_UNUSED_AUDIT_RECIPE = "runtime-asset-script-test";
 export const MATHJAX_UNUSED_AUDIT_COMMAND = `bun ${MATHJAX_UNUSED_AUDIT_SOURCE} --mermaid-js {{quote(MERMAID_JS)}} --mermaid-zenuml-js {{quote(MERMAID_ZENUML_JS)}}`;
 export const MATHJAX_UNUSED_STANDARD_GATE_COMMAND = `bun ${MATHJAX_UNUSED_AUDIT_SOURCE} --gate`;
