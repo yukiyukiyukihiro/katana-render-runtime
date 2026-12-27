@@ -79,14 +79,12 @@ fn rejects_catalog_report_when_target_evidence_is_missing() -> Result<(), Box<dy
 fn accepts_nonsettled_dynamic_operation_with_a_nonempty_stream(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let source_hash = fixture_source_hash()?;
-    let mut case = case_with_report(
+    let case = case_with_stream(
         operation_report(&source_hash, DYNAMIC_OPERATION_KIND),
         &source_hash,
         DYNAMIC_OPERATION_KIND,
+        stream_for(true),
     )?;
-    if let OperationPlan::Catalog(plan) = &mut case.plan {
-        plan.operation_stream = stream_for(true);
-    }
     assert!(!validate_sample_input(
         &case.plan,
         &case.source_hash,

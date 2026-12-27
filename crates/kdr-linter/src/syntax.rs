@@ -51,6 +51,7 @@ mod tests {
         let cfg_list_attr: syn::Attribute = syn::parse_quote!(#[cfg(any(test))]);
         let cfg_feature_attr: syn::Attribute = syn::parse_quote!(#[cfg(feature = "demo")]);
         let derive_attr: syn::Attribute = syn::parse_quote!(#[derive(Debug)]);
+        let deprecated_attr: syn::Attribute = syn::parse_quote!(#[deprecated]);
 
         assert!(!AttributeOps::has_cfg_test_attr(&[]));
         assert!(AttributeOps::has_cfg_test_attr(&[test_attr]));
@@ -58,6 +59,7 @@ mod tests {
         assert!(!AttributeOps::has_cfg_test_attr(&[cfg_list_attr]));
         assert!(!AttributeOps::has_cfg_test_attr(&[cfg_feature_attr]));
         assert!(!AttributeOps::has_cfg_test_attr(&[derive_attr]));
+        assert!(!AttributeOps::has_cfg_test_attr(&[deprecated_attr]));
     }
 
     #[test]

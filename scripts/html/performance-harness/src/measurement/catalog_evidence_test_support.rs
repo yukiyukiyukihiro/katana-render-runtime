@@ -115,6 +115,7 @@ fn catalog_plan(
     source_hash: &str,
     evidence_hash: String,
     operation_kind: &str,
+    operation_stream: Vec<Value>,
 ) -> Result<OperationPlan, Box<dyn std::error::Error>> {
     Ok(serde_json::from_value(json!({
         "profile": "catalog-plan84",
@@ -128,7 +129,7 @@ fn catalog_plan(
         "operationEvidencePath": report_path,
         "operationEvidenceSha256": evidence_hash,
         "evidenceBinarySha256": "b".repeat(64),
-        "operationStream": []
+        "operationStream": operation_stream
     }))?)
 }
 
@@ -136,6 +137,15 @@ pub(super) fn case_with_report(
     report: Value,
     source_hash: &str,
     operation_kind: &str,
+) -> Result<Case, Box<dyn std::error::Error>> {
+    case_with_stream(report, source_hash, operation_kind, Vec::new())
+}
+
+pub(super) fn case_with_stream(
+    report: Value,
+    source_hash: &str,
+    operation_kind: &str,
+    operation_stream: Vec<Value>,
 ) -> Result<Case, Box<dyn std::error::Error>> {
     let temp = tempfile::tempdir()?;
     let report_path = temp.path().canonicalize()?.join("catalog-report.json");
@@ -146,6 +156,7 @@ pub(super) fn case_with_report(
         source_hash,
         hex_digest(&report_bytes),
         operation_kind,
+        operation_stream,
     )?;
     Ok(Case {
         _temp: temp,

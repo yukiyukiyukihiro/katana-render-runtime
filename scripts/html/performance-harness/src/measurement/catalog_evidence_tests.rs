@@ -1,16 +1,13 @@
 #![cfg(test)]
 
 use super::{catalog_condition_report, validate_sample_input};
-use crate::{
-    options::{CatalogInput, OperationPlan},
-    test_support::TestSupport,
-};
-use serde_json::json;
+use crate::{options::OperationPlan, test_support::TestSupport};
+use serde_json::{json, Value};
 use std::fs;
 
 use super::test_support as support;
 use support::{
-    case_with_mutated_static_report, case_with_report, case_with_static_report,
+    case_with_mutated_static_report, case_with_report, case_with_static_report, case_with_stream,
     fixture_source_hash, operation_report, settled_report, Mutation, STATIC_OPERATION_KIND,
 };
 
@@ -152,10 +149,12 @@ fn rejects_catalog_streams_inconsistent_with_operation_kind(
         (STATIC_OPERATION_KIND, true),
         (DYNAMIC_OPERATION_KIND, false),
     ] {
-        let mut case = case_with_report(operation_report(&source_hash, kind), &source_hash, kind)?;
-        if let OperationPlan::Catalog(plan) = &mut case.plan {
-            plan.operation_stream = stream_for(has_stream);
-        }
+        let case = case_with_stream(
+            operation_report(&source_hash, kind),
+            &source_hash,
+            kind,
+            stream_for(has_stream),
+        )?;
         let error = validate_sample_input(&case.plan, &case.source_hash, case.viewport)
             .err()
             .ok_or("operation kind and stream mismatch must be rejected")?;
@@ -168,12 +167,9 @@ fn rejects_catalog_streams_inconsistent_with_operation_kind(
     Ok(())
 }
 
-fn stream_for(has_stream: bool) -> Vec<CatalogInput> {
+fn stream_for(has_stream: bool) -> Vec<Value> {
     if has_stream {
-        vec![CatalogInput::Scroll {
-            delta_x: 0.0,
-            delta_y: 1.0,
-        }]
+        vec![json!({"kind": "scroll", "delta_x": 0.0, "delta_y": 1.0})]
     } else {
         Vec::new()
     }
