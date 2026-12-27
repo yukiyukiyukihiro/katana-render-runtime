@@ -9,8 +9,11 @@ from pathlib import Path
 import platform
 import re
 import subprocess
-import sys
 import tempfile
+
+import os_limited_fix_windows
+from os_limited_fix_catalog import selected, verify_bun_tests, verify_python_cases, verify_rust_cases
+from os_limited_fix_command import _write_json, run
 
 
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -24,17 +27,6 @@ PYTHON_COVERAGE = ["uv", "run", "--no-project", "--with-requirements",
 
 def git(*args: str) -> str:
     return subprocess.check_output(["git", "--no-replace-objects", *args], text=True).strip()
-
-
-def selected(environment: str, pattern: re.Pattern[str]) -> list[str]:
-    value: object = json.loads(os.environ.get(environment, "[]"))
-    if not isinstance(value, list) or not value or not all(
-            isinstance(item, str) and pattern.fullmatch(item) for item in value):
-        raise ValueError(f"{environment} must be a nonempty JSON list of exact cases")
-    cases = [str(item) for item in value]
-    if len(set(cases)) != len(cases):
-        raise ValueError(f"{environment} contains duplicate cases")
-    return cases
 
 
 def changed_files(base: str, head: str, *options: str) -> list[str]:
@@ -59,87 +51,26 @@ def changed_languages(base: str, head: str) -> set[str]:
     return languages
 
 
-def _write_json(path: Path, value: dict[str, object], *, exclusive: bool) -> None:
-    mode = "x" if exclusive else "w"
-    with path.open(mode, encoding="utf-8") as stream:
-        json.dump(value, stream, ensure_ascii=False, sort_keys=True)
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-
-
-def _command_record(run_dir: Path, argv: tuple[str, ...]) -> Path:
-    run_dir.mkdir(parents=True, exist_ok=True)
-    record = Path(tempfile.mkdtemp(prefix="command-", dir=run_dir))
-    _write_json(record / "argv.json", {"argv": list(argv)}, exclusive=True)
-    return record
-
-
-def run(
-    *argv: str,
-    env: dict[str, str] | None = None,
-    run_dir: Path,
-) -> str:
-    record = _command_record(run_dir, argv)
-    stdout_path = record / "stdout.raw"
-    stderr_path = record / "stderr.raw"
-    try:
-        with stdout_path.open("xb") as stdout_file, stderr_path.open("xb") as stderr_file:
-            result = subprocess.run(
-                argv,
-                env=env,
-                stdout=stdout_file,
-                stderr=stderr_file,
-                check=False,
-            )
-    except BaseException as error:
-        _write_json(
-            record / "result.json",
-            {"argv": list(argv), "error": str(error), "exit_code": None},
-            exclusive=True,
-        )
-        raise
-    stdout = stdout_path.read_bytes().decode("utf-8", errors="replace")
-    stderr = stderr_path.read_bytes().decode("utf-8", errors="replace")
-    _write_json(
-        record / "result.json",
-        {"argv": list(argv), "exit_code": result.returncode},
-        exclusive=True,
-    )
-    if stdout:
-        sys.stdout.write(stdout)
-        sys.stdout.flush()
-    if stderr:
-        sys.stderr.write(stderr)
-        sys.stderr.flush()
-    result.check_returncode()
-    return stdout + stderr
-
-
 def rust_report(root: Path, output: Path) -> Path:
     cases = selected("KRR_OS_FIX_RUST_CASES", RUST_CASE)
     run("just", "fmt-check", run_dir=output)
     run("just", "ast-lint", run_dir=output)
     env = {**os.environ, "CARGO_TARGET_DIR": str(root / "target"),
            "CARGO_LLVM_COV_TARGET_DIR": str(root / "target/llvm-cov-target")}
-    run("just", "--command", "python3", "scripts/build/cargo_capacity_guard.py",
-        "--coverage-domain", "root", "--", "cargo", "llvm-cov", "clean", "--workspace",
-        "--profraw-only", env=env, run_dir=output)
     expression = " | ".join(f"test(={case})" for case in cases)
-    observed = run("just", "native-nextest-diagnostic", expression, run_dir=output)
+    if platform.system() == "Windows":
+        observed = os_limited_fix_windows.collect(root, output, env, expression)
+    else:
+        run("just", "--command", "python3", "scripts/build/cargo_capacity_guard.py",
+            "--coverage-domain", "root", "--", "cargo", "llvm-cov", "clean", "--workspace",
+            "--profraw-only", env=env, run_dir=output)
+        observed = run("just", "native-nextest-diagnostic", expression, run_dir=output)
     verify_rust_cases(observed, cases)
     report = output / "rust.lcov"
     run("just", "--command", "cargo", "llvm-cov", "report", "--workspace", "--profile",
         "krr-coverage", "--locked", "--lcov", "--output-path", str(report), env=env,
         run_dir=output)
     return report
-
-
-def verify_rust_cases(observed: str, cases: list[str]) -> None:
-    raw = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", observed)
-    passed = re.findall(r"(?m)^\s*PASS\s+\[\s*[\d.]+s\]\s+\(\s*\d+/\d+\)\s+\S+\s+(\S+)\s*$", raw)
-    if sorted(passed) != sorted(cases):
-        raise ValueError("nextest PASS catalog does not match exact requested cases")
 
 
 def typescript_report(output: Path) -> Path:
@@ -153,33 +84,6 @@ def typescript_report(output: Path) -> Path:
                    f"--coverage-dir={output}", *tests, run_dir=output)
     verify_bun_tests(observed)
     return output / "lcov.info"
-
-
-def verify_bun_tests(observed: str) -> None:
-    counts = {
-        label: int(value)
-        for value, label in re.findall(r"(?m)^\s*([0-9]+)\s+(pass|fail|skip|todo)\b", observed)
-    }
-    if counts.get("pass", 0) == 0:
-        raise ValueError("Bun did not execute a passing test")
-    for label in ("fail", "skip", "todo"):
-        if counts.get(label, 0) != 0:
-            raise ValueError(f"Bun reported non-passing {label} tests")
-
-
-def verify_python_cases(observed: str, cases: list[str]) -> None:
-    result_pattern = re.compile(
-        r"(?m)^\s*\S+ \(([^)]+)\) \.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)\s*$"
-    )
-    results = result_pattern.findall(observed)
-    passed = [case for case, status in results if status == "ok"]
-    if sorted(passed) != sorted(cases) or len(results) != len(cases):
-        raise ValueError("Python unittest result catalog does not match exact passing cases")
-    count = re.search(r"(?m)^Ran ([0-9]+) tests? in ", observed)
-    if count is None or int(count.group(1)) != len(cases):
-        raise ValueError("Python unittest did not report its executed test count")
-    if re.search(r"(?m)^OK\s*$", observed) is None:
-        raise ValueError("Python unittest did not complete with an exact passing result")
 
 
 def python_report(output: Path) -> Path:
