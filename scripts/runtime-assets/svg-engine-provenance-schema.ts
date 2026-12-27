@@ -15,7 +15,12 @@ export const FEATURES = [
 export const EXCLUDED = ["crates/usvg/src/main.rs", "crates/resvg/src/main.rs"] as const;
 export const METADATA = ["PROVENANCE.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"] as const;
 export const SOURCE_FILE_COUNT = 48;
-export const LOCAL_FILES = ["resvg/image_sampling.rs"] as const;
+export const LOCAL_FILES = [
+  "resvg/image_sampling.rs",
+  "resvg/sampling_policy.rs",
+  "resvg/image_sampling_tests.rs",
+  "usvg/parser/transform_attribute.rs",
+] as const;
 export const UPSTREAM_TEST_COUNT = 2;
 export const LICENSE_FILE_COUNT = 2;
 

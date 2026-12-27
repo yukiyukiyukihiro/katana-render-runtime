@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { LOCAL_FILES } from "../runtime-assets/svg-engine-provenance-schema";
 import { included } from "./owned-context";
 import { inspectOwnedValidationContract } from "./owned-validation-contract";
 import { sources } from "./validation-fixture-commands";
@@ -105,7 +106,14 @@ export function validationJavascriptImports(): void {
     });
     track(root);
     const report = inspectOwnedValidationContract(root);
-    expect(report.languageCounts.rust).toBe(rustCount + 1);
+    const authoredSources = [
+      "resvg/image_sampling.rs",
+      "resvg/sampling_policy.rs",
+      "resvg/image_sampling_tests.rs",
+      "usvg/parser/transform_attribute.rs",
+    ] as const;
+    expect(LOCAL_FILES).toEqual(authoredSources);
+    expect(report.languageCounts.rust).toBe(rustCount + authoredSources.length);
     expect(report.issues.some((issue) => issue.code === "svg-engine-provenance-invalid")).toBe(
       false,
     );
