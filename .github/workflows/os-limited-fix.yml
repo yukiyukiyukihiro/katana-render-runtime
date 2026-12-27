@@ -146,7 +146,8 @@ jobs:
       - name: Bind the diagnostic to the release branch
         run: |
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          test "$(git rev-parse origin/release/v0.4.29)" = "$HEAD_SHA"
+          test "$(git rev-parse "$GITHUB_SHA^2")" = "$HEAD_SHA"
+          git merge-base --is-ancestor origin/release/v0.4.29 "$HEAD_SHA"
           test "$(git rev-parse origin/master)" = "$BASE_SHA"
           git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
       - uses: ./.github/actions/native-tools
