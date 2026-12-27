@@ -80,10 +80,12 @@ fn valid_weigher(expression: &Expr) -> bool {
         return false;
     }
     let body = match ungroup(&closure.body) {
-        Expr::Block(block) if block.block.stmts.len() == 1 => match tail(&block.block) {
-            Ok(value) => value,
-            Err(_) => return false,
-        },
+        Expr::Block(block) if block.block.stmts.len() == 1 => {
+            let [syn::Stmt::Expr(result, None)] = block.block.stmts.as_slice() else {
+                return false;
+            };
+            result
+        }
         value => value,
     };
     valid_weight_conversion(body, &snapshot, &path)

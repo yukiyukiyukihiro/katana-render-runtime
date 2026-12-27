@@ -29,7 +29,7 @@ fn explicit_invalid_utf8_runtime_reports_bundle_read_failure()
         (
             DiagramKind::Mermaid,
             "graph TD; A-->B",
-            "Failed to read Mermaid.js bundle",
+            "Failed to read Mermaid.js bundle:",
         ),
         (
             DiagramKind::Drawio,

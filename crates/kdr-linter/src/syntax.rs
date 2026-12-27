@@ -30,14 +30,13 @@ impl AttributeOps {
             return true;
         }
 
-        if !attr.path().is_ident("cfg") {
-            return false;
-        }
-
-        let Ok(syn::Meta::Path(path)) = attr.parse_args::<syn::Meta>() else {
+        let syn::Meta::List(list) = &attr.meta else {
             return false;
         };
-        path.is_ident("test")
+        let mut args = list.tokens.clone().into_iter();
+        list.path.is_ident("cfg")
+            && matches!(args.next(), Some(proc_macro2::TokenTree::Ident(name)) if name == "test")
+            && args.next().is_none()
     }
 }
 

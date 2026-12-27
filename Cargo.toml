@@ -39,7 +39,7 @@ description = "Versioned render runtime for KatanA diagrams and math (Mermaid, D
 [workspace.dependencies]
 katana-render-runtime = { path = "crates/katana-render-runtime", version = "0.4.28" }
 katana-render-runtime-assets = { path = "crates/katana-render-runtime-assets", version = "=0.4.28" }
-katana-ast-lint = "0.6.0"
+katana-ast-lint = "0.7.0"
 serde_json = "1"
 tempfile = "3.27.0"
 thiserror = "2"

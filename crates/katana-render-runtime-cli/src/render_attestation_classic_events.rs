@@ -82,10 +82,11 @@ impl Subscriber for CaptureSubscriber {
         if event.metadata().level() != &tracing::Level::TRACE {
             fields.error = Some("classic event level differs".into());
         }
-        let Ok(mut state) = self.state.lock() else {
-            return;
-        };
-        state.event(fields);
+        match self.state.lock() {
+            Ok(mut state) => state.event(fields),
+            /* WHY: 破損した状態にはイベントを追加せず、最終検査でロック異常を報告する。 */
+            Err(poisoned) => drop(poisoned),
+        }
     }
 }
 

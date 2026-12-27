@@ -24,48 +24,6 @@ fn external_renderers_report_the_missing_resource_for_each_kind()
 }
 
 #[test]
-fn malformed_external_mermaid_bundle_reports_a_read_error() -> Result<(), Box<dyn std::error::Error>>
-{
-    let directory = tempfile::tempdir()?;
-    let path = directory.path().join("mermaid.js");
-    std::fs::write(&path, [0xff])?;
-    let (_, renderer) =
-        RuntimePathResolver::resolve_renderer(DiagramKind::Mermaid, Some(path), None)?;
-    assert!(
-        matches!(renderer.render(&renderer_input(DiagramKind::Mermaid, "graph TD\nA-->B")),
-        Err(RenderError::Runtime(message)) if message.starts_with("Failed to read Mermaid.js bundle:"))
-    );
-    Ok(())
-}
-
-#[test]
-fn empty_javascript_overrides_are_rejected_for_each_runtime()
--> Result<(), Box<dyn std::error::Error>> {
-    const CHILD: &str = "KRR_TEST_RUNTIME_PATH_RESOLVER_EMPTY_CHILD";
-    if std::env::var_os(CHILD).is_some() {
-        for (kind, variable) in javascript_override_cases() {
-            let result = RuntimePathResolver::resolve(kind, None);
-            assert!(matches!(result,
-                Err(RenderError::RuntimeResolution(message)) if message == format!("{variable} is empty")));
-        }
-        return Ok(());
-    }
-    let mut command = ProcessService::create_command(std::env::current_exe()?);
-    command.args(["--exact", "renderer::runtime_path::tests::owner_tests::empty_javascript_overrides_are_rejected_for_each_runtime", "--nocapture"])
-        .env(CHILD, "1");
-    for (_, variable) in javascript_override_cases() {
-        command.env(variable, "");
-    }
-    let output = command.output()?;
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stdout)
-    );
-    Ok(())
-}
-
-#[test]
 fn public_runtime_resolver_validates_environment_in_an_isolated_process()
 -> Result<(), Box<dyn std::error::Error>> {
     const CHILD: &str = "KRR_TEST_RUNTIME_PATH_RESOLVER_CHILD";

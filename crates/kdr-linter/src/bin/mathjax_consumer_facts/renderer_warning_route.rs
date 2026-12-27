@@ -1,4 +1,4 @@
-use super::super::super::source::{call, ident, local, path_name, path_name_from_expr};
+use super::super::super::source::{call, ident, path_name, path_name_from_expr};
 use super::super::super::syntax::{require_success_render, require_warning_render};
 
 fn digest_as_deref(value: &syn::Expr) -> bool {
@@ -37,13 +37,15 @@ impl OutputGuard {
         let syn::Expr::Block(block) = value else {
             return false;
         };
-        if block.block.stmts.len() != 2 {
-            return false;
-        }
-        let Ok(key) = local(&block.block, 0, "error_key") else {
+        let [syn::Stmt::Local(key), syn::Stmt::Expr(value, _)] = block.block.stmts.as_slice()
+        else {
             return false;
         };
-        let syn::Expr::Macro(format) = key else {
+        if !matches!(&key.pat, syn::Pat::Ident(name) if name.ident == "error_key") {
+            return false;
+        }
+        let Some(syn::Expr::Macro(format)) = key.init.as_ref().map(|init| init.expr.as_ref())
+        else {
             return false;
         };
         let expected = "\"error:{}:{warning}\", digest.as_deref().unwrap_or(\"\")";
@@ -54,9 +56,6 @@ impl OutputGuard {
         {
             return false;
         }
-        let Some(syn::Stmt::Expr(value, _)) = block.block.stmts.last() else {
-            return false;
-        };
         require_bound_warning_result(value)
     }
 }

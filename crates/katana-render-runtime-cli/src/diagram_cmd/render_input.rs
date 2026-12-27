@@ -1,17 +1,6 @@
-use crate::commands::{DiagramInputFormat, DiagramSourceOptions, ThemeModeArg};
+use crate::commands::{DiagramInputFormat, DiagramRenderRequest, ThemeModeArg};
 use katana_render_runtime::{DiagramKind, RenderConfig, RenderContext, RenderInput, RenderPolicy};
 use std::path::PathBuf;
-
-pub(super) struct DiagramRenderRequest {
-    pub(super) input_path: PathBuf,
-    pub(super) output_path: Option<PathBuf>,
-    pub(super) runtime: Option<PathBuf>,
-    pub(super) theme: Option<String>,
-    pub(super) theme_from: Option<String>,
-    pub(super) theme_mode: Option<ThemeModeArg>,
-    pub(super) cache_dir: Option<PathBuf>,
-    pub(super) source_options: DiagramSourceOptions,
-}
 
 impl DiagramRenderRequest {
     pub(super) fn validate_input_options(&self, kind: DiagramKind) -> anyhow::Result<()> {
