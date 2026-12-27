@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use super::runtime::{RenderDiagnostics, RenderOutput, RendererProfile, RuntimeVersion};
 use super::{digest, parse_options, require_clean_svg, verify_runtime_digest};
 use std::fs;
