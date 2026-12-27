@@ -5,9 +5,9 @@ from collections.abc import Callable
 from typing import cast
 
 import html_owner_actions
-from module_proof import fetch, object_value
+from module_proof import EXPECTED, fetch, object_value
 
-REPO = "HiroyukiFuruno/katana-render-html"
+REPO = EXPECTED["katana-render-html"][1]
 API = f"https://api.github.com/repos/{REPO}"
 WORKFLOW = ".github/workflows/html-native.yml"
 JOB = "Native paired HTML time and RSS nonregression"
