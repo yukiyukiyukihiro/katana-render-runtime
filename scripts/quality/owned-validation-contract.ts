@@ -9,6 +9,7 @@ export {
   inspectMathJaxUnusedAuditRoute,
   inspectMoonCacheFixtureRoute,
   inspectNativeWidthHashRoute,
+  inspectNativeWidthTraceRoute,
   inspectParserBodyOnloadRoute,
   inspectPlaywrightRoute,
   inspectStandalonePerformanceRoute,

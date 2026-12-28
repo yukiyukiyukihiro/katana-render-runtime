@@ -4,30 +4,24 @@ use katana_render_runtime::DiagramKind;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub(crate) struct ReferenceCommand;
+pub(crate) struct ReferenceCommand {
+    pub(crate) recipe: String,
+    pub(crate) args: Vec<OsString>,
+}
 
 impl ReferenceCommand {
-    pub(crate) fn update(kind: DiagramKind, fixtures: PathBuf) -> anyhow::Result<()> {
-        JustRecipe::new(Self::recipe(kind, "reference"))
-            .arg(fixtures)
-            .run()
+    pub(crate) fn update(kind: DiagramKind, fixtures: PathBuf) -> Self {
+        Self::new(Self::recipe(kind, "reference")).arg(fixtures)
     }
 
-    pub(crate) fn compare(
-        kind: DiagramKind,
-        fixtures: PathBuf,
-        min_score: f32,
-    ) -> anyhow::Result<()> {
-        JustRecipe::new(Self::recipe(kind, "compare"))
+    pub(crate) fn compare(kind: DiagramKind, fixtures: PathBuf, min_score: f32) -> Self {
+        Self::new(Self::recipe(kind, "compare"))
             .arg(fixtures)
             .arg(min_score.to_string())
-            .run()
     }
 
-    pub(crate) fn bench(kind: DiagramKind, fixtures: PathBuf) -> anyhow::Result<()> {
-        JustRecipe::new(Self::recipe(kind, "bench"))
-            .arg(fixtures)
-            .run()
+    pub(crate) fn bench(kind: DiagramKind, fixtures: PathBuf) -> Self {
+        Self::new(Self::recipe(kind, "bench")).arg(fixtures)
     }
 
     fn recipe(kind: DiagramKind, action: &str) -> String {
@@ -42,14 +36,7 @@ impl ReferenceCommand {
             DiagramKind::MathJax => "mathjax",
         }
     }
-}
 
-struct JustRecipe {
-    recipe: String,
-    args: Vec<OsString>,
-}
-
-impl JustRecipe {
     fn new(recipe: String) -> Self {
         Self {
             recipe,
@@ -62,7 +49,7 @@ impl JustRecipe {
         self
     }
 
-    fn run(self) -> anyhow::Result<()> {
+    pub(crate) fn run(self) -> anyhow::Result<()> {
         let status = ProcessService::create_command("just")
             .arg(&self.recipe)
             .args(&self.args)

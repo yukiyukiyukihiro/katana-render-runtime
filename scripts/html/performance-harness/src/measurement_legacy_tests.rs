@@ -24,7 +24,9 @@ fn legacy_click_target_html(changes_style: bool) -> String {
         ""
     };
     /* WHY: 非focus要素を使い、クリックによる既定のfocus描画を画素不変の対照へ混入させない。 */
-    format!("<html><head><style>body{{margin:0}}#target{{position:absolute;left:10px;top:10px;width:100px;height:60px;background:#f00}}</style></head><body><div id=target{click_handler}>go</div></body></html>")
+    format!(
+        "<html><head><style>body{{margin:0}}#target{{position:absolute;left:10px;top:10px;width:100px;height:60px;background:#f00}}</style></head><body><div id=target{click_handler}>go</div></body></html>"
+    )
 }
 
 fn legacy_operation_result(

@@ -1,7 +1,7 @@
 use super::DiagramCommand;
 use super::render_attestation::{AttestationPaths, RenderAttestation};
-use super::render_input::DiagramRenderRequest;
 use crate::commands::DiagramInputFormat;
+use crate::commands::DiagramRenderRequest;
 use crate::diagram_source::DiagramSourceOps;
 use katana_render_runtime::{DiagramKind, Renderer, RuntimePathResolver};
 use std::path::PathBuf;

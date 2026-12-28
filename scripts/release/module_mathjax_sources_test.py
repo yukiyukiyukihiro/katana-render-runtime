@@ -10,7 +10,7 @@ from pathlib import Path
 
 import module_mathjax_sources as gate
 
-VERSION = "0.4.28"
+VERSION = "0.4.29"
 
 
 class MathJaxSourcesTest(unittest.TestCase):
@@ -49,6 +49,13 @@ class MathJaxSourcesTest(unittest.TestCase):
         result = gate.mathjax_sources(root, directory)
         self.assertEqual(set(result), set(gate.REQUIRED))
         self.assertTrue(all(len(value) == 64 for value in result.values()))
+
+    def test_split_runtime_test_must_match_the_published_source(self) -> None:
+        root, directory = self.fixture()
+        source = directory / "src/markdown/mathjax_renderer/js_runtime_tests.rs"
+        source.write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "archive differs from source"):
+            gate.mathjax_sources(root, directory)
 
     def test_generated_javascript_difference_is_rejected(self) -> None:
         root, directory = self.fixture()

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { parseSync, version as swcVersion } from "@swc/core";
 import {
+  canonicalNativeUnitAstDigest,
   hostEvidenceSourceVerified,
   REVIEWED_SWC_VERSION,
   RUNTIME_UNUSED_FINAL_VERIFY_COMMAND,
@@ -15,6 +16,7 @@ import {
   HOST_EVIDENCE_INPUTS,
   HOST_EVIDENCE_PRECONDITIONS,
   HOST_EVIDENCE_TEST_COMMAND,
+  MATHJAX_RUST_CASES,
   MATHJAX_UNUSED_AUDIT_TEST,
   MATHJAX_UNUSED_STANDARD_GATE_COMMAND,
   RUNTIME_ASSET_PREFLIGHT_RECIPE,
@@ -36,24 +38,21 @@ import {
   unusedRegressionRecipeVerified,
 } from "./owned-asset-recipes";
 import { add, type ContractContext, registered } from "./owned-context";
-import { sha } from "./owned-source-safety";
 import { safeFile } from "./owned-type-projects";
 import { unitRegistered } from "./owned-unit-lane";
 
-const MATHJAX_EVIDENCE_CONSUMER_AST_SHA256 =
-  "c38467b320bc7b87eac6aee27510cd22e2c44559256da536b6c15f6f9a7f2fbf";
+const mathJaxConsumerSources = [
+  [MATHJAX_UNUSED_AUDIT_TEST, "6c82969af85b01784879f0213b7ada7834ac85074290b9f5e538d8e383db1a78"],
+  [MATHJAX_RUST_CASES, "e825131dac0d0ebf56100558b74416e4ccd259f665b43c00b7728bb5373e2f5d"],
+] as const;
 
-function mathJaxEvidenceConsumerVerified(source: string): boolean {
+function mathJaxEvidenceConsumerVerified(context: ContractContext): boolean {
   if (swcVersion !== REVIEWED_SWC_VERSION) return false;
   try {
-    const ast = parseSync(source, { syntax: "typescript", tsx: false });
-    return (
-      sha(
-        JSON.stringify(ast, (key: string, value: unknown) =>
-          ["span", "ctxt", "bodyCtxt", "raw"].includes(key) ? undefined : value,
-        ),
-      ) === MATHJAX_EVIDENCE_CONSUMER_AST_SHA256
-    );
+    return mathJaxConsumerSources.every(([file, expected]) => {
+      const ast = parseSync(context.read(file), { syntax: "typescript", tsx: false });
+      return canonicalNativeUnitAstDigest(ast) === expected;
+    });
   } catch {
     return false;
   }
@@ -134,15 +133,11 @@ function runtimeUnusedLeafRecipesVerified(context: ContractContext): boolean {
 
 export function hostEvidenceRegistrationVerified(context: ContractContext): boolean {
   const recipesVerified = hostEvidenceRecipesRegistered(context);
-  const consumerVerified = mathJaxEvidenceConsumerVerified(context.read(MATHJAX_UNUSED_AUDIT_TEST));
-  let verified =
+  const consumerVerified = mathJaxEvidenceConsumerVerified(context);
+  const verified =
     recipesVerified &&
+    consumerVerified &&
     HOST_EVIDENCE_INPUTS.every((name) => hostEvidenceInputRegistered(context, name));
-  try {
-    verified = verified && consumerVerified;
-  } catch {
-    verified = false;
-  }
   if (!verified) add(context, "mathjax-host-evidence-registration-unverified", "Justfile");
   return verified;
 }

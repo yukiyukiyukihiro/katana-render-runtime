@@ -146,15 +146,9 @@ fn formatted_error_values(
     if super::source::path_name(&formatted.mac.path) != "format" {
         return None;
     }
-    match syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
+    syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated
         .parse2(formatted.mac.tokens.clone())
-    {
-        Ok(values) => Some(values),
-        Err(_) => {
-            eprintln!("format tokens: {:?}", formatted.mac.tokens);
-            None
-        }
-    }
+        .ok()
 }
 
 fn matches_formatted_error(

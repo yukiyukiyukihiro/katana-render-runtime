@@ -1,0 +1,124 @@
+use super::{DiagramAction, DiagramCommand, DiagramKind, InputFixture, RenderInputFactory};
+use crate::commands::ThemeModeArg;
+
+#[test]
+fn render_input_factory_sets_kind_and_source() {
+    let input = RenderInputFactory::create(
+        DiagramKind::Mermaid,
+        "graph TD; A".to_string(),
+        serde_json::Value::Null,
+    );
+    assert_eq!(input.kind, DiagramKind::Mermaid);
+    assert_eq!(input.source, "graph TD; A");
+}
+
+#[test]
+fn plantuml_theme_options_become_vendor_config() -> Result<(), Box<dyn std::error::Error>> {
+    let config = RenderInputFactory::vendor_config(
+        DiagramKind::PlantUml,
+        Some("cyborg".to_string()),
+        Some("/path/to/themes".to_string()),
+        Some(ThemeModeArg::Light),
+        Some("/tmp/krr-cache".into()),
+    )?;
+
+    assert_eq!(config["plantuml_theme"], "cyborg");
+    assert_eq!(config["plantuml_theme_from"], "/path/to/themes");
+    assert_eq!(config["plantuml_theme_mode"], "light");
+    assert_eq!(config["plantuml_cache_dir"], "/tmp/krr-cache");
+    Ok(())
+}
+
+#[test]
+fn plantuml_theme_options_without_cache_dir_use_empty_cache_config()
+-> Result<(), Box<dyn std::error::Error>> {
+    let config = RenderInputFactory::vendor_config(
+        DiagramKind::PlantUml,
+        Some("cyborg".to_string()),
+        None,
+        Some(ThemeModeArg::Dark),
+        None,
+    )?;
+
+    assert_eq!(config["plantuml_theme"], "cyborg");
+    assert_eq!(config["plantuml_theme_from"], "");
+    assert_eq!(config["plantuml_theme_mode"], "dark");
+    assert_eq!(config["plantuml_cache_dir"], "");
+    Ok(())
+}
+
+#[test]
+fn non_plantuml_rejects_theme_options() {
+    let result = RenderInputFactory::vendor_config(
+        DiagramKind::Mermaid,
+        Some("dark".to_string()),
+        None,
+        None,
+        None,
+    );
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn runtime_option_validation_rejects_conflicting_plantuml_options() {
+    let conflict = DiagramCommand::validate_runtime_options(
+        DiagramKind::PlantUml,
+        Some(&"runtime.jar".into()),
+        Some(&"cache".into()),
+    );
+    let accepted = DiagramCommand::validate_runtime_options(DiagramKind::Mermaid, None, None);
+    assert!(conflict.is_err());
+    assert!(accepted.is_ok());
+}
+
+#[test]
+fn plantuml_render_rejects_runtime_and_cache_conflict_before_reading_input() {
+    let result = DiagramCommand::new(DiagramKind::PlantUml).run(DiagramAction::Render(
+        crate::commands::DiagramRenderRequest {
+            source_options: crate::commands::DiagramSourceOptions::default(),
+            input_path: "input-is-not-read.puml".into(),
+            output_path: None,
+            runtime: Some("runtime.jar".into()),
+            theme: None,
+            theme_from: None,
+            theme_mode: None,
+            cache_dir: Some("cache".into()),
+        },
+    ));
+
+    assert!(
+        matches!(result, Err(error) if error.to_string().contains("--runtime and --cache-dir"))
+    );
+}
+
+#[test]
+fn render_rejects_theme_options_for_non_plantuml_after_reading_input()
+-> Result<(), Box<dyn std::error::Error>> {
+    let fixture = InputFixture::new("input.mmd", "graph TD; A --> B")?;
+    let result = DiagramCommand::new(DiagramKind::Mermaid).run(DiagramAction::Render(
+        crate::commands::DiagramRenderRequest {
+            source_options: crate::commands::DiagramSourceOptions::default(),
+            input_path: fixture.input.clone(),
+            output_path: None,
+            runtime: Some("runtime.js".into()),
+            theme: Some("not-supported".to_string()),
+            theme_from: Some("/themes".into()),
+            theme_mode: None,
+            cache_dir: None,
+        },
+    ));
+
+    assert!(
+        matches!(result, Err(error) if error.to_string().contains("currently supported only for plantuml"))
+    );
+    Ok(())
+}
+
+#[test]
+fn vendor_config_is_null_without_plantuml_options() -> Result<(), Box<dyn std::error::Error>> {
+    let config = RenderInputFactory::vendor_config(DiagramKind::Mermaid, None, None, None, None)?;
+
+    assert!(config.is_null());
+    Ok(())
+}

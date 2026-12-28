@@ -29,8 +29,6 @@ const REQUIRED_PATHS: &[&str] = &[
     "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/runtime-bundles.sha256",
     "scripts/runtime-bundles/bundle-runtime.ts",
 ];
-const MERMAID_RENDER_SCRIPT: &str =
-    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime_scripts.rs";
 const GENERATED_ENTRYPOINTS: &[(&str, &str)] = &[
     (
         "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/mermaid-runtime.min.js",
@@ -103,11 +101,20 @@ impl RuntimeBundleRule {
     }
 
     fn check_runtime_entrypoints(root: &Path, violations: &mut Vec<Violation>) {
-        Self::check_mermaid_render_script(root, violations);
         for (relative_path, entrypoint) in GENERATED_ENTRYPOINTS {
             let path = root.join(relative_path);
-            let Ok(source) = std::fs::read_to_string(&path) else {
-                continue;
+            let source = match std::fs::read_to_string(&path) {
+                Ok(source) => source,
+                Err(error) => {
+                    violations.push(Violation::new(
+                        path,
+                        1,
+                        1,
+                        RULE,
+                        format!("generated runtime bundle cannot be read: {error}"),
+                    ));
+                    continue;
+                }
             };
             let quoted = format!("globalThis[\"{entrypoint}\"]");
             let dotted = format!("globalThis.{entrypoint}");
@@ -118,24 +125,6 @@ impl RuntimeBundleRule {
                     1,
                     RULE,
                     format!("generated runtime bundle must publish `{entrypoint}` via globalThis."),
-                ));
-            }
-        }
-    }
-
-    fn check_mermaid_render_script(root: &Path, violations: &mut Vec<Violation>) {
-        let path = root.join(MERMAID_RENDER_SCRIPT);
-        let Ok(source) = std::fs::read_to_string(&path) else {
-            return;
-        };
-        for (line_index, line) in source.lines().enumerate() {
-            if line.contains("katanaInstallMermaidZenumlRuntimeAdapter()") {
-                violations.push(Violation::new(
-                    path.clone(),
-                    line_index + 1,
-                    1,
-                    RULE,
-                    "Mermaid render script must not call the ZenUML adapter installer directly.",
                 ));
             }
         }
@@ -175,19 +164,5 @@ impl RuntimeBundleRule {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::RuntimeBundleRule;
-    use crate::diagnostics::KdrLintError;
-    use std::path::PathBuf;
-
-    #[test]
-    fn walk_error_preserves_target_path() {
-        let path = PathBuf::from("/tmp/runtime-source");
-        let source = ignore::Error::from(std::io::Error::other("walk"));
-
-        assert!(matches!(
-            RuntimeBundleRule::walk_error(path.clone(), source),
-            KdrLintError::Walk { path: actual, .. } if actual == path
-        ));
-    }
-}
+#[path = "tests.rs"]
+mod tests;

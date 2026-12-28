@@ -1,5 +1,6 @@
 import {
   HOST_EVIDENCE_INPUTS,
+  MATHJAX_RUST_CASES,
   MATHJAX_UNUSED_AUDIT_SOURCE,
   MATHJAX_UNUSED_AUDIT_TEST,
   UNUSED_AUDIT,
@@ -124,6 +125,7 @@ export const MATHJAX_UNUSED_INPUTS = [
   "scripts/runtime-bundles/runtime-unused-entrypoint-owner.ts",
   MATHJAX_UNUSED_AUDIT_SOURCE,
   MATHJAX_UNUSED_AUDIT_TEST,
+  MATHJAX_RUST_CASES,
   "scripts/runtime-bundles/mathjax-module-schema.ts",
   "scripts/runtime-bundles/mathjax-diagnostic-contract.ts",
   "scripts/runtime-bundles/mathjax-source-files.ts",

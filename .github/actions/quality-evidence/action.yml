@@ -1,5 +1,5 @@
 name: KRR quality evidence
-description: Run quality evidence for katana-render-runtime
+description: Collect KRR quality evidence and diagnose root coverage failures
 inputs:
   result:
     description: Status of the caller before collecting evidence
@@ -15,10 +15,22 @@ runs:
           echo 'Coverage diagnostic: disk usage'
           df -h
           echo 'Coverage diagnostic: process table'
-          ps -eo pid,ppid,stat,etime,cmd --sort=-etime | head -80
-          echo 'Coverage diagnostic: llvm-cov summary'
-          cargo llvm-cov report --summary-only
-          cargo llvm-cov report --show-missing-lines
+          ps -eo pid,ppid,stat,etime,comm --sort=-etime | head -80
+          # 失敗した計測の出力だけを調べ、別のプロファイルで再集計しない。
+          echo 'Coverage diagnostic: allocated bytes'
+          for path in target target/llvm-cov-target/krr-coverage; do
+            if [[ -d "$path" ]]; then du -s -B1 "$path"; fi
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          attempts = Path('tmp/quality/standalone-performance-coverage/root-nextest-attempts')
+          for result in sorted(attempts.glob('*/*/result.json')):
+              stage = result.parent.name
+              if stage in {'clean', 'tests', 'report'}:
+                  data = json.loads(result.read_bytes())
+                  print(stage, int(data['exit']), float(data['seconds']))
+          PY
 
       - name: Record Ubuntu build disk usage after coverage
         if: always()

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
-import { inspectOwnedValidationContract } from "./owned-validation-contract";
+import { inspectMoonCacheFixtureRoute } from "./owned-validation-contract";
 import { writeJson } from "./validation-fixture-writer";
 import { track } from "./validation-git-track";
 import {
@@ -52,35 +52,40 @@ export function validationMarkerScope(): void {
       const task = moonRootFixtureTask(config, taskName);
       task.deps = (task.deps ?? []).filter((name) => name !== dependency);
       writeJson(root, "moon.yml", config);
-      const issue = inspectOwnedValidationContract(root).issues.find(
-        (entry) => entry.code === "execution-graph-contract",
+      const detail =
+        taskName === "runtime-unused-script-regression"
+          ? "runtime unused final verification differs"
+          : taskName.endsWith("-producer")
+            ? `runtime unused producer dependency differs: ${taskName.slice(0, -"-producer".length)}`
+            : `moon asset script dependency differs: ${taskName} -> ${dependency}`;
+      expect(inspectMoonCacheFixtureRoute(root).issues).toContainEqual(
+        expect.objectContaining({ code: "execution-graph-contract", detail }),
       );
-      expect(issue).toBeDefined();
     },
   );
 
   test.each([
     [
-      "producer command bypass",
-      (task: z.infer<typeof moonRootFixtureConfig>["tasks"][string]) => {
-        task.command = [
-          "just",
-          "runtime-unused-script-verify-run",
-          "runtime-unused-fragment-loader",
-        ];
-      },
-      "runtime unused producer command differs: runtime-unused-fragment-loader",
-    ],
-    [
-      "verify leaf using producer command",
+      "verification replaced by generation",
       (task: z.infer<typeof moonRootFixtureConfig>["tasks"][string]) => {
         task.command = [
           "just",
           "runtime-unused-script-producer-run",
+          "runtime-unused-fragment-loader",
+        ];
+      },
+      "moon contract invalid: runtime unused producer command differs: runtime-unused-fragment-loader",
+    ],
+    [
+      "verification of a different input",
+      (task: z.infer<typeof moonRootFixtureConfig>["tasks"][string]) => {
+        task.command = [
+          "just",
+          "runtime-unused-script-verify-run",
           "runtime-unused-tool-fingerprint",
         ];
       },
-      "runtime unused producer command differs: runtime-unused-tool-fingerprint",
+      "moon contract invalid: runtime unused producer command differs: runtime-unused-fragment-loader",
     ],
     [
       "producer shared predecessor bypass",
@@ -125,19 +130,22 @@ export function validationMarkerScope(): void {
           },
         ];
       },
-      "runtime unused producer fingerprint differs: runtime-unused-fragment-loader",
+      "moon contract invalid: runtime unused producer fingerprint differs",
     ],
-  ] as const)("Moon cached producer rejects %s", (_label, mutate, _expected) => {
+  ] as const)("Moon cached producer rejects %s", (_label, mutate, detail) => {
     const root = strictUnusedRegistrationFixture();
     installMoonGraphPolicy(root);
     const config = moonRootFixtureConfig.parse(
       Bun.YAML.parse(fs.readFileSync(path.join(root, "moon.yml"), "utf8")),
     );
-    mutate(moonRootFixtureTask(config, "runtime-unused-fragment-loader-producer"));
+    const task = moonRootFixtureTask(config, "runtime-unused-fragment-loader-producer");
+    const before = structuredClone(task);
+    mutate(task);
+    expect(task).not.toEqual(before);
     writeJson(root, "moon.yml", config);
     track(root);
-    expect(inspectOwnedValidationContract(root).issues).toContainEqual(
-      expect.objectContaining({ code: "execution-graph-contract" }),
+    expect(inspectMoonCacheFixtureRoute(root).issues).toContainEqual(
+      expect.objectContaining({ code: "execution-graph-contract", detail }),
     );
   });
 }

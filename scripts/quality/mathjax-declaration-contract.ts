@@ -25,8 +25,8 @@ const MATHJAX_RUST_SCRIPTS_SHA256 =
 const renderer = "crates/katana-render-runtime/src/markdown/mathjax_renderer/";
 const request = `${renderer}js_runtime.rs`;
 const scripts = `${renderer}js_runtime_scripts.rs`;
-// 公開版は色設定とスクリプト実行を分離先に委譲し、名前をアクセサーで取得する。
-const publishedRequest = "87cc44547e2921202bbf6a7e88f5d2700440b81b04d64ddccd335067d10ae003";
+// 公開版のリクエスト生成は同じで、テストの定義元が js_runtime_tests.rs に移った。
+const publishedRequest = "482b10ea145dbd7c086f3ab7f7b8ae286c36b3847ce565b27e1e3297fce1f265";
 const publishedScripts = "504f53afbd929292351a8adf32510dad091f2535c44679067bd5acce625f5582";
 
 export { MATHJAX_RUNTIME } from "./mathjax-declaration-compiler";

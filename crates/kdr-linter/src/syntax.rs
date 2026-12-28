@@ -30,14 +30,13 @@ impl AttributeOps {
             return true;
         }
 
-        if !attr.path().is_ident("cfg") {
-            return false;
-        }
-
-        let Ok(syn::Meta::Path(path)) = attr.parse_args::<syn::Meta>() else {
+        let syn::Meta::List(list) = &attr.meta else {
             return false;
         };
-        path.is_ident("test")
+        let mut args = list.tokens.clone().into_iter();
+        list.path.is_ident("cfg")
+            && matches!(args.next(), Some(proc_macro2::TokenTree::Ident(name)) if name == "test")
+            && args.next().is_none()
     }
 }
 
@@ -52,6 +51,7 @@ mod tests {
         let cfg_list_attr: syn::Attribute = syn::parse_quote!(#[cfg(any(test))]);
         let cfg_feature_attr: syn::Attribute = syn::parse_quote!(#[cfg(feature = "demo")]);
         let derive_attr: syn::Attribute = syn::parse_quote!(#[derive(Debug)]);
+        let deprecated_attr: syn::Attribute = syn::parse_quote!(#[deprecated]);
 
         assert!(!AttributeOps::has_cfg_test_attr(&[]));
         assert!(AttributeOps::has_cfg_test_attr(&[test_attr]));
@@ -59,6 +59,7 @@ mod tests {
         assert!(!AttributeOps::has_cfg_test_attr(&[cfg_list_attr]));
         assert!(!AttributeOps::has_cfg_test_attr(&[cfg_feature_attr]));
         assert!(!AttributeOps::has_cfg_test_attr(&[derive_attr]));
+        assert!(!AttributeOps::has_cfg_test_attr(&[deprecated_attr]));
     }
 
     #[test]

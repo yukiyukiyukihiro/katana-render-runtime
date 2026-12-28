@@ -100,5 +100,11 @@ class RootCoverageTestOnlyScopeTests(unittest.TestCase):
             self.validate_scope()
 
 
+class PerformanceCoverageTestOnlyScopeTests(unittest.TestCase):
+    def test_checked_in_harness_marks_all_test_only_sources_before_collection(self) -> None:
+        repository = Path(guard.__file__).resolve().parents[2]
+        guard._validate_test_only_coverage_scope(repository)
+
+
 if __name__ == "__main__":
     unittest.main()

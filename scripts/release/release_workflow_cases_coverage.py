@@ -11,6 +11,17 @@ from release_workflow_cases_base import ReleaseWorkflowContractBase
 
 
 class ReleaseWorkflowCoverageTest(ReleaseWorkflowContractBase):
+    def test_rust_cache_keys_include_both_cargo_lockfiles(self) -> None:
+        suffix = "-${{ hashFiles('Cargo.lock', 'scripts/html/performance-harness/Cargo.lock') }}"
+        for workflow, step_name, prefix in (
+            (self.ci, "Cache Rust build outputs", "ci-v2-${{ matrix.os }}-stable-default"),
+            (self.ci, "Cache cargo", "release-preflight-ubuntu-stable-all-features"),
+            (self.preflight, "Cache cargo", "release-preflight-ubuntu-stable-all-features"),
+            (self.release, "Cache Rust build outputs", "release-ubuntu-stable-publish"),
+        ):
+            steps = self.workflow_step(workflow, step_name).splitlines()
+            self.assertEqual([s.strip() for s in steps if "shared-key:" in s], [f"shared-key: {prefix}{suffix}"])
+
     def test_ubuntu_coverage_owns_unit_tests_without_manual_cache_purges(self) -> None:
         unit_step = self.workflow_step(self.ci, "Run tests")
         self.assertIn("if: matrix.os != 'ubuntu-latest'", unit_step)
@@ -23,7 +34,6 @@ class ReleaseWorkflowCoverageTest(ReleaseWorkflowContractBase):
         self.assertIn("uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0", self.ci)
         cache = self.workflow_step(self.ci, "Cache Rust build outputs")
         self.assertNotIn("if: matrix.os != 'ubuntu-latest'", cache)
-        self.assertIn("shared-key: ci-v2-${{ matrix.os }}-stable-default", cache)
         for platform in ("linux64", "mac-arm64", "win64"):
             self.assertIn(f"platform: {platform}", self.ci)
         self.assertIn("- {os: macos-latest, platform: mac-arm64", self.ci)

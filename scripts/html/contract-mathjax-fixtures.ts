@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { classicJustfile, factsGuardSource } from "./contract-classic-fixtures";
+import { classicJustfile, factsGuardSource, preSplitRustSource } from "./contract-classic-fixtures";
 import { sourceCode } from "./harness-contract-graph";
 
 export const mathjaxFactsCaller = "scripts/runtime-bundles/runtime-unused-mathjax.ts";
@@ -21,6 +21,7 @@ export const mathjaxFactsReferences = (
   source = mathjaxFactsSource,
   justfile = classicJustfile,
   inputs = mathjaxInputs,
+  parser = preSplitRustSource,
 ) =>
   sourceCode(source, {
     name: mathjaxFactsCaller,
@@ -29,5 +30,7 @@ export const mathjaxFactsReferences = (
         ? justfile
         : name === "scripts/build/cargo_capacity_guard.py"
           ? factsGuardSource
-          : inputs.get(name),
+          : name === "scripts/runtime-bundles/pre-split-rust.ts"
+            ? parser
+            : inputs.get(name),
   });

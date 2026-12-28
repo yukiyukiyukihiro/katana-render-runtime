@@ -29,16 +29,17 @@ export function contractScratchImports(): void {
     const changed = source.replace('"drawio", "rasterize"', '"drawio", "render"');
     expect(changed).not.toBe(source);
     expect(references(name, changed)).toContain("!unresolved-executable");
-    expect(
-      references(name, source, (name) =>
-        name.endsWith("diagram_cmd.rs") ? undefined : read(name),
-      ),
-    ).toContain("!unresolved-executable");
-    expect(
-      references(name, source, (name) =>
-        name.endsWith("diagram_cmd.rs") ? `${read(name)}\n// modified producer` : read(name),
-      ),
-    ).toContain("!unresolved-executable");
+    for (const file of ["main.rs", "commands.rs", "diagram_cmd.rs", "rasterize.rs"]) {
+      const producer = `crates/katana-render-runtime-cli/src/${file}`;
+      expect(
+        references(name, source, (key) => (key === producer ? undefined : read(key))),
+      ).toContain("!unresolved-executable");
+      expect(
+        references(name, source, (key) =>
+          key === producer ? `${read(key)}\n// modified producer` : read(key),
+        ),
+      ).toContain("!unresolved-executable");
+    }
     expect(
       references(name, source, (name) =>
         name === "crates/katana-render-runtime-cli/src/main.rs"

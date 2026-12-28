@@ -1,8 +1,8 @@
-use crate::commands::{DiagramAction, DiagramInputFormat};
+use crate::commands::{DiagramAction, DiagramInputFormat, DiagramRenderRequest};
 use crate::file_ops::FileOps;
 use crate::reference_cmd::ReferenceCommand;
 use katana_render_runtime::{DiagramKind, RenderOutput};
-use render_input::{DiagramRenderRequest, RenderInputFactory};
+use render_input::RenderInputFactory;
 use std::path::PathBuf;
 
 #[path = "rasterize.rs"]
@@ -23,38 +23,29 @@ impl DiagramCommand {
     }
 
     pub(crate) fn run(self, action: DiagramAction) -> anyhow::Result<()> {
-        match action {
-            DiagramAction::Render {
-                input,
-                output,
-                runtime,
-                theme,
-                theme_from,
-                theme_mode,
-                cache_dir,
-                source_options,
-            } => self.render(DiagramRenderRequest {
-                input_path: input,
-                output_path: output,
-                runtime,
-                theme,
-                theme_from,
-                theme_mode,
-                cache_dir,
-                source_options,
-            }),
-            DiagramAction::Rasterize { input, output } => rasterize::rasterize(&input, &output),
-            DiagramAction::ReferenceUpdate { fixtures } => self.update_reference(fixtures),
+        self.dispatch(action, ReferenceCommand::run)
+    }
+
+    fn dispatch(
+        self,
+        action: DiagramAction,
+        execute: impl FnOnce(ReferenceCommand) -> anyhow::Result<()>,
+    ) -> anyhow::Result<()> {
+        let command = match action {
+            DiagramAction::Render(request) => return self.render(request),
+            DiagramAction::Rasterize { input, output } => {
+                return rasterize::rasterize(&input, &output);
+            }
+            DiagramAction::ReferenceUpdate { fixtures } => {
+                ReferenceCommand::update(self.kind, fixtures)
+            }
             DiagramAction::Compare {
                 fixtures,
                 min_score,
             } => ReferenceCommand::compare(self.kind, fixtures, min_score),
             DiagramAction::Bench { fixtures } => ReferenceCommand::bench(self.kind, fixtures),
-        }
-    }
-
-    fn update_reference(self, fixtures: PathBuf) -> anyhow::Result<()> {
-        ReferenceCommand::update(self.kind, fixtures)
+        };
+        execute(command)
     }
 
     fn render(self, request: DiagramRenderRequest) -> anyhow::Result<()> {

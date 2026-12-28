@@ -9,6 +9,11 @@ export const classicFactsSource = fs.readFileSync(
   "utf8",
 );
 
+export const preSplitRustSource = fs.readFileSync(
+  path.join(import.meta.dir, "../runtime-bundles/pre-split-rust.ts"),
+  "utf8",
+);
+
 export const classicJustfile = readRootJustfile(path.join(import.meta.dir, "../.."));
 
 export const factsGuardSource = fs.readFileSync(
@@ -20,6 +25,7 @@ export const classicFactsReferences = (
   source = classicFactsSource,
   justfile = classicJustfile,
   guard = true,
+  parser = preSplitRustSource,
 ) =>
   sourceCode(source, {
     name: classicFactsCaller,
@@ -28,5 +34,7 @@ export const classicFactsReferences = (
         ? justfile
         : name === "scripts/build/cargo_capacity_guard.py" && guard
           ? factsGuardSource
-          : undefined,
+          : name === "scripts/runtime-bundles/pre-split-rust.ts"
+            ? parser
+            : undefined,
   });

@@ -8,7 +8,8 @@ from typing import cast
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 RUNTIME = "katana-render-runtime"
 ENGINE = "katana-svg-engine"
-ENGINE_VERSION = "0.4.51"
+ENGINE_VERSION = "0.4.52"
+FONT_DEPENDENCIES = (("harfrust", "0.16.2", "0.16.2"), ("skrifa", "^0.50", "0.50.0"))
 
 
 def _object(value: object, label: str) -> dict[str, object]:
@@ -30,9 +31,9 @@ def _package(packages: list[dict[str, object]], name: str, version: str | None =
     return matches[0]
 
 
-def _normal_dependency(dependencies: object, name: str, rename: str | None = None) -> dict[str, object]:
-    matches = [item for item in _list(dependencies, "package dependencies") if item.get("name") == name and item.get("kind") is None and item.get("rename") == rename]
-    if len(matches) != 1:
+def _normal_dependency(dependencies: object, name: str) -> dict[str, object]:
+    matches = [item for item in _list(dependencies, "package dependencies") if item.get("name") == name and item.get("kind") is None]
+    if len(matches) != 1 or matches[0].get("rename") is not None:
         raise ValueError(f"expected one normal dependency: {name}")
     return matches[0]
 
@@ -43,12 +44,15 @@ def verify_registry_requirement(dependency: dict[str, object], version: str) -> 
         raise ValueError(f"{dependency.get('name')} must use the approved registry requirement {requirement}")
 
 
-def _manifest_dependency(dependencies: list[dict[str, object]], name: str, version: str, package: str | None = None) -> None:
-    matches = [item for item in dependencies if item.get("name") == name]
-    if len(matches) != 1 or matches[0].get("version") != version or matches[0].get("registry") not in (None, "crates-io"):
+def _manifest_dependency(dependencies: dict[str, object], name: str, version: str) -> None:
+    declarations = {key: _object(value, f"SVG engine dependency: {key}") for key, value in dependencies.items()}
+    matches = [key for key, item in declarations.items() if item.get("package", key) == name]
+    if matches != [name]:
+        raise ValueError(f"expected one unaliased SVG engine manifest dependency: {name}")
+    item = declarations[name]
+    if (item.get("version") != version or item.get("registry") not in (None, "crates-io")
+            or "path" in item or "git" in item):
         raise ValueError(f"SVG engine manifest dependency is not approved: {name}")
-    if package is not None and matches[0].get("package") != package:
-        raise ValueError(f"SVG engine manifest package alias is not approved: {name}")
 
 
 def _lock_entry(root: Path, name: str, version: str) -> dict[str, object]:
@@ -89,11 +93,11 @@ def _engine_manifest(engine: dict[str, object]) -> dict[str, object]:
     return _object(tomllib.loads(path.read_text(encoding="utf-8")), "SVG engine Cargo.toml")
 
 
-def _resolved_dependency(node: dict[str, object], name: str, version: str, package_name: str | None = None) -> dict[str, object]:
+def _resolved_dependency(node: dict[str, object], name: str, version: str) -> dict[str, object]:
     names = {name, name.replace("-", "_")}
-    resolved_name = package_name or name
-    matches = [item for item in _list(node.get("deps"), "resolve dependencies") if item.get("name") in names and str(item.get("pkg", "")).endswith(f"#{resolved_name}@{version}")]
-    if len(matches) != 1:
+    matches = [item for item in _list(node.get("deps"), "resolve dependencies")
+               if item.get("name") in names or str(item.get("pkg", "")).rpartition("#")[2].startswith(f"{name}@")]
+    if len(matches) != 1 or matches[0].get("name") not in names or matches[0].get("pkg") != f"{REGISTRY}#{name}@{version}":
         raise ValueError(f"expected one resolved SVG engine dependency: {name} {version}")
     return matches[0]
 
@@ -127,21 +131,16 @@ def verify_split_svg(root: Path, metadata: dict[str, object]) -> None:
     if engine_proof.get("source_sha") != source_sha or engine_proof.get("checksum") != engine_lock.get("checksum"):
         raise ValueError("SVG engine source SHA or checksum differs from module proof")
     manifest = _engine_manifest(engine)
-    dependencies = _object(manifest.get("dependencies"), "SVG engine dependencies")
-    manifest_dependencies: list[dict[str, object]] = []
-    for name, value in dependencies.items():
-        declaration = _object(value, f"SVG engine dependency: {name}")
-        declaration["name"] = name
-        manifest_dependencies.append(declaration)
-    _manifest_dependency(manifest_dependencies, "svg_harfrust", "0.12.0", "harfrust")
-    _manifest_dependency(manifest_dependencies, "harfrust", "0.16.2")
-    _manifest_dependency(manifest_dependencies, "skrifa", "^0.50")
+    dependencies = _object(manifest.get("dependencies"), "SVG engine manifest dependency table")
     engine_node = next((item for item in nodes if item.get("id") == engine_id), None)
     if engine_node is None:
         raise ValueError("SVG engine resolve node is missing")
-    for name, version, package_name in (("svg_harfrust", "0.12.0", "harfrust"), ("harfrust", "0.16.2", None), ("skrifa", "0.50.0", None)):
-        edge = _resolved_dependency(engine_node, name, version, package_name)
-        resolved = next((item for item in packages if item.get("id") == edge.get("pkg")), None)
-        if resolved is None or resolved.get("source") != REGISTRY or resolved.get("name") != (package_name or name):
+    for name, requirement, version in FONT_DEPENDENCIES:
+        _manifest_dependency(dependencies, name, requirement)
+        declaration = _normal_dependency(engine.get("dependencies"), name)
+        verify_registry_requirement(declaration, requirement.removeprefix("^"))
+        edge = _resolved_dependency(engine_node, name, version)
+        resolved = _package(packages, name, version)
+        if resolved.get("source") != REGISTRY or resolved.get("id") != edge.get("pkg"):
             raise ValueError(f"resolved SVG font dependency is not registry-backed: {name}")
-        _lock_entry(root, cast(str, resolved["name"]), version)
+        _lock_entry(root, name, version)

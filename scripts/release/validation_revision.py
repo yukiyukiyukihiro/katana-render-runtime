@@ -8,7 +8,7 @@ import re
 import subprocess
 
 NAME = "katana-render-validation"
-REPOSITORY = f"HiroyukiFuruno/{NAME}"
+REPOSITORY = f"yukiyukiyukihiro/{NAME}"
 SOURCE = f"github:{REPOSITORY}#"
 
 

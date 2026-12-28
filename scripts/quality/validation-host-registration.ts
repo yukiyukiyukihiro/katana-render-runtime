@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import { RUNTIME_QUALITY_LEAVES } from "../html/harness-contract-graph";
+import { MATHJAX_RUST_CASES } from "./owned-asset-paths";
 import { inspectMathJaxUnusedAuditRoute } from "./owned-validation-contract";
 import { REPOSITORY_GRAPH_TEST_TIMEOUT_MS } from "./validation-fixture-state";
 import { track } from "./validation-git-track";
@@ -68,16 +69,23 @@ export function validationHostRegistration(): void {
   });
 
   test.each([
-    ["fabricated report", "const report = evidence.report;", "const report = { messages: [] };"],
+    [
+      "fabricated report",
+      "const report = evidence.report;",
+      "const report = { messages: [] };",
+      mathJaxUnusedTestPath,
+    ],
     [
       "stale replay",
       "evidence = readMathJaxAuditEvidence(root);",
       "evidence = JSON.parse(fs.readFileSync('tmp/stale-evidence.json', 'utf8'));",
+      mathJaxUnusedTestPath,
     ],
-  ])("MathJax evidence consumer rejects %s substitution", (_label, before, after) => {
+    ["renamed Rust case", '"reversed fact range"', '"renamed range"', MATHJAX_RUST_CASES],
+  ])("MathJax evidence consumer rejects %s substitution", (_label, before, after, input) => {
     const root = strictUnusedRegistrationFixture();
     expect(inspectMathJaxUnusedAuditRoute(root).binding.standardCommandVerified).toBe(true);
-    const file = path.join(root, mathJaxUnusedTestPath);
+    const file = path.join(root, input);
     const source = fs.readFileSync(file, "utf8");
     expect(source).toContain(before);
     fs.writeFileSync(file, source.replace(before, after));

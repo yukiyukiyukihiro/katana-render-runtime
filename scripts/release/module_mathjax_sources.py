@@ -13,6 +13,7 @@ REQUIRED = (
     "src/renderer/backends/mathjax.rs",
     "src/markdown/mathjax_renderer/mod.rs",
     "src/markdown/mathjax_renderer/js_runtime.rs",
+    "src/markdown/mathjax_renderer/js_runtime_tests.rs",
     "src/markdown/mathjax_renderer/js_runtime_scripts.rs",
     "src/markdown/mathjax_renderer/js_runtime/render_mathjax.js",
     "src/markdown/diagram_runtime/generated/mathjax-runtime.min.js",

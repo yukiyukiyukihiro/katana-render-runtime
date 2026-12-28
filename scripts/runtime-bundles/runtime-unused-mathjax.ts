@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { readSource as readPhysicalSource } from "./mathjax-source-files";
-import { preSplitRust } from "./pre-split-rust";
+import { preSplitRust, rustFactParserSchema } from "./pre-split-rust";
 import { physicalUnusedSource, type RawUnusedSource } from "./runtime-unused-origin";
 import { Lines } from "./runtime-unused-source-map";
 
@@ -87,12 +87,7 @@ const mathJaxRustFactsSchema = z.strictObject({
   generatedGlobalVerified: z.literal(false),
   inputSha256: z.record(z.string().min(1), z.string().regex(/^[a-f0-9]{64}$/)),
   overrideContentVerified: z.literal(false),
-  parser: z.strictObject({
-    crate: z.literal("syn"),
-    features: z.tuple([z.literal("full"), z.literal("visit")]),
-    resolvedVersion: z.literal("3.0.10"),
-    spanLocations: z.literal(true),
-  }),
+  parser: rustFactParserSchema,
   schema: z.literal(MATHJAX_RUST_FACTS_SCHEMA),
   status: z.literal("verified"),
 });

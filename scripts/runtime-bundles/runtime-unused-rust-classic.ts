@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { rustFactParserSchema } from "./pre-split-rust";
 import { physicalUnusedSource, type RawUnusedSource } from "./runtime-unused-origin";
 import { Lines } from "./runtime-unused-source-map";
 
@@ -91,12 +92,7 @@ const manifestSchema = z.strictObject({
 const reportSchema = z.strictObject({
   schema: z.literal("kdr-linter/mermaid-classic-script-facts/v1"),
   status: z.literal("verified"),
-  parser: z.strictObject({
-    crate: z.literal("syn"),
-    resolvedVersion: z.literal("3.0.10"),
-    features: z.tuple([z.literal("full"), z.literal("visit")]),
-    spanLocations: z.literal(true),
-  }),
+  parser: rustFactParserSchema,
   facts: z
     .array(z.strictObject({ id: z.string().min(1), path: z.string().min(1), range: rangeSchema }))
     .length(9),

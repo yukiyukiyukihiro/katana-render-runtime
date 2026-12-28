@@ -1,13 +1,12 @@
-#[cfg(unix)]
-use kdr_linter::KdrLintError;
 use kdr_linter::{KdrLinter, ViolationReport};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use crate::support;
+use crate::support::{TestResult, write_file};
 
-use support::{TestResult, write_file};
+mod fixture;
 #[cfg(unix)]
-use support::{blocked_directory, set_mode};
+mod io_errors;
+use fixture::{temp_root, write_clean_fixture, write_manifests};
 
 #[test]
 fn accepts_complete_runtime_bundle_layout() -> TestResult<()> {
@@ -82,11 +81,6 @@ fn write_violation_fixture(root: &Path) -> TestResult<()> {
     )?;
     write_file(
         root,
-        "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime_scripts.rs",
-        "fn install_adapter() { katanaInstallMermaidZenumlRuntimeAdapter(); }\n",
-    )?;
-    write_file(
-        root,
         "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/mermaid-runtime.min.js",
         "globalThis.notTheMermaidEntrypoint = () => {};\n",
     )?;
@@ -127,72 +121,9 @@ fn reports_missing_runtime_bundle_paths() -> TestResult<()> {
     Ok(())
 }
 
-#[test]
-#[cfg(unix)]
-fn reports_runtime_source_read_error() -> TestResult<()> {
-    let root = temp_root("source-read");
-    write_clean_fixture(&root)?;
-    let source = root
-        .join("crates/katana-render-runtime/src/markdown/diagram_runtime/source/mermaid/index.ts");
-    set_mode(&source, 0o000)?;
-
-    let result = KdrLinter::lint_workspace(&root);
-
-    set_mode(&source, 0o644)?;
-    assert!(matches!(result, Err(KdrLintError::Read { .. })));
-    Ok(())
-}
-
-#[test]
-#[cfg(unix)]
-fn reports_runtime_script_read_error() -> TestResult<()> {
-    let root = temp_root("script-read");
-    write_clean_fixture(&root)?;
-    let script = root.join("scripts/runtime-bundles/bundle-runtime.ts");
-    set_mode(&script, 0o000)?;
-
-    let result = KdrLinter::lint_workspace(&root);
-
-    set_mode(&script, 0o644)?;
-    assert!(matches!(result, Err(KdrLintError::Read { .. })));
-    Ok(())
-}
-
-#[test]
-#[cfg(unix)]
-fn reports_runtime_source_walk_error() -> TestResult<()> {
-    let root = temp_root("source-walk");
-    write_clean_fixture(&root)?;
-    let blocked = blocked_directory(
-        &root,
-        "crates/katana-render-runtime/src/markdown/diagram_runtime/source/blocked",
-    )?;
-
-    let result = KdrLinter::lint_workspace(&root);
-
-    set_mode(&blocked, 0o755)?;
-    assert!(matches!(result, Err(KdrLintError::Walk { .. })));
-    Ok(())
-}
-
-#[test]
-#[cfg(unix)]
-fn reports_runtime_script_walk_error() -> TestResult<()> {
-    let root = temp_root("script-walk");
-    write_clean_fixture(&root)?;
-    let blocked = blocked_directory(&root, "scripts/runtime-bundles/blocked")?;
-
-    let result = KdrLinter::lint_workspace(&root);
-
-    set_mode(&blocked, 0o755)?;
-    assert!(matches!(result, Err(KdrLintError::Walk { .. })));
-    Ok(())
-}
-
-fn required_messages() -> [&'static str; 10] {
+fn required_messages() -> [&'static str; 9] {
     [
         "V8 runtime code must be included from generated bundles",
-        "Mermaid render script must not call the ZenUML adapter installer directly",
         "generated runtime bundle must publish `katanaRunMermaidRuntime` via globalThis",
         "runtime source imports must use package imports for approved boundaries",
         "TypeScript runtime gate forbids `unknown`",
@@ -207,89 +138,4 @@ fn required_messages() -> [&'static str; 10] {
 fn runtime_report(root: &Path) -> TestResult<String> {
     let violations = KdrLinter::lint_workspace(root)?;
     Ok(ViolationReport::format(&violations))
-}
-
-fn write_clean_fixture(root: &Path) -> TestResult<()> {
-    write_manifests(root)?;
-    write_rust_files(root)?;
-    write_generated_bundles(root)?;
-    write_runtime_sources(root)?;
-    Ok(())
-}
-
-fn write_rust_files(root: &Path) -> TestResult<()> {
-    write_file(
-        root,
-        "crates/katana-render-runtime/src/lib.rs",
-        "pub(crate) struct Runtime;\n",
-    )?;
-    write_file(
-        root,
-        "crates/katana-render-runtime-cli/src/lib.rs",
-        "pub(crate) struct Command;\n",
-    )?;
-    write_file(
-        root,
-        "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime_scripts.rs",
-        "const RUNTIME: &str = include_str!(\"../diagram_runtime/generated/mermaid-runtime.min.js\");\n",
-    )?;
-    Ok(())
-}
-
-fn write_generated_bundles(root: &Path) -> TestResult<()> {
-    write_bundle(root, "mermaid", "katanaRunMermaidRuntime")?;
-    write_bundle(root, "drawio", "katanaRunDrawioRuntime")?;
-    write_bundle(root, "zenuml", "katanaRunZenumlRuntime")?;
-    write_file(
-        root,
-        "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/mathjax-runtime.min.js",
-        "globalThis.katanaRunMathJaxRuntime = () => {};\n",
-    )?;
-    write_file(
-        root,
-        "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/runtime-bundles.sha256",
-        "fixture\n",
-    )?;
-    write_file(
-        root,
-        "scripts/runtime-bundles/bundle-runtime.ts",
-        "export {};\n",
-    )?;
-    Ok(())
-}
-
-fn write_runtime_sources(root: &Path) -> TestResult<()> {
-    for runtime in ["shared", "mermaid", "drawio", "zenuml", "mathjax"] {
-        write_file(
-            root,
-            &format!(
-                "crates/katana-render-runtime/src/markdown/diagram_runtime/source/{runtime}/index.ts"
-            ),
-            "export {};\n",
-        )?;
-    }
-    Ok(())
-}
-
-fn write_bundle(root: &Path, bundle: &str, entrypoint: &str) -> TestResult<()> {
-    write_file(
-        root,
-        &format!(
-            "crates/katana-render-runtime/src/markdown/diagram_runtime/generated/{bundle}-runtime.min.js"
-        ),
-        &format!("globalThis[\"{entrypoint}\"] = () => {{}};\n"),
-    )?;
-    Ok(())
-}
-
-fn write_manifests(root: &Path) -> TestResult<()> {
-    support::write_manifest_pair(
-        root,
-        "[package]\nname = \"katana-render-runtime\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-        "[package]\nname = \"katana-render-runtime-cli\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nkatana-render-runtime = { path = \"../katana-render-runtime\" }\n",
-    )
-}
-
-fn temp_root(name: &str) -> PathBuf {
-    support::temp_root("kdr-linter-runtime-bundle", name)
 }

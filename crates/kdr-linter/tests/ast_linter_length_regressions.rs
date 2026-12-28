@@ -4,13 +4,13 @@ use std::path::Path;
 type TestResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 #[test]
-fn ast_linter_counts_product_lines_after_external_test_module() -> TestResult<()> {
+fn ast_linter_counts_all_lines_including_external_test_module() -> TestResult<()> {
     let directory = tempfile::tempdir()?;
     let root = directory.path();
     let boundary = root.join("boundary.rs");
     let overflow = root.join("overflow.rs");
-    std::fs::write(&boundary, file_length_source(199))?;
-    std::fs::write(&overflow, file_length_source(200))?;
+    std::fs::write(&boundary, file_length_source(200))?;
+    std::fs::write(&overflow, file_length_source(201))?;
     let violations = lint_fixture(root);
     let length_errors = violations
         .iter()
@@ -58,12 +58,13 @@ fn lint_fixture(root: &Path) -> Vec<Violation> {
     KatanaAstLint::with_config(config).violations()
 }
 
-fn file_length_source(after_module: usize) -> String {
+fn file_length_source(total_lines: usize) -> String {
     let mut source =
         String::from("fn before_module() {}\n#[cfg(test)]\n#[path = \"side.rs\"]\nmod side;\n");
-    for index in 0..after_module {
+    for index in source.lines().count()..total_lines {
         source.push_str(&format!("fn after_module_{index}() {{}}\n"));
     }
+    assert_eq!(source.lines().count(), total_lines);
     source
 }
 

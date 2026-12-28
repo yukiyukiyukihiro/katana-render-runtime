@@ -29,20 +29,22 @@ fn real_mermaid_without_attestation_reports_output_results()
 }
 
 fn run_unattested(fixture: &InputFixture, output: PathBuf) -> anyhow::Result<()> {
-    DiagramCommand::new(DiagramKind::Mermaid).run(DiagramAction::Render {
-        input: fixture.input.clone(),
-        output: Some(output),
-        runtime: None,
-        theme: None,
-        theme_from: None,
-        theme_mode: None,
-        cache_dir: None,
-        source_options: DiagramSourceOptions {
-            input_format: DiagramInputFormat::DiagramSource,
-            render_attestation: None,
-            attempt_token: None,
+    DiagramCommand::new(DiagramKind::Mermaid).run(DiagramAction::Render(
+        crate::commands::DiagramRenderRequest {
+            input_path: fixture.input.clone(),
+            output_path: Some(output),
+            runtime: None,
+            theme: None,
+            theme_from: None,
+            theme_mode: None,
+            cache_dir: None,
+            source_options: DiagramSourceOptions {
+                input_format: DiagramInputFormat::DiagramSource,
+                render_attestation: None,
+                attempt_token: None,
+            },
         },
-    })
+    ))
 }
 
 fn assert_output_error(

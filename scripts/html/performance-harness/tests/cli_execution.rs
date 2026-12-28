@@ -2,6 +2,16 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 
+#[path = "cli_execution/provenance_helpers.rs"]
+mod provenance_helpers;
+use provenance_helpers::{
+    assert_artifact_pins, assert_provenance_paths, assert_source_pins, assert_unit_only_provenance,
+    sha,
+};
+#[path = "cli_execution/report_helpers.rs"]
+mod report_helpers;
+use report_helpers::{assert_frame, assert_generations, assert_interaction, assert_resize};
+
 const BIN: &str = env!("CARGO_BIN_EXE_krr-html-performance-harness");
 const WIDTH: u32 = 960;
 const HEIGHT: u32 = 720;
@@ -110,87 +120,6 @@ fn assert_sample(
     Ok(())
 }
 
-fn assert_frame(frame: &Value, origin: &str) -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(frame["origin"], origin);
-    assert!(
-        frame["generation"]
-            .as_u64()
-            .ok_or("missing frame generation")?
-            > 0
-    );
-    assert!(
-        frame["pixel_bytes"]
-            .as_u64()
-            .ok_or("missing frame pixels")?
-            > 0
-    );
-    assert_eq!(frame["viewport"]["width"], WIDTH);
-    assert_eq!(frame["viewport"]["height"], HEIGHT);
-    Ok(())
-}
-
-fn assert_interaction(operation: &Value, origin: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let frame = &operation["measurement"]["frame"];
-    assert_frame(frame, origin)?;
-    assert_eq!(frame["scroll_y"], 0.0);
-    assert_eq!(operation["visual_change_observed"], true);
-    assert!(
-        operation["generation_after"]
-            .as_u64()
-            .ok_or("missing operation generation")?
-            > operation["generation_before"]
-                .as_u64()
-                .ok_or("missing prior generation")?
-    );
-    assert_ne!(operation["pixel_sha_before"], operation["pixel_sha_after"]);
-    assert_eq!(
-        operation["semantic_state_evidence"]["lane"],
-        "existing-html-interaction-regression"
-    );
-    Ok(())
-}
-
-fn assert_resize(resize: &Value, origin: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let evidence = &resize["resize_evidence"];
-    let frame = &resize["measurement"]["frame"];
-    assert_eq!(evidence["real_raster_frame"], true);
-    assert_eq!(evidence["from_viewport"]["width"], WIDTH);
-    assert!(
-        evidence["to_viewport"]["width"]
-            .as_u64()
-            .ok_or("missing resized width")?
-            < u64::from(WIDTH)
-    );
-    assert_eq!(frame["origin"], origin);
-    assert_eq!(frame["viewport"]["width"], evidence["to_viewport"]["width"]);
-    assert!(
-        frame["pixel_bytes"]
-            .as_u64()
-            .ok_or("missing resized pixels")?
-            > 0
-    );
-    Ok(())
-}
-
-fn assert_generations(phases: &Value) -> Result<(), Box<dyn std::error::Error>> {
-    let generations = [
-        phases["re_display"]["frame"]["generation"]
-            .as_u64()
-            .ok_or("missing re-display generation")?,
-        phases["full_y"]["frame"]["generation"]
-            .as_u64()
-            .ok_or("missing full-Y generation")?,
-        phases["post_operation"]["generation_after"]
-            .as_u64()
-            .ok_or("missing interaction generation")?,
-        phases["same_session_resize"]["resize_evidence"]["generation_after"]
-            .as_u64()
-            .ok_or("missing resize generation")?,
-    ];
-    assert!(generations.windows(2).all(|pair| pair[0] < pair[1]));
-    Ok(())
-}
-
 fn assert_provenance(report: &Value, inputs: &Inputs) -> Result<(), Box<dyn std::error::Error>> {
     let provenance = &report["provenance"];
     let lock_path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -202,55 +131,6 @@ fn assert_provenance(report: &Value, inputs: &Inputs) -> Result<(), Box<dyn std:
     assert_unit_only_provenance(provenance);
     assert!(inputs.evidence.exists());
     Ok(())
-}
-
-fn assert_artifact_pins(
-    provenance: &Value,
-    lock_path: &Path,
-) -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(provenance["binary_sha256"], sha(&fs::read(BIN)?));
-    assert_eq!(provenance["deps_lock_sha256"], sha(&fs::read(lock_path)?));
-    Ok(())
-}
-
-fn assert_source_pins(
-    report: &Value,
-    provenance: &Value,
-    inputs: &Inputs,
-) -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(
-        provenance["source_snapshot_sha256"],
-        sha(&fs::read(&inputs.snapshot)?)
-    );
-    assert_eq!(
-        report["expected_dom_state_sha256"],
-        sha(&inputs.evidence_bytes)
-    );
-    Ok(())
-}
-
-fn assert_provenance_paths(provenance: &Value, inputs: &Inputs, lock_path: &Path) {
-    assert_eq!(
-        provenance["deps_lock_path"],
-        lock_path.to_string_lossy().as_ref()
-    );
-    assert_eq!(
-        provenance["source_snapshot_path"],
-        inputs.snapshot.to_string_lossy().as_ref()
-    );
-}
-
-fn assert_unit_only_provenance(provenance: &Value) {
-    assert_eq!(provenance["rustc"], "unit-test-only");
-    assert_eq!(provenance["cargo"], "unit-test-only");
-    assert_eq!(provenance["environment_sha256"], "unit-test-only");
-}
-
-fn sha(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 #[path = "cli_execution/legacy_guard_regressions.rs"]
