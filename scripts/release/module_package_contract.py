@@ -29,6 +29,10 @@ PROBES = (
     "assets/test-fixtures/font-probes/licenses/Recursive-OFL-1.1.txt",
 )
 Read = Callable[[str], bytes]
+HTML = "katana-render-html"
+BOOTSTRAP = "src/renderer/backends/html_runtime/bootstrap/"
+BOOTSTRAP_BUILD_SHA = "361bdc9067fcaa64d177f940be167d77c6b0d09e81c7c613365166ef45188c5f"
+BOOTSTRAP_LIST_SHA = "0911eb0dfec04d4943549f95e88a54575a332f7b570a02846b67653c724c92b2"
 
 
 def verify_runtime(files: Collection[str]) -> None:
@@ -36,7 +40,7 @@ def verify_runtime(files: Collection[str]) -> None:
     if missing:
         raise ValueError(f"missing KRR probe fixtures: {sorted(missing)}")
     for path in files:
-        if (path.startswith((RAW_IMAGES, GENERATED + "/")) or path in RESOURCES.values()
+        if (path.startswith((RAW_IMAGES, BOOTSTRAP, GENERATED + "/")) or path in RESOURCES.values()
                 or path.endswith(("/plantuml.jar", "/mermaid.min.js", "/mermaid.min.js.br"))):
             raise ValueError(f"duplicate or uncompressed resource in KRR: {path}")
 
@@ -68,6 +72,33 @@ def verify_plantuml(root: Path, files: Collection[str], read: Read) -> None:
         raise ValueError("PlantUML checksum differs")
 
 
+def join_bootstrap(parts: list[bytes]) -> bytes:
+    # HTMLのbuild.rsと同じ境界で、構文検査用に閉じたオブジェクトを一つの宣言へ戻す。
+    left, right = b"};\n", b"const __krrElementPrototype = {\n"
+    if len(parts) != 24 or not all(parts):
+        raise ValueError("incomplete DOM bootstrap")
+    if not parts[6].endswith(left) or not parts[7].startswith(right):
+        raise ValueError("invalid DOM bootstrap boundary")
+    return b"".join([*parts[:6], parts[6].removesuffix(left), parts[7].removeprefix(right), *parts[8:]])
+
+
+def html_bootstrap(files: Collection[str], read: Read) -> bytes:
+    name = RESOURCES[HTML]
+    assets = {path for path in files if path.startswith(BOOTSTRAP)}
+    if not assets and name in files:
+        return read(name)
+    if name in files or "build.rs" not in files or BOOTSTRAP + "sources.list" not in assets:
+        raise ValueError("missing or ambiguous DOM bootstrap inputs")
+    manifest = read(BOOTSTRAP + "sources.list")
+    if (hashlib.sha256(read("build.rs")).hexdigest() != BOOTSTRAP_BUILD_SHA
+            or hashlib.sha256(manifest).hexdigest() != BOOTSTRAP_LIST_SHA):
+        raise ValueError("unreviewed DOM bootstrap build or source order")
+    names = [BOOTSTRAP + item for item in manifest.decode("utf-8").splitlines()]
+    if assets != {*names, BOOTSTRAP + "sources.list"}:
+        raise ValueError("incomplete or unexpected DOM bootstrap inputs")
+    return join_bootstrap([read(path) for path in names])
+
+
 def verify_resource(root: Path, name: str, read: Read) -> None:
     expected = (root / RUNTIME / name).read_bytes()
     if not expected or read(name) != expected:
@@ -79,7 +110,9 @@ def verify_owner(root: Path, owner: str, files: Collection[str], read: Read) -> 
         raise ValueError(f"raw images in {owner}")
     if owner in BUNDLES:
         verify_bundles(BUNDLES[owner], read)
-    if owner in RESOURCES:
+    if owner == HTML:
+        verify_resource(root, RESOURCES[owner], lambda _: html_bootstrap(files, read))
+    elif owner in RESOURCES:
         verify_resource(root, RESOURCES[owner], read)
     if owner == "katana-render-mermaid":
         verify_resource(root, MERMAID_JS + ".br", read)
@@ -107,4 +140,6 @@ def verify_archive(root: Path, owner: str, version: str, tar: TarFile) -> None:
         with stream:
             return stream.read()
 
+    if owner == HTML and version == "0.4.28" and RESOURCES[HTML] in files:
+        raise ValueError("expected split DOM bootstrap in HTML 0.4.28")
     verify_owner(root, owner, files.keys(), read)

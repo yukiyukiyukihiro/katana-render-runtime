@@ -76,25 +76,25 @@
       "owner_workflow": ".github/workflows/runtime-support.yml"
     },
     "katana-js-runtime": {
-      "version": "0.1.3",
-      "checksum": "a7160142f78e6f2d39620831912025bd34c63eec1d284393dc53de661733a378",
-      "archive_sha256": "a7160142f78e6f2d39620831912025bd34c63eec1d284393dc53de661733a378",
-      "source_sha": "4105a83bbf54777a0b00e4f35adb0b10365cf518",
+      "version": "0.1.4",
+      "checksum": "7700151de264ef420d68ca624ddec7d0304d6f03602db6664160eae136ded286",
+      "archive_sha256": "7700151de264ef420d68ca624ddec7d0304d6f03602db6664160eae136ded286",
+      "source_sha": "010c09a5af92fba4a96cc056cf0a6c77ebea345b",
       "repository": "yukiyukiyukihiro/katana-js-runtime",
       "ci": {
         "publication": {
           "repository": "yukiyukiyukihiro/katana-js-runtime",
           "workflow": ".github/workflows/publish-crates.yml",
-          "run_id": 51970653316,
-          "head_sha": "4105a83bbf54777a0b00e4f35adb0b10365cf518",
+          "run_id": 52385126441,
+          "head_sha": "010c09a5af92fba4a96cc056cf0a6c77ebea345b",
           "event": "workflow_dispatch",
           "conclusion": "success"
         },
         "owner_push": {
           "repository": "yukiyukiyukihiro/katana-js-runtime",
           "workflow": ".github/workflows/js-runtime.yml",
-          "run_id": 51960755456,
-          "head_sha": "4105a83bbf54777a0b00e4f35adb0b10365cf518",
+          "run_id": 52384547069,
+          "head_sha": "010c09a5af92fba4a96cc056cf0a6c77ebea345b",
           "event": "push",
           "conclusion": "success"
         },
@@ -102,8 +102,8 @@
           ".github/workflows/native-coverage.yml": {
             "repository": "yukiyukiyukihiro/katana-js-runtime",
             "workflow": ".github/workflows/native-coverage.yml",
-            "run_id": 51960755442,
-            "head_sha": "4105a83bbf54777a0b00e4f35adb0b10365cf518",
+            "run_id": 52384547097,
+            "head_sha": "010c09a5af92fba4a96cc056cf0a6c77ebea345b",
             "event": "push",
             "conclusion": "success"
           }
@@ -112,25 +112,25 @@
       "owner_workflow": ".github/workflows/js-runtime.yml"
     },
     "katana-svg-engine": {
-      "version": "0.4.52",
-      "checksum": "1bbbe68a1e40984af5980038e97dcb3e5322635bb4b18091b8b60e0751914c8f",
-      "archive_sha256": "1bbbe68a1e40984af5980038e97dcb3e5322635bb4b18091b8b60e0751914c8f",
-      "source_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+      "version": "0.4.54",
+      "checksum": "c8d3ba8243d49b22894810882897bcd5eeb82388e15310c9d1ea1cae12804655",
+      "archive_sha256": "c8d3ba8243d49b22894810882897bcd5eeb82388e15310c9d1ea1cae12804655",
+      "source_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
       "repository": "yukiyukiyukihiro/katana-svg-engine",
       "ci": {
         "publication": {
           "repository": "yukiyukiyukihiro/katana-svg-engine",
           "workflow": ".github/workflows/publish-crates.yml",
-          "run_id": 52046843623,
-          "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+          "run_id": 52422071482,
+          "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
           "event": "workflow_dispatch",
           "conclusion": "success"
         },
         "owner_push": {
           "repository": "yukiyukiyukihiro/katana-svg-engine",
           "workflow": ".github/workflows/svg-engine.yml",
-          "run_id": 52045764375,
-          "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+          "run_id": 52420195691,
+          "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
           "event": "push",
           "conclusion": "success"
         },
@@ -138,8 +138,8 @@
           ".github/workflows/svg-coverage.yml": {
             "repository": "yukiyukiyukihiro/katana-svg-engine",
             "workflow": ".github/workflows/svg-coverage.yml",
-            "run_id": 52045764435,
-            "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+            "run_id": 52420195701,
+            "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
             "event": "push",
             "conclusion": "success"
           }
@@ -148,25 +148,25 @@
       "owner_workflow": ".github/workflows/svg-engine.yml"
     },
     "katana-diagram-bridge": {
-      "version": "0.1.26",
-      "checksum": "864127d73a30df07758399c7fc166216c02fee5c0807186011bed0d2ca76846a",
-      "archive_sha256": "864127d73a30df07758399c7fc166216c02fee5c0807186011bed0d2ca76846a",
-      "source_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+      "version": "0.1.28",
+      "checksum": "0920ae8a6bb4b34fcbcb27ffff9b840a436085d62cb35c31f0c445bc9507159a",
+      "archive_sha256": "0920ae8a6bb4b34fcbcb27ffff9b840a436085d62cb35c31f0c445bc9507159a",
+      "source_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
       "repository": "yukiyukiyukihiro/katana-svg-engine",
       "ci": {
         "publication": {
           "repository": "yukiyukiyukihiro/katana-svg-engine",
           "workflow": ".github/workflows/publish-crates.yml",
-          "run_id": 52046843623,
-          "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+          "run_id": 52422071482,
+          "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
           "event": "workflow_dispatch",
           "conclusion": "success"
         },
         "owner_push": {
           "repository": "yukiyukiyukihiro/katana-svg-engine",
           "workflow": ".github/workflows/svg-engine.yml",
-          "run_id": 52045764375,
-          "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+          "run_id": 52420195691,
+          "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
           "event": "push",
           "conclusion": "success"
         },
@@ -174,8 +174,8 @@
           ".github/workflows/svg-coverage.yml": {
             "repository": "yukiyukiyukihiro/katana-svg-engine",
             "workflow": ".github/workflows/svg-coverage.yml",
-            "run_id": 52045764435,
-            "head_sha": "e180f6b86baed84eaad05f526b9a75407308f5a1",
+            "run_id": 52420195701,
+            "head_sha": "a2cff5036455ffa4a98d453066544b60d198e2ca",
             "event": "push",
             "conclusion": "success"
           }
@@ -256,25 +256,25 @@
       "owner_workflow": ".github/workflows/drawio.yml"
     },
     "katana-render-mermaid": {
-      "version": "0.4.27",
-      "checksum": "60cd3f67801d0febda4871a5deaa867b23b1acdc5a471ca8ad067cf700daf3ec",
-      "archive_sha256": "60cd3f67801d0febda4871a5deaa867b23b1acdc5a471ca8ad067cf700daf3ec",
-      "source_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+      "version": "0.4.28",
+      "checksum": "8a27394401a6b60145096907dc8bc5dc3cc4800cba5c4b88029a1a399640e249",
+      "archive_sha256": "8a27394401a6b60145096907dc8bc5dc3cc4800cba5c4b88029a1a399640e249",
+      "source_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
       "repository": "yukiyukiyukihiro/katana-render-mermaid",
       "ci": {
         "publication": {
           "repository": "yukiyukiyukihiro/katana-render-mermaid",
           "workflow": ".github/workflows/publish-crates.yml",
-          "run_id": 52055317823,
-          "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+          "run_id": 52583777210,
+          "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
           "event": "workflow_dispatch",
           "conclusion": "success"
         },
         "owner_push": {
           "repository": "yukiyukiyukihiro/katana-render-mermaid",
           "workflow": ".github/workflows/mermaid-native.yml",
-          "run_id": 52054321347,
-          "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+          "run_id": 52567149827,
+          "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
           "event": "push",
           "conclusion": "success"
         },
@@ -282,40 +282,40 @@
           ".github/workflows/mermaid-full-scoring.yml": {
             "repository": "yukiyukiyukihiro/katana-render-mermaid",
             "workflow": ".github/workflows/mermaid-full-scoring.yml",
-            "run_id": 52054321355,
-            "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+            "run_id": 52567149844,
+            "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
             "event": "push",
             "conclusion": "success"
           },
           ".github/workflows/mermaid-official-browser.yml": {
             "repository": "yukiyukiyukihiro/katana-render-mermaid",
             "workflow": ".github/workflows/mermaid-official-browser.yml",
-            "run_id": 52054321272,
-            "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+            "run_id": 52567149808,
+            "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
             "event": "push",
             "conclusion": "success"
           },
           ".github/workflows/mermaid-coverage.yml": {
             "repository": "yukiyukiyukihiro/katana-render-mermaid",
             "workflow": ".github/workflows/mermaid-coverage.yml",
-            "run_id": 52054321372,
-            "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+            "run_id": 52567149868,
+            "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
             "event": "push",
             "conclusion": "success"
           },
           ".github/workflows/mermaid-assets.yml": {
             "repository": "yukiyukiyukihiro/katana-render-mermaid",
             "workflow": ".github/workflows/mermaid-assets.yml",
-            "run_id": 52054321342,
-            "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+            "run_id": 52567149880,
+            "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
             "event": "push",
             "conclusion": "success"
           },
           ".github/workflows/mermaid-rust-facts.yml": {
             "repository": "yukiyukiyukihiro/katana-render-mermaid",
             "workflow": ".github/workflows/mermaid-rust-facts.yml",
-            "run_id": 52054321303,
-            "head_sha": "b496a7f74592fbc224a2a70229727c21a91bbe34",
+            "run_id": 52567149851,
+            "head_sha": "9f9c035cbbe3699555fcad3cd49ee534584874fc",
             "event": "push",
             "conclusion": "success"
           }
@@ -324,25 +324,25 @@
       "owner_workflow": ".github/workflows/mermaid-native.yml"
     },
     "katana-render-html": {
-      "version": "0.4.27",
-      "checksum": "89a007be26faa851c1897f3916c2ebf034e841d94467d31c60b9414770540946",
-      "archive_sha256": "89a007be26faa851c1897f3916c2ebf034e841d94467d31c60b9414770540946",
-      "source_sha": "fca0848707ec241c91c7e7ad4a1d4afea9093aa6",
+      "version": "0.4.28",
+      "checksum": "f194f9f7ba538fb7e7ffb9b1282161c65e624e9d9bab3cfc255daa7cc9217ad5",
+      "archive_sha256": "f194f9f7ba538fb7e7ffb9b1282161c65e624e9d9bab3cfc255daa7cc9217ad5",
+      "source_sha": "b7c13841d1c080ca4715593bdad571489c79ed59",
       "repository": "yukiyukiyukihiro/katana-render-html",
       "ci": {
         "publication": {
           "repository": "yukiyukiyukihiro/katana-render-html",
           "workflow": ".github/workflows/publish-crates.yml",
-          "run_id": 51566782491,
-          "head_sha": "fca0848707ec241c91c7e7ad4a1d4afea9093aa6",
+          "run_id": 52519899260,
+          "head_sha": "b7c13841d1c080ca4715593bdad571489c79ed59",
           "event": "workflow_dispatch",
           "conclusion": "success"
         },
         "owner_push": {
           "repository": "yukiyukiyukihiro/katana-render-html",
           "workflow": ".github/workflows/html-native.yml",
-          "run_id": 51562480380,
-          "head_sha": "fca0848707ec241c91c7e7ad4a1d4afea9093aa6",
+          "run_id": 52515251541,
+          "head_sha": "b7c13841d1c080ca4715593bdad571489c79ed59",
           "event": "push",
           "conclusion": "success"
         },
@@ -350,8 +350,8 @@
           ".github/workflows/html-coverage.yml": {
             "repository": "yukiyukiyukihiro/katana-render-html",
             "workflow": ".github/workflows/html-coverage.yml",
-            "run_id": 51562480179,
-            "head_sha": "fca0848707ec241c91c7e7ad4a1d4afea9093aa6",
+            "run_id": 52515251608,
+            "head_sha": "b7c13841d1c080ca4715593bdad571489c79ed59",
             "event": "push",
             "conclusion": "success"
           }
