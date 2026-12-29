@@ -92,7 +92,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: just,cargo-nextest@0.9.148,cargo-llvm-cov@0.9.4
       - name: Install JavaScript dependencies
@@ -103,7 +103,7 @@ jobs:
 
       - name: Install verified Linux rendering fonts
         if: inputs.target_os == 'linux'
-        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@5bc2a09275d7e20339de4b3a6828cb65538bfabe
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@fa49e0d3fc293223ff687677c1f2e6d9670ba4c1
       - name: Install macOS Graphviz
         if: inputs.target_os == 'macos'
         run: brew install graphviz

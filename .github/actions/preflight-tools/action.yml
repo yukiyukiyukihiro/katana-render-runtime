@@ -37,7 +37,7 @@ runs:
 
       - name: Install verified Linux rendering fonts
         if: startsWith(github.head_ref, 'release/v')
-        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@5bc2a09275d7e20339de4b3a6828cb65538bfabe
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@fa49e0d3fc293223ff687677c1f2e6d9670ba4c1
 
       - name: Install Rust
         if: startsWith(github.head_ref, 'release/v')
@@ -77,7 +77,7 @@ runs:
 
       - name: Install just
         if: startsWith(github.head_ref, 'release/v')
-        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: just
 
@@ -88,13 +88,13 @@ runs:
 
       - name: Install cargo-llvm-cov
         if: startsWith(github.head_ref, 'release/v')
-        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-llvm-cov@0.9.4
 
       - name: Install cargo-nextest
         if: startsWith(github.head_ref, 'release/v')
-        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-nextest@0.9.148
 

@@ -80,20 +80,20 @@ export function validationRuntimeTypes(): void {
     [
       "Windows just availability",
       ".github/actions/native-tools/action.yml",
-      "        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')\n        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9\n        with:\n          tool: just",
-      "        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')\n        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9\n        with:\n          tool: just",
+      "        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')\n        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12\n        with:\n          tool: just",
+      "        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')\n        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12\n        with:\n          tool: just",
     ],
     [
       "unreviewed just SHA",
       ".github/actions/native-tools/action.yml",
-      "uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9\n        with:\n          tool: just",
-      "uses: taiki-e/install-action@0000000000000000000000000000000000000000 # v2.91.9\n        with:\n          tool: just",
+      "uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12\n        with:\n          tool: just",
+      "uses: taiki-e/install-action@0000000000000000000000000000000000000000 # v2.91.12\n        with:\n          tool: just",
     ],
     [
       "unpinned just action",
       ".github/actions/native-tools/action.yml",
-      "uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9\n        with:\n          tool: just",
-      "uses: taiki-e/install-action@just # v2.91.9\n        with:\n          tool: just",
+      "uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12\n        with:\n          tool: just",
+      "uses: taiki-e/install-action@just # v2.91.12\n        with:\n          tool: just",
     ],
     [
       "missing just tool",
