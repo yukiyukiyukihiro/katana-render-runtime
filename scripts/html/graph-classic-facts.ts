@@ -108,7 +108,7 @@ export function rustFactParserVerified(
   const provider = parseSync(source, { syntax: "typescript" });
   return (
     canonicalNativeUnitAstDigest(provider, [], true) ===
-    "7bbb4fa6a07e1fd8840f59bbbb25dda677d84f21f3bbca142700ae8b7b1d1ec4"
+    "23d81771d5d3383bdd2cead4558a66f0b29283a2708e17ae93830b190c152b9d"
   );
 }
 

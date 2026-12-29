@@ -24,17 +24,19 @@ export function contractClassicCommands(): void {
   });
 
   test("rejects the old syn parser pin in both facts routes", () => {
-    const changedParser = preSplitRustSource.replace(
-      'resolvedVersion: z.literal("3.0.11")',
-      'resolvedVersion: z.literal("3.0.10")',
-    );
-    expect(changedParser).not.toBe(preSplitRustSource);
-    expect(classicFactsReferences(undefined, undefined, true, changedParser)).toContain(
-      "!unresolved-executable",
-    );
-    expect(mathjaxFactsReferences(undefined, undefined, undefined, changedParser)).toContain(
-      "!unresolved-executable",
-    );
+    for (const stale of ["3.0.10", "3.0.11"]) {
+      const changedParser = preSplitRustSource.replace(
+        'resolvedVersion: z.literal("3.0.12")',
+        `resolvedVersion: z.literal("${stale}")`,
+      );
+      expect(changedParser).not.toBe(preSplitRustSource);
+      expect(classicFactsReferences(undefined, undefined, true, changedParser)).toContain(
+        "!unresolved-executable",
+      );
+      expect(mathjaxFactsReferences(undefined, undefined, undefined, changedParser)).toContain(
+        "!unresolved-executable",
+      );
+    }
   });
 
   test.each([
