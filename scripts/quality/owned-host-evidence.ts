@@ -42,7 +42,7 @@ import { safeFile } from "./owned-type-projects";
 import { unitRegistered } from "./owned-unit-lane";
 
 const mathJaxConsumerSources = [
-  [MATHJAX_UNUSED_AUDIT_TEST, "6c82969af85b01784879f0213b7ada7834ac85074290b9f5e538d8e383db1a78"],
+  [MATHJAX_UNUSED_AUDIT_TEST, "eff22202e72b2b948a2e13cba1ebc1b366cfc5e89da0d9f4ddaa14ed814e6d2f"],
   [MATHJAX_RUST_CASES, "e825131dac0d0ebf56100558b74416e4ccd259f665b43c00b7728bb5373e2f5d"],
 ] as const;
 
