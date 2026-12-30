@@ -36,7 +36,7 @@ jobs:
 
       - name: Install verified Linux rendering fonts
         if: matrix.os == 'ubuntu-latest'
-        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@5bc2a09275d7e20339de4b3a6828cb65538bfabe
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/linux-fonts@fa49e0d3fc293223ff687677c1f2e6d9670ba4c1
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable

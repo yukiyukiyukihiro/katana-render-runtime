@@ -6,12 +6,12 @@ Issue #149の分離後構成を、KRR統合候補の `Cargo.toml` と `Cargo.loc
 
 ```mermaid
 flowchart TB
-    CLI["katana-render-runtime-cli 0.4.29"] --> KRR["katana-render-runtime 0.4.29<br/>KRR公開窓口"]
+    CLI["katana-render-runtime-cli 0.4.30"] --> KRR["katana-render-runtime 0.4.30<br/>KRR公開窓口"]
     KRR --> Contract["katana-render-contract 0.1.1"]
     KRR --> Support["katana-render-support 0.1.1"]
-    KRR --> SVG["katana-svg-engine 0.4.52"]
-    KRR --> HTML["katana-render-html 0.4.27"]
-    KRR --> Mermaid["katana-render-mermaid 0.4.27"]
+    KRR --> SVG["katana-svg-engine 0.4.54"]
+    KRR --> HTML["katana-render-html 0.4.28"]
+    KRR --> Mermaid["katana-render-mermaid 0.4.28"]
     KRR --> Drawio["katana-render-drawio 0.4.28"]
     KRR --> MathJax["katana-render-mathjax 0.4.29"]
     KRR --> PlantUML["katana-render-plantuml 0.4.28"]
@@ -19,8 +19,8 @@ flowchart TB
     Drawio --> Support
     Drawio --> Contract
     Drawio --> HTML
-    Drawio --> Bridge["katana-diagram-bridge 0.1.26"]
-    Drawio --> JS["katana-js-runtime 0.1.3"]
+    Drawio --> Bridge["katana-diagram-bridge 0.1.28"]
+    Drawio --> JS["katana-js-runtime 0.1.4"]
     Drawio --> SVG
     HTML --> JS
     HTML --> SVG
@@ -119,7 +119,7 @@ KRR の検証ツール自体の回帰テストと、過去の検証を再現す�
 ## 公開状態と証跡の区別
 
 - 現行lockでregistry解決される11 crateの版、checksum、公開元SHA、publish run、同一SHAのowner push CIは `docs/release/module-proofs.json` に固定している。
-- KRR `0.4.29`、`katana-render-runtime-assets 0.4.29`、`katana-render-runtime-cli 0.4.29` はこのworkspaceのlocal packageであり、分離crateの公開証跡とは別である。
+- KRR `0.4.30`、`katana-render-runtime-assets 0.4.30`、`katana-render-runtime-cli 0.4.30` はこのworkspaceのlocal packageであり、分離crateの公開証跡とは別である。
 - owner repoのrenderer固有fixture、全量score、性能/RSS、coverageはKRRのCargo依存解決だけでは証明されない。各owner CIの正式結果を、module proofのsource SHAと別途照合する。
 - `Cargo.lock` のregistry checksum一致は配布物の同一性を示すが、3 OSでのリンク・実行、ファサードAPI、CLI、複数renderer組合せの受入を代替しない。
 

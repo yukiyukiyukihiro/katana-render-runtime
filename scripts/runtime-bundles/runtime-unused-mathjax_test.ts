@@ -42,7 +42,7 @@ test("the guarded Rust facts route binds the live parser, facts, and input inven
     status: "verified",
     parser: {
       crate: "syn",
-      resolvedVersion: "3.0.11",
+      resolvedVersion: "3.0.12",
       features: ["full", "visit"],
       spanLocations: true,
     },
@@ -82,12 +82,11 @@ test("Rust facts reject stale or failed guarded-tool metadata", () => {
   const failed = structuredClone(rustFacts);
   Reflect.set(failed, "status", "failed");
   expect(() => validateMathJaxRustFacts(root, failed)).toThrow();
-  const staleParser = structuredClone(rustFacts);
-  Reflect.set(staleParser.parser, "resolvedVersion", "3.0.9");
-  expect(() => validateMathJaxRustFacts(root, staleParser)).toThrow();
-  const legacyParser = structuredClone(rustFacts);
-  Reflect.set(legacyParser.parser, "resolvedVersion", "3.0.10");
-  expect(() => validateMathJaxRustFacts(root, legacyParser)).toThrow();
+  for (const version of ["3.0.9", "3.0.10", "3.0.11"]) {
+    const staleParser = structuredClone(rustFacts);
+    Reflect.set(staleParser.parser, "resolvedVersion", version);
+    expect(() => validateMathJaxRustFacts(root, staleParser)).toThrow();
+  }
 });
 
 test("current physical actual Unicode diagnostic evidence binds and rejects invalid raw spans", () => {

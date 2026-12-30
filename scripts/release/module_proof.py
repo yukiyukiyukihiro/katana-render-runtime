@@ -24,13 +24,13 @@ GITHUB_OWNER = "yukiyukiyukihiro"
 EXPECTED = {
     "katana-render-contract": ("0.1.1", f"{GITHUB_OWNER}/katana-render-contract", ".github/workflows/contract.yml"),
     "katana-render-support": ("0.1.1", f"{GITHUB_OWNER}/katana-render-support", ".github/workflows/runtime-support.yml"),
-    "katana-js-runtime": ("0.1.3", f"{GITHUB_OWNER}/katana-js-runtime", ".github/workflows/js-runtime.yml"),
+    "katana-js-runtime": ("0.1.4", f"{GITHUB_OWNER}/katana-js-runtime", ".github/workflows/js-runtime.yml"),
     "katana-svg-engine": (ENGINE_VERSION, f"{GITHUB_OWNER}/katana-svg-engine", ".github/workflows/svg-engine.yml"),
-    "katana-diagram-bridge": ("0.1.26", f"{GITHUB_OWNER}/katana-svg-engine", ".github/workflows/svg-engine.yml"),
+    "katana-diagram-bridge": ("0.1.28", f"{GITHUB_OWNER}/katana-svg-engine", ".github/workflows/svg-engine.yml"),
     "katana-render-drawio-assets": ("0.4.26", f"{GITHUB_OWNER}/katana-render-drawio", ".github/workflows/drawio.yml"),
     "katana-render-drawio": ("0.4.28", f"{GITHUB_OWNER}/katana-render-drawio", ".github/workflows/drawio.yml"),
-    "katana-render-mermaid": ("0.4.27", f"{GITHUB_OWNER}/katana-render-mermaid", ".github/workflows/mermaid-native.yml"),
-    "katana-render-html": ("0.4.27", f"{GITHUB_OWNER}/katana-render-html", ".github/workflows/html-native.yml"),
+    "katana-render-mermaid": ("0.4.28", f"{GITHUB_OWNER}/katana-render-mermaid", ".github/workflows/mermaid-native.yml"),
+    "katana-render-html": ("0.4.28", f"{GITHUB_OWNER}/katana-render-html", ".github/workflows/html-native.yml"),
     "katana-render-mathjax": ("0.4.29", f"{GITHUB_OWNER}/katana-render-mathjax", ".github/workflows/mathjax.yml"),
     "katana-render-plantuml": ("0.4.28", f"{GITHUB_OWNER}/katana-render-plantuml", ".github/workflows/plantuml.yml"),
 }

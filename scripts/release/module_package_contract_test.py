@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from module_package_contract import (
-    GENERATED, MERMAID_JS, PROBES, RAW_IMAGES, RESOURCES, RUNTIME, verify_archive,
+    BOOTSTRAP, GENERATED, MERMAID_JS, PROBES, RAW_IMAGES, RESOURCES, RUNTIME, join_bootstrap, verify_archive,
     verify_bundles, verify_owner, verify_runtime,
 )
 
@@ -69,17 +69,17 @@ class ModulePackageContractTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no JAR"):
                 verify_owner(self.root, "katana-render-plantuml", files, bytes_from_empty)
 
-    def html_archive(self, entries: list[str]) -> None:
+    def html_archive(self, entries: list[str], version: str = "0.1.0") -> None:
         stream = io.BytesIO()
         with tarfile.open(fileobj=stream, mode="w:gz") as archive:
             for name in entries:
-                item = tarfile.TarInfo(f"{HTML}-0.1.0/{name}")
+                item = tarfile.TarInfo(f"{HTML}-{version}/{name}")
                 data = self.files.get(name, b"unexpected")
                 item.size = len(data)
                 archive.addfile(item, io.BytesIO(data))
         stream.seek(0)
         with tarfile.open(fileobj=stream, mode="r:gz") as archive:
-            verify_archive(self.root, HTML, "0.1.0", archive)
+            verify_archive(self.root, HTML, version, archive)
 
     def test_html_uses_verified_archive_members(self) -> None:
         path = RESOURCES[HTML]
@@ -91,6 +91,40 @@ class ModulePackageContractTest(unittest.TestCase):
         self.files[path] = b"modified"
         with self.assertRaisesRegex(ValueError, "differs"):
             self.html_archive([path])
+
+    def test_split_dom_is_owned_only_by_the_html_package(self) -> None:
+        for path in ("sources.list", "01.js"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "duplicate"):
+                verify_runtime([*PROBES, BOOTSTRAP + path])
+
+    def test_current_html_package_requires_the_split_sources(self) -> None:
+        path = RESOURCES[HTML]
+        self.resource(path, b"bootstrap")
+        with self.assertRaisesRegex(ValueError, "split DOM"):
+            self.html_archive([path], version="0.4.28")
+
+    def test_split_dom_joins_only_the_reviewed_object_boundary(self) -> None:
+        fragments = [b"x\n"] * 24
+        fragments[6] = b"const __krrElementPrototype = {\nkey: 1,\n};\n"
+        fragments[7] = b"const __krrElementPrototype = {\nmethod() {}\n};\n"
+        expected = b"const __krrElementPrototype = {\nkey: 1,\nmethod() {}\n};\n"
+        self.assertEqual(join_bootstrap(fragments), b"x\n" * 6 + expected + b"x\n" * 16)
+        for index in (0, 6, 7, 23):
+            changed = fragments.copy()
+            changed[index] = b"invalid" if index in (6, 7) else b""
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                join_bootstrap(changed)
+        with self.assertRaises(ValueError):
+            join_bootstrap(fragments[:-1])
+
+    def test_split_dom_rejects_two_sources_and_unreviewed_builds(self) -> None:
+        path = RESOURCES[HTML]
+        self.resource(path, b"bootstrap")
+        manifest = BOOTSTRAP + "sources.list"
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            self.html_archive([path, manifest, "build.rs"])
+        with self.assertRaisesRegex(ValueError, "unreviewed"):
+            self.html_archive([manifest, "build.rs"])
 
 
 def bytes_from_empty(path: str) -> bytes:

@@ -43,11 +43,11 @@ path = "tests/assets_compat.rs"
 katana-render-contract = "0.1.1"
 katana-render-support = "0.1.1"
 katana-render-drawio = "0.4.28"
-katana-render-html = "0.4.27"
+katana-render-html = "0.4.28"
 katana-render-mathjax = "0.4.29"
-katana-render-mermaid = "0.4.27"
+katana-render-mermaid = "0.4.28"
 katana-render-plantuml = "0.4.28"
-katana-svg-engine = "0.4.52"
+katana-svg-engine = "0.4.54"
 
 [dev-dependencies]
 katana-render-runtime-assets.workspace = true

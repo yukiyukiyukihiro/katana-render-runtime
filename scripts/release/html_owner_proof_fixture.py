@@ -113,10 +113,10 @@ def composite(fresh: bool = False) -> dict[str, dict[str, object]]:
         **values[JOB_URL], "id": LOOKUP, "name": "verify-performance", "steps": steps(CHECKOUT, SETUP),
     }
     blobs = {
-        ".github/workflows/html-native.yml": "1566c17f2fd478a82342569d1dc8b77423e949e6",
-        ".github/actions/html-visual/action.yml": "ad2cbc631338aec9b2c5be968dfbf346203ee22f",
+        ".github/workflows/html-native.yml": "3536ccd6ef9f3d9a2e7e4461a3730746fc47d455",
+        ".github/actions/html-visual/action.yml": "7ac6118db5f25bed26b3a102ea8645a8807d3c46",
         ".github/actions/html-performance-setup/action.yml": "27cfb94d52ed0285704d869158e2e30a2bc9fdd7",
-        ".github/actions/html-performance-capture/action.yml": "35e4c85aa7f1e08776469b308bf0a3d0539e5d82",
+        ".github/actions/html-performance-capture/action.yml": "65d3bfb59b49aeee053edb399e2839eceebb6d60",
         "scripts/release/html-performance-publication-mode.sh": "a1e81c833919b1c81c747ad94f93a1651f466d89",
         "scripts/release/html-fidelity-policy.json": "4036cf438826bebeb78c1ea933cdd28491c12d7c",
     }

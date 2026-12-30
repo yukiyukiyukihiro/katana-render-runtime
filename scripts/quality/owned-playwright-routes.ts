@@ -74,7 +74,7 @@ export function playwrightMacosWorkflowRegistered(context: ContractContext): boo
       producer.run === `just ${PLAYWRIGHT_MACOS_RECIPE}` &&
       named(toolSteps, "Install Bun")?.if === unixTools &&
       named(toolSteps, "Install JavaScript dependencies")?.if === unixTools &&
-      just?.uses === "taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e" &&
+      just?.uses === "taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908" &&
       just.if === toolFallback &&
       (just.with as Record<string, unknown> | undefined)?.tool === "just" &&
       checkSteps.filter((step) => step.name === producer.name).length === 1 &&
