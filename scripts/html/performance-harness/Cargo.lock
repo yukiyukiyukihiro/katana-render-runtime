@@ -1223,9 +1223,9 @@ dependencies = [
 
 [[package]]
 name = "katana-diagram-bridge"
-version = "0.1.28"
+version = "0.1.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0920ae8a6bb4b34fcbcb27ffff9b840a436085d62cb35c31f0c445bc9507159a"
+checksum = "118461df4374e01f6f0c2d411dd9633acbf444d2985dde140c6f51cb7eb8dbf8"
 dependencies = [
  "cssparser 0.38.0",
  "cssparser-color",
@@ -1365,9 +1365,9 @@ dependencies = [
 
 [[package]]
 name = "katana-render-mermaid"
-version = "0.4.28"
+version = "0.4.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a27394401a6b60145096907dc8bc5dc3cc4800cba5c4b88029a1a399640e249"
+checksum = "b7dcc29869b32a40c79550cc267b96335f1ac1300eea2d6b3dd96b00d4cd1872"
 dependencies = [
  "anyhow",
  "brotli-decompressor",
@@ -1445,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "katana-render-runtime"
-version = "0.4.30"
+version = "0.4.31"
 dependencies = [
  "katana-render-contract",
  "katana-render-drawio",
@@ -1482,9 +1482,9 @@ dependencies = [
 
 [[package]]
 name = "katana-svg-engine"
-version = "0.4.54"
+version = "0.4.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8d3ba8243d49b22894810882897bcd5eeb82388e15310c9d1ea1cae12804655"
+checksum = "29a1057c397ef3fdd28b4b3fc4dff35ef0a045863f38aa1e1d33668ebab3fc4c"
 dependencies = [
  "base64",
  "bytemuck",
@@ -1541,7 +1541,7 @@ version = "0.1.0"
 dependencies = [
  "image",
  "katana-render-runtime 0.4.23",
- "katana-render-runtime 0.4.30",
+ "katana-render-runtime 0.4.31",
  "nix 0.32.0",
  "serde",
  "serde_json",

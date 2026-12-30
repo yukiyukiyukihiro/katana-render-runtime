@@ -8,7 +8,7 @@ from typing import cast
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 RUNTIME = "katana-render-runtime"
 ENGINE = "katana-svg-engine"
-ENGINE_VERSION = "0.4.54"
+ENGINE_VERSION = "0.4.55"
 FONT_DEPENDENCIES = (("harfrust", "0.16.2", "0.16.2"), ("skrifa", "^0.50", "0.50.0"))
 
 

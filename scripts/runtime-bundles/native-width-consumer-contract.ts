@@ -24,6 +24,7 @@ export const NATIVE_WIDTH_CONSUMER_PINS = {
 // 公開版の分割後の入口を固定し、子モジュールは配布アーカイブと照合する。
 export const PUBLISHED_WIDTH_CONSUMER_PINS: Readonly<Record<string, string>> = {
   ...NATIVE_WIDTH_CONSUMER_PINS,
+  [`${directory}js_runtime.rs`]: "267f70cabc885783f8a09ac87aec95185c4305fff59cbaee96a525b49360f98b",
   [`${directory}js_runtime_native_width_helpers.rs`]:
     "51cb8a5fcaec10c842b4d7d0615e67d07084424059dc7ccf3aad55a9453a488e",
   [`${directory}js_runtime_native_width_tests.rs`]:
