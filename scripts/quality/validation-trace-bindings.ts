@@ -55,11 +55,27 @@ export function validationTraceBindings(): void {
     expect(source).toContain(reviewed);
     write(root, name, source);
     track(root);
-    const context = { root, tracked: new Set<string>(NATIVE_WIDTH_TEST_CONSUMERS) };
-    const otherInputs = NATIVE_WIDTH_TEST_CONSUMERS.filter((key) => key !== name).map((key) => ({
+    // fixtureは追跡したファイルを読む。照合する入口と他の入力は同じ公開版に揃える。
+    const tracked = new Set<string>(NATIVE_WIDTH_TEST_CONSUMERS);
+    const context = { root: registryConsumerRoot, tracked };
+    const others = NATIVE_WIDTH_TEST_CONSUMERS.filter((key) => key !== name);
+    const otherInputs = others.map((key) => ({
+      path: key,
+      sha256: PUBLISHED_WIDTH_CONSUMER_PINS[key] ?? null,
+    }));
+    const legacyInputs = others.map((key) => ({
       path: key,
       sha256: NATIVE_WIDTH_CONSUMER_PINS[key],
     }));
+    expect(
+      verifyNativeWidthConsumers({ root, tracked }, [...legacyInputs, { path: name, sha256 }]),
+    ).toBe(false);
+    expect(
+      verifyNativeWidthConsumers(context, [
+        ...otherInputs,
+        { path: name, sha256: NATIVE_WIDTH_CONSUMER_PINS[name] },
+      ]),
+    ).toBe(false);
     const accepts = (report: ReturnType<typeof inspectNativeWidthTraceRoute>, digest: string) => {
       const entry = report.nativeWidthTrace.consumerSources.filter((row) => row.path === name);
       expect(entry).toEqual([{ path: name, sha256: digest }]);
