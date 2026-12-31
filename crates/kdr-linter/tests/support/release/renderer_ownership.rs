@@ -52,6 +52,26 @@ fn runtime_tests_leave_renderer_suites_with_their_owners() -> Result<(), Box<dyn
     Ok(())
 }
 
+#[test]
+fn asset_aliases_share_the_consumer_test_binary() -> Result<(), Box<dyn std::error::Error>> {
+    let root = workspace_root()?.join("crates/katana-render-runtime");
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml"))?.parse::<toml::Table>()?;
+    assert_eq!(manifest["package"]["autotests"].as_bool(), Some(false));
+    let targets = manifest["test"].as_array().ok_or("missing test targets")?;
+    let paths: Vec<_> = targets
+        .iter()
+        .filter_map(|target| target.get("path")?.as_str())
+        .collect();
+    assert!(paths.contains(&"tests/non_env_integration.rs"));
+    assert!(!paths.contains(&"tests/assets_compat.rs"));
+    // 資産の検査を外してリンクを減らす変更も拒否する。
+    let suite = std::fs::read_to_string(root.join("tests/non_env_integration.rs"))?;
+    assert!(syn::parse_file(&suite)?.items.iter().any(|item| {
+        matches!(item, syn::Item::Mod(module) if module.ident == "assets_compat" && module.content.is_none())
+    }));
+    Ok(())
+}
+
 fn invokes_owner_scoring(recipe: &str) -> bool {
     recipe
         .lines()

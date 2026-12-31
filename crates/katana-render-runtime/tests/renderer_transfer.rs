@@ -1,7 +1,6 @@
 use katana_render_runtime::{
     DiagramKind, DrawioRenderer, MermaidRenderer, RenderConfig, RenderContext, RenderDiagnostics,
-    RenderError, RenderInput, RenderOutput, RenderPolicy, Renderer, RendererProfile,
-    RuntimeVersion,
+    RenderInput, RenderOutput, RenderPolicy, Renderer, RendererProfile, RuntimeVersion,
 };
 use std::path::PathBuf;
 
@@ -25,49 +24,11 @@ fn svg_facade_exposes_preprocessor_and_returns_public_parse_error() {
 }
 
 #[test]
-fn mermaid_renderer_reports_missing_runtime_without_stub_svg()
--> Result<(), Box<dyn std::error::Error>> {
-    let renderer = MermaidRenderer::with_runtime_path(PathBuf::from(
-        "target/kdr-tests/missing-mermaid.min.js",
-    ));
-    let input = RenderInput {
-        kind: DiagramKind::Mermaid,
-        source: "graph TD; A-->B".to_string(),
-        config: RenderConfig::default(),
-        policy: RenderPolicy::default(),
-        context: RenderContext::default(),
-    };
-
-    let error = match renderer.render(&input) {
-        Ok(_) => return Err("missing Mermaid runtime returned rendered output".into()),
-        Err(error) => error,
-    };
-
-    assert!(matches!(error, RenderError::NotInstalled { .. }));
-    Ok(())
-}
-
-#[test]
-fn renderer_rejects_mismatched_diagram_kind_without_fallback()
--> Result<(), Box<dyn std::error::Error>> {
-    let renderer = MermaidRenderer::with_runtime_path(PathBuf::from(
-        "target/kdr-tests/missing-mermaid.min.js",
-    ));
-    let input = RenderInput {
-        kind: DiagramKind::Drawio,
-        source: "<mxGraphModel><root /></mxGraphModel>".to_string(),
-        config: RenderConfig::default(),
-        policy: RenderPolicy::default(),
-        context: RenderContext::default(),
-    };
-
-    let error = match renderer.render(&input) {
-        Ok(_) => return Err("mismatched diagram kind returned rendered output".into()),
-        Err(error) => error,
-    };
-
-    assert!(matches!(error, RenderError::UnsupportedKind));
-    Ok(())
+fn renderer_constructors_keep_the_published_types_and_trait() {
+    // 描画エラーは各実装で検証し、KRRでは型と呼び出し契約の一致を保証する。
+    fn check<T: Renderer>(_: fn(PathBuf) -> T) {}
+    check::<katana_render_mermaid::MermaidRenderer>(MermaidRenderer::with_runtime_path);
+    check::<katana_render_drawio::DrawioRenderer>(DrawioRenderer::with_runtime_path);
 }
 
 #[test]
@@ -134,26 +95,4 @@ fn render_output_exposes_adapter_relevant_metadata() {
     assert!(output.runtime.checksum.is_some());
     assert_eq!(output.profile.id, "mermaid-js");
     assert_eq!(output.cache_fingerprint, "fingerprint");
-}
-
-#[test]
-fn drawio_renderer_reports_missing_runtime_without_stub_svg()
--> Result<(), Box<dyn std::error::Error>> {
-    let renderer =
-        DrawioRenderer::with_runtime_path(PathBuf::from("target/kdr-tests/missing-drawio.min.js"));
-    let input = RenderInput {
-        kind: DiagramKind::Drawio,
-        source: "<mxGraphModel><root /></mxGraphModel>".to_string(),
-        config: RenderConfig::default(),
-        policy: RenderPolicy::default(),
-        context: RenderContext::default(),
-    };
-
-    let error = match renderer.render(&input) {
-        Ok(_) => return Err("missing Draw.io runtime returned rendered output".into()),
-        Err(error) => error,
-    };
-
-    assert!(matches!(error, RenderError::NotInstalled { .. }));
-    Ok(())
 }

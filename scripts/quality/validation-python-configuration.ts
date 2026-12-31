@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { readRootJustfile } from "../html/harness-contract-graph";
+import { pythonRuntimeBindingsVerified } from "./owned-python";
+import { fixtureJustDefinitions } from "./validation-fixture-playwright";
 import { write, writeJson } from "./validation-fixture-writer";
 import { track } from "./validation-git-track";
 import { codes } from "./validation-inventory-issues";
@@ -108,6 +110,24 @@ export function validationPythonConfiguration(): void {
       ),
     );
     expect(codes(root)).toContain("python-type-unregistered:scripts/tool_test.py");
+  });
+
+  test("Python binding cache reuses only unchanged text per context", () => {
+    let source = fixtureJustDefinitions;
+    const context = { read: () => source };
+    expect(pythonRuntimeBindingsVerified(context)).toBe(true);
+    source = source.replace(
+      'HTML_PERFORMANCE_SCIPY_VERSION := "1.18.1"',
+      'HTML_PERFORMANCE_SCIPY_VERSION := "0.0.0"',
+    );
+    expect(pythonRuntimeBindingsVerified(context)).toBe(false);
+    source = fixtureJustDefinitions;
+    expect(pythonRuntimeBindingsVerified(context)).toBe(true);
+
+    const other = {
+      read: () => source.replace('HTML_PERFORMANCE_TYPING_PATH := "scripts/release/typings"', ""),
+    };
+    expect(pythonRuntimeBindingsVerified(other)).toBe(false);
   });
 
   test.each([

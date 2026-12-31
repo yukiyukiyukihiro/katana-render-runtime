@@ -10,79 +10,18 @@ import { managedRequestSchema } from "./native-cli-managed-build-schema";
 import { createManagedReaderFixture } from "./native-cli-managed-build-test-fixture";
 import { validateManagedCliArtifact } from "./native-cli-managed-cargo";
 import { managedCapacitySchema, managedFileSchema } from "./native-cli-managed-input-schema";
+import { createBuildLifecycle } from "./native-cli-managed-lifecycle-test-fixture";
 import { owned, verifyManagedArtifactRolePins } from "./native-cli-managed-process";
+import { artifact, capacity, pin, request } from "./native-cli-managed-request-test-fixture";
 
-const pin = { path: "/unit/file", sha256: "a".repeat(64), size: 1 };
-const capacity = {
-  state: pin,
-  protectedRegistry: pin,
-  refs: [{ ...pin, dev: 1, ino: 2, mode: 33188 }],
-  capacityPolicy: {
-    metric: "unique-inode-allocated-bytes",
-    metric_version: 1,
-    baseline_bytes: 8053063680,
-    factor: 2,
-    threshold_bytes: 16106127360,
-    target: "/unit/target",
-  },
-  environmentValue: '["/unit/file"]',
-  environmentSha256: "b".repeat(64),
-};
-const rustToolLauncher = (name: string) => ({
-  path: `/unit/${name}`,
-  resolvedPath: "/unit/rustup",
-  sha256: "c".repeat(64),
-  resolutionArgv: ["/unit/rustup", "which", name],
-});
-const request = {
-  schema: "krr-native-cli-guard-request-v2",
-  attemptToken: "a".repeat(64),
-  cwd: "/unit",
-  target: "/unit/target",
-  binaryPath: "/unit/target/debug/krr",
-  issuedMonotonicNs: "1",
-  expiresMonotonicNs: "120000000001",
-  cargo: pin,
-  rustc: pin,
-  cargoLauncher: rustToolLauncher("cargo"),
-  rustcLauncher: rustToolLauncher("rustc"),
-  sourceManifest: pin,
-  sourceDigest: "a".repeat(64),
-  metadata: pin,
-  metadataObservation: pin,
-  expectedPackage: {
-    id: "unit#cli",
-    name: "katana-render-runtime-cli",
-    manifestPath: "/unit/crates/katana-render-runtime-cli/Cargo.toml",
-  },
-  expectedTarget: {
-    name: "krr",
-    kind: ["bin"],
-    srcPath: "/unit/crates/katana-render-runtime-cli/src/main.rs",
-  },
-  environment: { PATH: "/unit", RUSTFLAGS: "-D warnings" },
-  environmentSha256: "a".repeat(64),
-  guardCodePins: [pin],
-  capacityAdmission: capacity,
-};
-const artifact = {
-  executable: "/unit/target/debug/krr",
-  fresh: true,
-  filenames: ["/unit/target/debug/krr"],
-  features: [],
-  profile: {
-    opt_level: "0",
-    debuginfo: 2,
-    debug_assertions: true,
-    overflow_checks: true,
-    test: false,
-  },
-  target: {
-    name: "krr",
-    kind: ["bin"],
-    src_path: "/unit/crates/katana-render-runtime-cli/src/main.rs",
-  },
-};
+function withUnitDirectory(run: (directory: string) => void) {
+  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "krr-role-unit-")));
+  try {
+    run(directory);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 describe("managed CLI strict unit boundaries; no actual build evidence", () => {
   test("request keeps exact launcher and nested boundaries", () => {
@@ -155,24 +94,20 @@ describe("managed CLI strict unit boundaries; no actual build evidence", () => {
     }
   });
   test("owned raw lifecycle hashes and PID bindings reject physical mutation", () => {
-    const fixture = createManagedReaderFixture();
-    try {
-      const observed = fixture.receipt.buildObservation;
-      owned(observed, fixture.receipt.buildLifecycle, "build");
-      expect(() =>
-        owned({ ...observed, pid: 124 }, fixture.receipt.buildLifecycle, "build"),
-      ).toThrow(/lifecycle binding/);
+    withUnitDirectory((directory) => {
+      const { observation: observed, lifecycle } = createBuildLifecycle(directory);
+      owned(observed, lifecycle, "build");
+      expect(() => owned({ ...observed, pid: 124 }, lifecycle, "build")).toThrow(
+        /lifecycle binding/,
+      );
       fs.appendFileSync(observed.stdout.path, "tampered");
-      expect(() => owned(observed, fixture.receipt.buildLifecycle, "build")).toThrow();
-    } finally {
-      fs.rmSync(fixture.root, { recursive: true, force: true });
-    }
+      expect(() => owned(observed, lifecycle, "build")).toThrow();
+    });
   });
   test("owned raw FD closure rejects leaf inode replacement with unchanged bytes SHA size and mode", () => {
-    const fixture = createManagedReaderFixture();
-    try {
-      const observed = fixture.receipt.buildObservation;
-      owned(observed, fixture.receipt.buildLifecycle, "build");
+    withUnitDirectory((directory) => {
+      const { observation: observed, lifecycle } = createBuildLifecycle(directory);
+      owned(observed, lifecycle, "build");
       const raw = observed.stdout.path,
         before = fs.statSync(raw, { bigint: true }),
         bytes = fs.readFileSync(raw),
@@ -186,36 +121,33 @@ describe("managed CLI strict unit boundaries; no actual build evidence", () => {
       expect(fileSha256(raw)).toBe(sha256);
       expect([after.size, after.mode, after.dev]).toEqual([before.size, before.mode, before.dev]);
       expect(after.ino).not.toBe(before.ino);
-      expect(() => owned(observed, fixture.receipt.buildLifecycle, "build")).toThrow(
-        /raw inode differs/,
-      );
-    } finally {
-      fs.rmSync(fixture.root, { recursive: true, force: true });
-    }
+      expect(() => owned(observed, lifecycle, "build")).toThrow(/raw inode differs/);
+    });
   });
   test("owned artifact roles reject distinct paths that alias one inode", () => {
-    const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "krr-role-unit-")));
-    const first = path.join(directory, "first"),
-      second = path.join(directory, "second");
-    fs.writeFileSync(first, "same bytes");
-    fs.writeFileSync(second, "same bytes");
-    const record = (name: string) => ({
-      path: name,
-      sha256: fileSha256(name),
-      size: fs.statSync(name).size,
+    withUnitDirectory((directory) => {
+      const first = path.join(directory, "first"),
+        second = path.join(directory, "second");
+      fs.writeFileSync(first, "same bytes");
+      fs.writeFileSync(second, "same bytes");
+      const record = (name: string) => ({
+        path: name,
+        sha256: fileSha256(name),
+        size: fs.statSync(name).size,
+      });
+      verifyManagedArtifactRolePins([record(first), record(second)], directory);
+      const alias = path.join(directory, "hard-alias");
+      fs.linkSync(first, alias);
+      expect(() =>
+        verifyManagedArtifactRolePins([record(first), record(alias)], directory),
+      ).toThrow(/aliases inode/);
+      const symbolic = path.join(directory, "symlink");
+      fs.symlinkSync(first, symbolic);
+      expect(() => verifyManagedArtifactRolePins([record(symbolic)], directory)).toThrow();
+      expect(() =>
+        verifyManagedArtifactRolePins([record(first)], path.join(directory, "other")),
+      ).toThrow(/outside owned attempt/);
     });
-    verifyManagedArtifactRolePins([record(first), record(second)], directory);
-    const alias = path.join(directory, "hard-alias");
-    fs.linkSync(first, alias);
-    expect(() => verifyManagedArtifactRolePins([record(first), record(alias)], directory)).toThrow(
-      /aliases inode/,
-    );
-    const symbolic = path.join(directory, "symlink");
-    fs.symlinkSync(first, symbolic);
-    expect(() => verifyManagedArtifactRolePins([record(symbolic)], directory)).toThrow();
-    expect(() =>
-      verifyManagedArtifactRolePins([record(first)], path.join(directory, "other")),
-    ).toThrow(/outside owned attempt/);
   });
 
   test("host verification uses the admitted child environment", () => {

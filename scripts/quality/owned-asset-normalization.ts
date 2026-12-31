@@ -79,11 +79,9 @@ export function restoreReviewedBrowserContractProcess(lines: string[]): string[]
   )
     return undefined;
   const pure = "./scripts/html/interim-feature-results_test.ts";
-  const badge = "./scripts/html/compare-toc-evidence_test.ts";
+  const toc = "./scripts/html/compare-toc-evidence_test.ts";
   const pureIndex = prepared.findIndex((line) => unitCommand(line).at(-1) === pure);
-  const badgeIndex = prepared.findIndex((line) => unitCommand(line).at(-1) === badge);
-  if (pureIndex < 0 || badgeIndex < 0) return undefined;
-  prepared[badgeIndex] += ` ./${PLAYWRIGHT_TESTS[1]}`;
+  if (pureIndex < 0 || !prepared.some((line) => unitCommand(line).at(-1) === toc)) return undefined;
   prepared.splice(
     pureIndex + 1,
     0,

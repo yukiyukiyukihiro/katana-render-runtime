@@ -14,9 +14,36 @@ import { PARSER_BODY_OUTPUT } from "./owned-playwright-paths";
 import type { biomeContract } from "./owned-policy-schemas";
 import type { OwnedValidationReport } from "./owned-report";
 
-function javascriptEnvironment(name: string, source: string): string {
-  if (hasBunTests(source)) return "node-bun-test";
-  if (hasPlaywrightTests(source)) return "node-playwright-test";
+export type JavascriptTestUnits = {
+  hasBunTests: boolean;
+  hasPlaywrightTests: boolean;
+};
+
+export function analyzeJavascriptSource(source: string): JavascriptTestUnits {
+  const module = parseSync(source, { syntax: "typescript", tsx: true });
+  return {
+    hasBunTests: module.body.some(
+      (node) =>
+        node.type === "ImportDeclaration" && !node.typeOnly && node.source.value === "bun:test",
+    ),
+    hasPlaywrightTests: module.body.some(
+      (node) =>
+        node.type === "ImportDeclaration" &&
+        !node.typeOnly &&
+        node.source.value === "playwright/test" &&
+        node.specifiers.some(
+          (specifier) =>
+            specifier.type === "ImportSpecifier" &&
+            !specifier.isTypeOnly &&
+            (specifier.imported?.value ?? specifier.local.value) === "test",
+        ),
+    ),
+  };
+}
+
+function javascriptEnvironment(name: string, units: JavascriptTestUnits): string {
+  if (units.hasBunTests) return "node-bun-test";
+  if (units.hasPlaywrightTests) return "node-playwright-test";
   if (name.includes("/tests/fixtures/")) return "browser-fixture";
   if (name.startsWith("scripts/")) return "module-tool";
   if (/\/(?:mermaid|drawio|mathjax)_renderer\/|\/html_runtime\//.test(name))
@@ -24,25 +51,10 @@ function javascriptEnvironment(name: string, source: string): string {
   return "unclassified";
 }
 export function hasBunTests(source: string): boolean {
-  const module = parseSync(source, { syntax: "typescript", tsx: true });
-  return module.body.some(
-    (node) =>
-      node.type === "ImportDeclaration" && !node.typeOnly && node.source.value === "bun:test",
-  );
+  return analyzeJavascriptSource(source).hasBunTests;
 }
 export function hasPlaywrightTests(source: string): boolean {
-  return parseSync(source, { syntax: "typescript", tsx: true }).body.some(
-    (node) =>
-      node.type === "ImportDeclaration" &&
-      !node.typeOnly &&
-      node.source.value === "playwright/test" &&
-      node.specifiers.some(
-        (specifier) =>
-          specifier.type === "ImportSpecifier" &&
-          !specifier.isTypeOnly &&
-          (specifier.imported?.value ?? specifier.local.value) === "test",
-      ),
-  );
+  return analyzeJavascriptSource(source).hasPlaywrightTests;
 }
 export function discoverableBunTest(name: string): boolean {
   return /(?:_|\.)(?:test|spec)\.[cm]?[jt]sx?$/.test(name);
@@ -86,7 +98,7 @@ export function scriptStatic(
   context: ContractContext,
   name: string,
   language: Format,
-  source: string,
+  javascriptUnits: JavascriptTestUnits,
   biome: z.infer<typeof biomeContract>,
   types: TypeScope[],
   coverage: OwnedValidationReport["javascriptTypeCoverage"],
@@ -112,7 +124,7 @@ export function scriptStatic(
     if (scopes.length === 0) add(context, "type-scope-missing", name);
     return undefined;
   }
-  const environment = javascriptEnvironment(name, source);
+  const environment = javascriptEnvironment(name, javascriptUnits);
   javascriptTypeScope(context, name, environment, scopes, generatedParserOutput, coverage);
   if (environment === "unclassified") add(context, "js-environment-unclassified", name);
   if (
