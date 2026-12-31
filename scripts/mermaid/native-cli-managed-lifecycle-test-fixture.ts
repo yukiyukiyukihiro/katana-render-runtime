@@ -1,11 +1,34 @@
 import fs from "node:fs";
+import path from "node:path";
 import { digestStringRecord, type FileRecord } from "./native-build-receipt";
 import { managedOwnedSchema } from "./native-cli-managed-build-schema";
-import type { ReaderSource } from "./native-cli-managed-source-test-fixture";
+import { type ReaderFiles, readerFixtureFiles } from "./native-cli-managed-source-test-fixture";
+import { lsofPin, readerTool } from "./native-cli-managed-tools-test-fixture";
+
+// 出力ファイルの検査には Git の作業ツリーやビルド全体の記録を必要としない。
+export function createBuildLifecycle(root: string) {
+  const files = readerFixtureFiles(root);
+  const rtk = readerTool(files.save, "rtk");
+  const just = readerTool(files.save, "just");
+  const lsof = lsofPin();
+  const record = readerCommandRecorder(files, () => lsof, {
+    PATH: path.dirname(rtk.path) + path.delimiter + process.env.PATH,
+    HOME: path.join(root, "tmp/home"),
+    RUSTFLAGS: "-D warnings",
+  });
+  return record(
+    "build",
+    "build",
+    [rtk.path, "proxy", just.path, "krr-build"],
+    102,
+    "probe-6-native-cli-build",
+    "unit outer output",
+  );
+}
 
 export function readerCommandRecorder(
-  { root, save, json, token }: ReaderSource,
-  tool: (name: string) => FileRecord,
+  { root, save, json, token }: ReaderFiles,
+  tool: (name: "lsof") => FileRecord,
   environment: Record<string, string>,
 ) {
   const owned = (

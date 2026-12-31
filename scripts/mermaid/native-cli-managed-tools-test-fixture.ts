@@ -1,13 +1,28 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { sha256 } from "./mermaid-pair-manifest";
 import { writeFile } from "./native-classic-capture-test-fixture";
-import type { ReaderSource } from "./native-cli-managed-source-test-fixture";
+import type { ReaderFiles } from "./native-cli-managed-source-test-fixture";
 
 export function toolPin(file: string) {
   const canonicalPath = fs.realpathSync(file);
-  const raw = fs.readFileSync(canonicalPath);
-  return { path: canonicalPath, sha256: sha256(raw), size: raw.length };
+  // Bun などの大きな実行ファイルをテストの準備中にまるごと保持しない。
+  const hash = createHash("sha256");
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  const fd = fs.openSync(canonicalPath, "r");
+  let size = 0;
+  try {
+    for (;;) {
+      const count = fs.readSync(fd, buffer, 0, buffer.length, null);
+      if (count === 0) break;
+      hash.update(buffer.subarray(0, count));
+      size += count;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return { path: canonicalPath, sha256: hash.digest("hex"), size };
 }
 
 let runningBunPin: ReturnType<typeof toolPin> | undefined;
@@ -29,12 +44,17 @@ function createJustDispatcher(root: string, enabled: boolean, nativeJustPath: st
   };
 }
 
-export function prepareReaderTools({ root, save }: ReaderSource, withJustDispatcher: boolean) {
+export function readerTool(save: ReaderFiles["save"], name: string) {
+  return save(`tmp/toolchain/${name}`, `unexecuted unit ${name} data`);
+}
+
+export function lsofPin() {
+  return toolPin(process.platform === "darwin" ? "/usr/sbin/lsof" : "/usr/bin/lsof");
+}
+
+export function prepareReaderTools({ root, save }: ReaderFiles, withJustDispatcher: boolean) {
   const tools = Object.fromEntries(
-    ["cargo", "rustc", "rtk", "just", "git", "bash"].map((name) => [
-      name,
-      save(`tmp/toolchain/${name}`, `unexecuted unit ${name} data`),
-    ]),
+    ["cargo", "rustc", "rtk", "just", "git", "bash"].map((name) => [name, readerTool(save, name)]),
   );
   const nativeJust = tools.just;
   if (nativeJust === undefined) throw new Error("Unit native Just fixture missing");
@@ -46,7 +66,7 @@ export function prepareReaderTools({ root, save }: ReaderSource, withJustDispatc
   // 起動済みBunの期待値だけを共有し、検証側は毎回実ファイルを読み直す。
   runningBunPin ??= toolPin(process.execPath);
   tools.bun = { ...runningBunPin };
-  tools.lsof = toolPin(process.platform === "darwin" ? "/usr/sbin/lsof" : "/usr/bin/lsof");
+  tools.lsof = lsofPin();
   const git = process.env.PATH?.split(path.delimiter)
     .map((base) => path.join(base, "git"))
     .find((file) => fs.existsSync(file) && (fs.statSync(file).mode & 0o111) !== 0);
