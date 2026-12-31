@@ -33,7 +33,7 @@ function pythonHostSources(directory: string): string[] {
   return files;
 }
 
-export function prepareReaderSource(root: string) {
+export function readerFixtureFiles(root: string) {
   const token = "f".repeat(64);
   const save = (name: string, bytes: string) => {
     const file = path.join(root, name);
@@ -41,6 +41,13 @@ export function prepareReaderSource(root: string) {
     return writeFile(file, bytes);
   };
   const json = (name: string, value: unknown) => save(name, JSON.stringify(value));
+  return { root, token, save, json };
+}
+
+export type ReaderFiles = ReturnType<typeof readerFixtureFiles>;
+
+export function prepareReaderSource(root: string) {
+  const { token, save, json } = readerFixtureFiles(root);
   const control = managedControlNames.map((name) =>
     save(name, fs.readFileSync(path.join(process.cwd(), name), "utf8")),
   );
@@ -94,5 +101,3 @@ export function prepareReaderSource(root: string) {
     control,
   };
 }
-
-export type ReaderSource = ReturnType<typeof prepareReaderSource>;

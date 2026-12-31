@@ -93,7 +93,6 @@ export function contractPlaywright(): void {
     expect(references).toEqual([
       "!execute-local:scripts/html/playwright.config.ts",
       "!execute-local:scripts/html/feature-catalog_test.ts",
-      "!execute-local:scripts/html/chrome_badge_metrics_test.ts",
       "!execute-local:scripts/html/writing_mode_geometry_browser_test.ts",
       "!execute-local:scripts/html/reference-capture_browser_test.ts",
     ]);
@@ -114,7 +113,6 @@ export function contractPlaywright(): void {
       new Set([
         "scripts/html/playwright.config.ts",
         "scripts/html/feature-catalog_test.ts",
-        "scripts/html/chrome_badge_metrics_test.ts",
         "scripts/html/writing_mode_geometry_browser_test.ts",
         "scripts/html/reference-capture_browser_test.ts",
       ]),

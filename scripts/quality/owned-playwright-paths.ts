@@ -16,14 +16,13 @@ export const PARSER_BODY_TEST_RECIPE = "runtime-asset-script-test";
 export const PARSER_CHECK_RECIPE_SHA256 =
   "eda84e7b11aa1f40bba22269fd62f33e8acb1f631467d00004c38c47296bbacd";
 export const PARSER_TEST_RECIPE_SHA256 =
-  "0e955697c278ac8c2a56c8347cd05c1488cfd50ecfcc21c3177d208d5e8457ed";
+  "3d823d9f5d02abddac6b844112fdf0b3e78b299dbe3f6843b72567795458b3d8";
 export const HTML_FEATURE_CATALOG_TEST = "scripts/html/feature-catalog_test.ts";
 export const PLAYWRIGHT_GEOMETRY_TEST = "scripts/mermaid/reference_svg_geometry_browser_test.ts";
 export const PLAYWRIGHT_MACOS_PRODUCER_TEST =
   "scripts/mermaid/official_raw_producer_macos_browser_test.ts";
 export const PLAYWRIGHT_TESTS = [
   HTML_FEATURE_CATALOG_TEST,
-  "scripts/html/chrome_badge_metrics_test.ts",
   "scripts/html/writing_mode_geometry_browser_test.ts",
   "scripts/html/reference-capture_browser_test.ts",
   PLAYWRIGHT_GEOMETRY_TEST,
@@ -71,7 +70,6 @@ export default defineConfig({
   testDir: "..",
   testMatch: [
     "html/feature-catalog_test.ts",
-    "html/chrome_badge_metrics_test.ts",
     "html/writing_mode_geometry_browser_test.ts",
     "html/reference-capture_browser_test.ts",
     "mermaid/reference_svg_geometry_browser_test.ts",

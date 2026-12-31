@@ -9,14 +9,21 @@ const PYTHON_RUNTIME_BINDINGS = [
   'HTML_PERFORMANCE_PYTHON_REQUIREMENTS := REPO_ROOT + "/scripts/release/html-performance-requirements.lock"',
 ] as const;
 
-export function pythonRuntimeBindingsVerified(context: ContractContext): boolean {
-  const definitions = new Set(
-    context
-      .read("Justfile")
-      .split(/\r?\n/)
-      .map((line) => line.trim()),
-  );
-  return PYTHON_RUNTIME_BINDINGS.every((binding) => definitions.has(binding));
+type PythonRuntimeBindingContext = Pick<ContractContext, "read">;
+type PythonRuntimeBindingCache = { source: string; verified: boolean };
+const PYTHON_RUNTIME_BINDING_CACHE = new WeakMap<
+  PythonRuntimeBindingContext,
+  PythonRuntimeBindingCache
+>();
+
+export function pythonRuntimeBindingsVerified(context: PythonRuntimeBindingContext): boolean {
+  const source = context.read("Justfile");
+  const cached = PYTHON_RUNTIME_BINDING_CACHE.get(context);
+  if (cached?.source === source) return cached.verified;
+  const definitions = new Set(source.split(/\r?\n/).map((line) => line.trim()));
+  const verified = PYTHON_RUNTIME_BINDINGS.every((binding) => definitions.has(binding));
+  PYTHON_RUNTIME_BINDING_CACHE.set(context, { source, verified });
+  return verified;
 }
 
 export function pythonStatic(context: ContractContext, name: string): void {

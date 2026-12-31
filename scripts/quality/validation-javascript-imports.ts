@@ -165,4 +165,22 @@ export function validationJavascriptImports(): void {
     );
     expect(codes(root)).toContain("python-unit-classification-unknown:scripts/tool_test.py");
   });
+
+  test("mixed Bun and Playwright imports preserve both discovered units", () => {
+    const root = fixture();
+    const name = "scripts/mixed_test.ts";
+    write(
+      root,
+      name,
+      `import { test as bunTest } from "bun:test";
+import { test as browserTest } from "playwright/test";
+bunTest("bun", () => {});
+browserTest("browser", async () => {});
+`,
+    );
+    track(root);
+    const report = inspectOwnedValidationContract(root);
+    expect(report.units.bun).toContain(name);
+    expect(report.units.playwright).toContain(name);
+  });
 }

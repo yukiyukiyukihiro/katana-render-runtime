@@ -4,7 +4,11 @@ import { verifiedThirdPartyJavascript } from "./duplication-check";
 import type { policySchema } from "./duplication-schema";
 import { add, type ContractContext, relative, type TypeScope } from "./owned-context";
 import { generatedRustContract } from "./owned-generated-assets";
-import { hasBunTests, hasPlaywrightTests, scriptStatic } from "./owned-javascript";
+import {
+  analyzeJavascriptSource,
+  type JavascriptTestUnits,
+  scriptStatic,
+} from "./owned-javascript";
 import { maintainedSources, verifiedSvgEngineSources } from "./owned-maintained-sources";
 import { moonCacheFixtureBinding } from "./owned-moon-binding";
 import { rustStatic } from "./owned-performance-binding";
@@ -23,10 +27,10 @@ function recordEnvironment(report: OwnedValidationReport, environment: string | 
 function recordScriptUnits(
   units: OwnedValidationReport["units"],
   name: string,
-  source: string,
+  javascriptUnits: JavascriptTestUnits,
 ): void {
-  if (hasBunTests(source)) units.bun.push(name);
-  if (hasPlaywrightTests(source)) units.playwright.push(name);
+  if (javascriptUnits.hasBunTests) units.bun.push(name);
+  if (javascriptUnits.hasPlaywrightTests) units.playwright.push(name);
 }
 export function inspectSources(
   context: ContractContext,
@@ -48,17 +52,18 @@ export function inspectSources(
     if (language === "rust") rustStatic(context, name, members);
     else if (language === "python") pythonStatic(context, name);
     else {
+      const javascriptUnits = analyzeJavascriptSource(source);
       const environment = scriptStatic(
         context,
         name,
         language,
-        source,
+        javascriptUnits,
         biome,
         types,
         report.javascriptTypeCoverage,
       );
       recordEnvironment(report, environment);
-      recordScriptUnits(report.units, name, source);
+      recordScriptUnits(report.units, name, javascriptUnits);
     }
   }
   return digest;
