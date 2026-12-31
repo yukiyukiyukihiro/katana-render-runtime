@@ -38,11 +38,6 @@ path = "tests/mixed_renderer.rs"
 required-features = ["embedded-v8"]
 
 [[test]]
-name = "assets_compat"
-path = "tests/assets_compat.rs"
-required-features = ["embedded-v8"]
-
-[[test]]
 name = "node_mermaid"
 path = "tests/node_mermaid.rs"
 required-features = ["node-mermaid"]
