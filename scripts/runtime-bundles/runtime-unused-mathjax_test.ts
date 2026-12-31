@@ -42,7 +42,7 @@ test("the guarded Rust facts route binds the live parser, facts, and input inven
     status: "verified",
     parser: {
       crate: "syn",
-      resolvedVersion: "3.0.14",
+      resolvedVersion: "3.0.15",
       features: ["full", "visit"],
       spanLocations: true,
     },
@@ -82,7 +82,7 @@ test("Rust facts reject stale or failed guarded-tool metadata", () => {
   const failed = structuredClone(rustFacts);
   Reflect.set(failed, "status", "failed");
   expect(() => validateMathJaxRustFacts(root, failed)).toThrow();
-  for (const version of ["3.0.9", "3.0.10", "3.0.11", "3.0.12", "3.0.13"]) {
+  for (const version of ["3.0.9", "3.0.10", "3.0.11", "3.0.12", "3.0.13", "3.0.14"]) {
     const staleParser = structuredClone(rustFacts);
     Reflect.set(staleParser.parser, "resolvedVersion", version);
     expect(() => validateMathJaxRustFacts(root, staleParser)).toThrow();
