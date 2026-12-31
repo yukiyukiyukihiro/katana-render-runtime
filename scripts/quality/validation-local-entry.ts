@@ -114,6 +114,7 @@ export function validationLocalEntry(): void {
             : [`unit-local-missing:${name}`, `unit-ci-missing:${name}`],
         ),
     ]);
+    expect(fs.statSync(path.join(root, "scripts/release/published_arista.py")).isFile()).toBe(true);
     const runtimeUnitPaths = actualRuntimeAssetUnitPaths();
     expect(report.languageCounts).toEqual({
       rust: 2,
@@ -121,7 +122,7 @@ export function validationLocalEntry(): void {
         .readdirSync(root, { recursive: true, encoding: "utf8" })
         .filter((name) => /\.(?:[cm]?ts|tsx)$/.test(name)).length,
       javascript: 2 + runtimeUnitPaths.filter((name) => name.endsWith(".js")).length,
-      python: 3 + moonFixtureInputPaths.filter((name) => name.endsWith(".py")).length,
+      python: 4 + moonFixtureInputPaths.filter((name) => name.endsWith(".py")).length,
     });
     expect(report.units).toEqual({
       bun: [

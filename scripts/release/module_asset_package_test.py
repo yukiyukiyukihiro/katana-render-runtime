@@ -1,6 +1,9 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from module_asset_package import verify_assets
+from published_arista import verify_arista_files
 
 
 class AssetPackageTest(TestCase):
@@ -23,3 +26,12 @@ class AssetPackageTest(TestCase):
             verify_assets(self.runtime, self.assets | {"assets/drawio.min.js"})
         with self.assertRaisesRegex(ValueError, "duplicate"):
             verify_assets(self.runtime | {"assets/drawio-arista-resources.bin.br"}, self.assets)
+
+    def test_modified_arista_archive_is_rejected(self) -> None:
+        with TemporaryDirectory() as temp:
+            directory = Path(temp).resolve()
+            archive = directory / "assets/drawio-arista-resources.bin.br"
+            archive.parent.mkdir()
+            archive.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "unexpected published Draw.io asset"):
+                verify_arista_files(directory)

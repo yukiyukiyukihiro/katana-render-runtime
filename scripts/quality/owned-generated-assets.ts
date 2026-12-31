@@ -66,6 +66,12 @@ function generatedRustFingerprint(
   );
   const digest = [
     "scripts/runtime-assets/runtime-package-asset-compressor.ts",
+    "scripts/runtime-assets/arista-resource-archive.ts",
+    "scripts/runtime-assets/published-arista.ts",
+    "scripts/runtime-assets/package-compression.ts",
+    "scripts/runtime-assets/drawio-resource-archive.ts",
+    "scripts/runtime-assets/package-resource-files.ts",
+    "scripts/release/published_arista.py",
     "scripts/runtime-assets/runtime-asset-common.ts",
     "scripts/runtime-assets/runtime-asset-catalog-reader.ts",
     "scripts/runtime-assets/runtime-asset-paths.ts",
