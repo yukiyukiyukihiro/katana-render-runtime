@@ -5,7 +5,7 @@ import { z } from "zod";
 // 分離前のソースを検証する両経路で、現行の解析器と位置情報の要件を揃える。
 export const rustFactParserSchema = z.strictObject({
   crate: z.literal("syn"),
-  resolvedVersion: z.literal("3.0.12"),
+  resolvedVersion: z.literal("3.0.14"),
   features: z.tuple([z.literal("full"), z.literal("visit")]),
   spanLocations: z.literal(true),
 });
