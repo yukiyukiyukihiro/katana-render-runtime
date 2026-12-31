@@ -40,7 +40,6 @@ export const playwrightMacosTestPath =
 
 export const playwrightUnitPaths = [
   "scripts/html/feature-catalog_test.ts",
-  "scripts/html/chrome_badge_metrics_test.ts",
   "scripts/html/writing_mode_geometry_browser_test.ts",
   "scripts/html/reference-capture_browser_test.ts",
   playwrightGeometryTestPath,

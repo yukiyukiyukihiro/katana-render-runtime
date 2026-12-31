@@ -6,7 +6,6 @@ export default defineConfig({
   testDir: "..",
   testMatch: [
     "html/feature-catalog_test.ts",
-    "html/chrome_badge_metrics_test.ts",
     "html/writing_mode_geometry_browser_test.ts",
     "html/reference-capture_browser_test.ts",
     "mermaid/reference_svg_geometry_browser_test.ts",

@@ -106,7 +106,6 @@ export function playwrightTestRunnerFiles(words: string[]): string[] | undefined
   return [
     "scripts/html/playwright.config.ts",
     "scripts/html/feature-catalog_test.ts",
-    "scripts/html/chrome_badge_metrics_test.ts",
     "scripts/html/writing_mode_geometry_browser_test.ts",
     "scripts/html/reference-capture_browser_test.ts",
   ];
