@@ -30,24 +30,66 @@ path = "src/lib.rs"
 [[test]]
 name = "non_env_integration"
 path = "tests/non_env_integration.rs"
+required-features = ["embedded-v8"]
 
 [[test]]
 name = "mixed_renderer"
 path = "tests/mixed_renderer.rs"
+required-features = ["embedded-v8"]
 
 [[test]]
 name = "assets_compat"
 path = "tests/assets_compat.rs"
+required-features = ["embedded-v8"]
+
+[[test]]
+name = "node_mermaid"
+path = "tests/node_mermaid.rs"
+required-features = ["node-mermaid"]
+
+[[example]]
+name = "html_browser_preview"
+required-features = ["embedded-v8"]
+
+[[example]]
+name = "html_css_probe"
+required-features = ["embedded-v8"]
+
+[[example]]
+name = "html_fidelity_probe"
+required-features = ["embedded-v8"]
+
+[[example]]
+name = "html_initial_frame_probe"
+required-features = ["embedded-v8"]
+
+[[example]]
+name = "html_open_memory_probe"
+required-features = ["embedded-v8"]
+
+[features]
+default = ["embedded-v8"]
+embedded-v8 = [
+    "dep:katana-render-mermaid",
+    "katana-render-mermaid/embedded-v8",
+    "dep:katana-render-drawio",
+    "dep:katana-render-html",
+    "dep:katana-render-mathjax",
+    "dep:katana-render-plantuml",
+    "dep:katana-render-support",
+    "dep:katana-svg-engine",
+]
+node-mermaid = ["dep:katana-render-mermaid", "katana-render-mermaid/node"]
 
 [dependencies]
 katana-render-contract = "0.1.1"
-katana-render-support = "0.1.1"
-katana-render-drawio = "0.4.28"
-katana-render-html = "0.4.28"
-katana-render-mathjax = "0.4.29"
-katana-render-mermaid = "0.4.28"
-katana-render-plantuml = "0.4.28"
-katana-svg-engine = "0.4.54"
+katana-render-support = { version = "0.1.1", optional = true }
+katana-render-drawio = { version = "0.4.28", optional = true }
+katana-render-html = { version = "0.4.28", optional = true }
+katana-render-mathjax = { version = "0.4.29", optional = true }
+katana-render-mermaid = { version = "0.4.29", optional = true, default-features = false }
+katana-render-plantuml = { version = "0.4.28", optional = true }
+katana-svg-engine = { version = "0.4.55", optional = true }
 
 [dev-dependencies]
 katana-render-runtime-assets.workspace = true

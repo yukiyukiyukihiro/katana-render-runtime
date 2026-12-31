@@ -53,6 +53,25 @@ Install the latest published crate:
 cargo add katana-render-runtime
 ```
 
+### Host-provided Node.js for Mermaid
+
+The CLI and default library configuration use embedded V8. A host that already
+manages Node.js can build a Mermaid-only consumer with this dependency.
+
+```toml
+katana-render-runtime = { version = "0.4.31", default-features = false, features = ["node-mermaid"] }
+```
+
+Pass the absolute executable path selected by the host and a positive timeout to
+`NodeMermaidRenderer::new`. Keep the renderer alive across requests to reuse its
+worker. It implements the same `Renderer` contract. The host can use
+`render_cancellable` with an `AtomicBool` for superseded previews. KRR does not
+download Node.js or select another runtime on failure.
+
+This configuration excludes Draw.io, HTML, MathJax and PlantUML. Cargo combines
+features across consumers. Check the resolved application graph for other
+dependencies that enable `embedded-v8`.
+
 ## CLI
 
 Install the `krr` CLI:

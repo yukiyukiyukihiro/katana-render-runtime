@@ -24,9 +24,9 @@ export function contractClassicCommands(): void {
   });
 
   test("rejects the old syn parser pin in both facts routes", () => {
-    for (const stale of ["3.0.10", "3.0.11"]) {
+    for (const stale of ["3.0.10", "3.0.11", "3.0.12", "3.0.13"]) {
       const changedParser = preSplitRustSource.replace(
-        'resolvedVersion: z.literal("3.0.12")',
+        'resolvedVersion: z.literal("3.0.14")',
         `resolvedVersion: z.literal("${stale}")`,
       );
       expect(changedParser).not.toBe(preSplitRustSource);

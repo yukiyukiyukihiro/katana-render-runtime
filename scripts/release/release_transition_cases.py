@@ -5,6 +5,7 @@ from release_case import (
     PREVIOUS_VERSION,
     PUBLISHED_V0428_SNAPSHOT,
     PUBLISHED_V0429_SNAPSHOT,
+    PUBLISHED_V0430_SNAPSHOT,
     VERIFY_RELEASE_TARGET,
     ReleaseCase,
 )
@@ -33,15 +34,26 @@ class TransitionTests(ReleaseCase):
                 self.assertNotEqual(changed.returncode, 0)
                 self.assertIn("required release content manifest", changed.stderr)
 
-    def test_rejects_published_v0429_as_a_fake_v0430_candidate(self) -> None:
-        self.assertEqual(VERIFY_RELEASE_TARGET.REQUIRED_RELEASE_BASE, PUBLISHED_V0429_SNAPSHOT)
-        result = self.run_candidate(PUBLISHED_V0429_SNAPSHOT)
+    def test_published_v0430_checker_accepts_only_its_release_content(self) -> None:
+        for latest in ("v0.4.29", "v0.4.30"):
+            with self.subTest(latest=latest):
+                published = self.run_published(
+                    "v0.4.30", PUBLISHED_V0430_SNAPSHOT, latest, PUBLISHED_V0430_SNAPSHOT
+                )
+                self.assertEqual(published.returncode, 0, published.stderr)
+                changed = self.run_published("v0.4.30", PUBLISHED_V0430_SNAPSHOT, latest, "HEAD")
+                self.assertNotEqual(changed.returncode, 0)
+                self.assertIn("required release content manifest", changed.stderr)
+
+    def test_rejects_published_v0430_as_a_fake_v0431_candidate(self) -> None:
+        self.assertEqual(VERIFY_RELEASE_TARGET.REQUIRED_RELEASE_BASE, PUBLISHED_V0430_SNAPSHOT)
+        result = self.run_candidate(PUBLISHED_V0430_SNAPSHOT)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("required release candidate ancestor", result.stderr)
 
-    def test_rejects_v0430_before_v0429_is_published(self) -> None:
+    def test_rejects_v0431_before_v0430_is_published(self) -> None:
         result = self.run_check(
-            CANDIDATE_VERSION, "v0.4.28", VERIFY_RELEASE_TARGET.RELEASE_VALIDATION_SNAPSHOT
+            CANDIDATE_VERSION, "v0.4.29", VERIFY_RELEASE_TARGET.RELEASE_VALIDATION_SNAPSHOT
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"expected {CANDIDATE_VERSION} after {PREVIOUS_VERSION}", result.stderr)

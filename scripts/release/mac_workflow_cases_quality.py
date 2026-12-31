@@ -130,12 +130,35 @@ class SourceQualityCases(MacWorkflowContractBase):
                     path.write_text(mutated, encoding="utf-8")
                     self.assertFalse(EVIDENCE.workflow_scope_supported(path))
 
+    def test_each_platform_checks_mermaid_dependencies_with_its_python(self) -> None:
+        names = ("Check Mermaid backend dependencies", "Check Windows Mermaid backend dependencies")
+        steps = [step for step in self.steps if step.get("name") in names]
+        self.assertEqual([step["name"] for step in steps], list(names))
+        for platform, os_name, python in (
+            ("linux64", "ubuntu-latest", "python3"),
+            ("mac-arm64", "macos-latest", "python3"),
+            ("win64", "windows-latest", "python"),
+        ):
+            for outcome, reuse in (("failure", "false"), ("success", "false"), ("success", "true")):
+                with self.subTest(platform=platform, outcome=outcome, reuse=reuse):
+                    runs = [
+                        step["run"] for step in steps
+                        if eval_step_if(step["if"], platform, os_name, outcome, reuse)
+                    ]
+                    reused = platform == "mac-arm64" and outcome == "success" and reuse == "true"
+                    expected = f"{python} -B scripts/release/check_mermaid_backends.py"
+                    self.assertEqual(runs, [] if reused else [expected])
+        command = dict(EVIDENCE.COMMANDS)["mermaid-backends"]
+        self.assertEqual(command, ("python3", "-B", "scripts/release/check_mermaid_backends.py"))
+
     def test_rust_quality_checks_precede_native_build_and_tests(self) -> None:
         names = [step.get("name", "") for step in self.steps]
         quality_checks = (
             "Check formatting",
             "Run Windows format check",
             "Check Rust types",
+            "Check Mermaid backend dependencies",
+            "Check Windows Mermaid backend dependencies",
             "Run linter",
             "Run AST linter",
             "Check dependency boundary",

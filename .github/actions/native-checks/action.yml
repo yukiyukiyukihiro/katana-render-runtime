@@ -48,6 +48,16 @@ runs:
         shell: bash
         run: cargo check --workspace --locked
 
+      - name: Check Mermaid backend dependencies
+        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || inputs.outcome != 'success' || inputs.reuse != 'true')
+        shell: bash
+        run: python3 -B scripts/release/check_mermaid_backends.py
+
+      - name: Check Windows Mermaid backend dependencies
+        if: inputs.os == 'windows-latest'
+        shell: pwsh
+        run: python -B scripts/release/check_mermaid_backends.py
+
       - name: Run linter
         if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || inputs.outcome != 'success' || inputs.reuse != 'true')
         shell: bash

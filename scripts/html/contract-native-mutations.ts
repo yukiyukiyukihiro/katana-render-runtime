@@ -7,9 +7,33 @@ export function contractNativeMutations(): void {
     const file = "crates/katana-render-runtime/Cargo.toml";
     const original = actual.files.get(file) ?? "";
     const changed = original.replace(
-      /^(katana-render-html = ")(\d+\.\d+\.\d+)"/m,
+      /^(katana-render-html = \{ version = ")(\d+\.\d+\.\d+)"/m,
       (_match, key: string, version: string) => `${key}${value === "=" ? `=${version}` : value}"`,
     );
+    expect(changed).not.toBe(original);
+    actual.files.set(file, changed);
+    expect(actual.inspect()).toContain("!unresolved-executable");
+    expect(actual.records).toEqual([]);
+  });
+
+  test.each([
+    ["a path override", "optional = true", 'optional = true, path = "/local"'],
+    ["another registry", "optional = true", 'optional = true, registry = "other"'],
+    ["an unconditional dependency", "optional = true", "optional = false"],
+    ["a missing default feature", 'default = ["embedded-v8"]', "default = []"],
+    ["a missing HTML feature", '"dep:katana-render-html",', ""],
+  ])("native Cargo rejects %s", (_name, needle, replacement) => {
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const file = "crates/katana-render-runtime/Cargo.toml";
+    const original = actual.files.get(file) ?? "";
+    const changed = original
+      .split("\n")
+      .map((line) =>
+        needle === "optional = true" && !line.startsWith("katana-render-html = ")
+          ? line
+          : line.replace(needle, replacement),
+      )
+      .join("\n");
     expect(changed).not.toBe(original);
     actual.files.set(file, changed);
     expect(actual.inspect()).toContain("!unresolved-executable");

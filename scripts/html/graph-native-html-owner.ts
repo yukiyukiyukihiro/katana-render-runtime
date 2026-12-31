@@ -29,6 +29,24 @@ function publishedSources(read: Read): Publication {
   return inventory;
 }
 
+const declaredHtml = z.object({ version: z.string().min(1), optional: z.literal(true) }).strict();
+
+function defaultHtmlVersion(manifest: Record<string, unknown> | undefined): string | undefined {
+  const declaration = declaredHtml.safeParse(object(manifest?.dependencies)?.[owner]);
+  const features = object(manifest?.features);
+  const defaults = features?.default;
+  const embedded = features?.["embedded-v8"];
+  if (
+    !declaration.success ||
+    !Array.isArray(defaults) ||
+    !defaults.includes("embedded-v8") ||
+    !Array.isArray(embedded) ||
+    !embedded.includes(`dep:${owner}`)
+  )
+    return undefined;
+  return declaration.data.version;
+}
+
 function htmlProducer(read: Read, relative: string) {
   const manifest = object(Bun.TOML.parse(read(HTML_NATIVE_MANIFEST) ?? ""));
   const proof = object(JSON.parse(read("docs/release/module-proofs.json") ?? "{}"));
@@ -36,7 +54,7 @@ function htmlProducer(read: Read, relative: string) {
   if (
     !html ||
     typeof html.version !== "string" ||
-    object(manifest?.dependencies)?.[owner] !== html.version ||
+    defaultHtmlVersion(manifest) !== html.version ||
     !read("scripts/release/html_diagnostic_sources.py")
   )
     return undefined;

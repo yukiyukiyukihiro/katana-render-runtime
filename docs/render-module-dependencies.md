@@ -6,12 +6,12 @@ Issue #149の分離後構成を、KRR統合候補の `Cargo.toml` と `Cargo.loc
 
 ```mermaid
 flowchart TB
-    CLI["katana-render-runtime-cli 0.4.30"] --> KRR["katana-render-runtime 0.4.30<br/>KRR公開窓口"]
+    CLI["katana-render-runtime-cli 0.4.31"] --> KRR["katana-render-runtime 0.4.31<br/>KRR公開窓口"]
     KRR --> Contract["katana-render-contract 0.1.1"]
     KRR --> Support["katana-render-support 0.1.1"]
-    KRR --> SVG["katana-svg-engine 0.4.54"]
+    KRR --> SVG["katana-svg-engine 0.4.55"]
     KRR --> HTML["katana-render-html 0.4.28"]
-    KRR --> Mermaid["katana-render-mermaid 0.4.28"]
+    KRR --> Mermaid["katana-render-mermaid 0.4.29"]
     KRR --> Drawio["katana-render-drawio 0.4.28"]
     KRR --> MathJax["katana-render-mathjax 0.4.29"]
     KRR --> PlantUML["katana-render-plantuml 0.4.28"]
@@ -19,7 +19,7 @@ flowchart TB
     Drawio --> Support
     Drawio --> Contract
     Drawio --> HTML
-    Drawio --> Bridge["katana-diagram-bridge 0.1.28"]
+    Drawio --> Bridge["katana-diagram-bridge 0.1.29"]
     Drawio --> JS["katana-js-runtime 0.1.4"]
     Drawio --> SVG
     HTML --> JS
@@ -46,9 +46,23 @@ flowchart TB
 
 `Cargo.lock` で解決された分離crateは11件で、全て `registry+https://github.com/rust-lang/crates.io-index` から取得され、manifestの版・checksumと一致する。KRR本体、runtime-assets、CLIはこのworkspaceのローカルpackageであり、registry依存ではない。したがって、KRR本体から分離crateへの依存は製品依存、CLIからKRRへの依存はファサード依存として扱う。
 
+### Node.js をホストから渡す構成
+
+上図は既定の `embedded-v8` 構成を示す。CLI は引き続きこの構成を使う。
+`default-features = false` と `features = ["node-mermaid"]` を指定した利用側は
+共通契約と Mermaid だけを KRR の直接依存として有効にする。Mermaid からは Bridge、
+SVG、Support を使用する。Bridge の V8 登録処理と JS Runtime は無効になる。
+Draw.io と MathJax は JS Runtime を直接および Bridge 経由で参照し、HTML は直接参照する。
+Draw.io から HTML への経路もある。これらと PlantUML は Node.js 専用構成では提供しない。
+
+`scripts/release/check_mermaid_backends.py` は両構成の通常依存とビルド依存を
+`cargo tree --locked` で取得し、Node.js 専用の公開窓口を型検査する。
+別の依存が既定機能を有効にすると Cargo が機能を統合するため、組み込み先の
+依存グラフと最終リンクもそのアプリケーションで確認する必要がある。
+
 ### 製品依存と開発依存の境界
 
-`crates/katana-render-runtime/Cargo.toml` の通常依存は contract、support、SVG、HTML、Mermaid、Draw.io、MathJax、PlantUMLである。これらはKRRの公開ファサードが実行時に必要とする依存で、`Cargo.lock` の依存配列にも現れる。
+`crates/katana-render-runtime/Cargo.toml` の既定構成で有効な通常依存は contract、support、SVG、HTML、Mermaid、Draw.io、MathJax、PlantUMLである。これらはKRRの公開ファサードが実行時に必要とする依存で、`Cargo.lock` の依存配列にも現れる。
 
 同manifestの `dev-dependencies` にある `katana-render-runtime-assets` と `katana-render-drawio-assets` は、統合テスト・資産互換テスト用であり、KRR本体の製品依存ではない。`base64`、`image`、`tempfile` 等のテスト補助も同じ扱いとする。CLIの `tempfile` と画像依存もCLIテスト専用である。Cargo.lockは通常依存とdev依存を同じpackage解決表へ収録するため、依存方向の判定は各manifestのテーブルを優先する。
 
@@ -119,7 +133,7 @@ KRR の検証ツール自体の回帰テストと、過去の検証を再現す�
 ## 公開状態と証跡の区別
 
 - 現行lockでregistry解決される11 crateの版、checksum、公開元SHA、publish run、同一SHAのowner push CIは `docs/release/module-proofs.json` に固定している。
-- KRR `0.4.30`、`katana-render-runtime-assets 0.4.30`、`katana-render-runtime-cli 0.4.30` はこのworkspaceのlocal packageであり、分離crateの公開証跡とは別である。
+- KRR `0.4.31`、`katana-render-runtime-assets 0.4.31`、`katana-render-runtime-cli 0.4.31` はこのworkspaceのlocal packageであり、分離crateの公開証跡とは別である。
 - owner repoのrenderer固有fixture、全量score、性能/RSS、coverageはKRRのCargo依存解決だけでは証明されない。各owner CIの正式結果を、module proofのsource SHAと別途照合する。
 - `Cargo.lock` のregistry checksum一致は配布物の同一性を示すが、3 OSでのリンク・実行、ファサードAPI、CLI、複数renderer組合せの受入を代替しない。
 
