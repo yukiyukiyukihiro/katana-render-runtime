@@ -15,7 +15,7 @@ fn dependency_update_all_keeps_direct_transitive_and_strict_quality_gates()
 
     assert_dependency_update_command_order(&commands, positions)?;
     let scheduler = std::fs::read_to_string(root.join("scripts/hooks/run_parallel_checks.py"))?;
-    let moon = std::fs::read_to_string(root.join("moon.yml"))?;
+    let moon = super::read_moon_tasks(root)?;
     let moon_workspace = std::fs::read_to_string(root.join(".moon/workspace.yml"))?;
     assert_dependency_update_quality_gates(recipe, &commands, &scheduler, &moon, &moon_workspace);
     Ok(())
@@ -66,7 +66,7 @@ fn assert_dependency_update_quality_gates(
     recipe: &str,
     mutations: &[&str],
     scheduler: &str,
-    moon: &str,
+    moon: &serde_json::Value,
     moon_workspace: &str,
 ) {
     assert_ordered_dependency_update_stages(recipe);

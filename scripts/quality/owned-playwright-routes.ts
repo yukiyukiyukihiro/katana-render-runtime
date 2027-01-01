@@ -43,6 +43,7 @@ export function playwrightMacosWorkflowRegistered(context: ContractContext): boo
     const named = (list: Array<Record<string, unknown>>, name: string) =>
       list.find((step) => step.name === name);
     const producer = named(checkSteps, "Run macOS official producer browser test");
+    const bun = named(toolSteps, "Install Bun");
     const just = named(toolSteps, "Install just");
     const magick = named(checkSteps, "Install ImageMagick for the macOS browser test");
     const unixTools = `inputs.os != 'windows-latest' && ${toolFallback}`;
@@ -72,7 +73,9 @@ export function playwrightMacosWorkflowRegistered(context: ContractContext): boo
       checkSteps.indexOf(magick) < checkSteps.indexOf(producer) &&
       producer.if === browserFallback &&
       producer.run === `just ${PLAYWRIGHT_MACOS_RECIPE}` &&
-      named(toolSteps, "Install Bun")?.if === unixTools &&
+      bun?.if === toolFallback &&
+      bun.uses === "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6" &&
+      (bun.with as Record<string, unknown> | undefined)?.["bun-version"] === "1.4.5" &&
       named(toolSteps, "Install JavaScript dependencies")?.if === unixTools &&
       just?.uses === "taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b" &&
       just.if === toolFallback &&

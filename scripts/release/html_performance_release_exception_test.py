@@ -1,4 +1,5 @@
 from __future__ import annotations
+import html_performance_memory_evidence as evidence
 
 import unittest
 from collections.abc import Callable
@@ -6,7 +7,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import html_performance_memory_evidence as evidence
 import html_performance_memory_policy as memory
 import html_performance_release_exception as exception
 import verify_html_performance_evidence as gate

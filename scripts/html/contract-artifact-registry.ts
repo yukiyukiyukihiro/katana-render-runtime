@@ -43,10 +43,12 @@ export function contractArtifactRegistry(): void {
       true,
     ],
   ])("keeps native frame probe binding exact: %s", (_label, mutate, rejected) => {
-    const name = "scripts/mermaid/native-frame-evidence.ts";
+    const name = "scripts/mermaid/native-frame-evidence-capture-row.ts";
     const read = (file: string) =>
       fs.readFileSync(path.join(import.meta.dir, "../..", file), "utf8");
-    const references = sourceCode(mutate(read(name)), { name, read });
+    const changed = mutate(read(name));
+    if (rejected) expect(changed).not.toBe(read(name));
+    const references = sourceCode(changed, { name, read });
     if (rejected) expect(references).toContain("!unresolved-executable");
     else expect(references).not.toContain("!unresolved-executable");
   });
@@ -60,7 +62,7 @@ export function contractArtifactRegistry(): void {
     ]) {
       const references = sourceCode(read(name), {
         name,
-        importer: "scripts/mermaid/native-render-provenance.ts",
+        importer: "scripts/mermaid/native-render-provenance-fixture.ts",
         read,
       });
       expect(references).not.toContain("!unresolved-executable");

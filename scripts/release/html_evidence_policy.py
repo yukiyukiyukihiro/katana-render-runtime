@@ -5,7 +5,7 @@ from html_evidence_values import _object, _text, require
 
 
 VIEWPORTS = ((1280, 900), (960, 720), (620, 900))
-LOCK_SHA = "acbdc08b46eb7cf0bc170a7ed6fc5d79f17dc0aa5b6be4c6757a040fd59848e5"
+LOCK_SHA = "0c300821d84d4a629439262c6fe5074a70e8544f8c93b1b3656d6071a47d209c"
 SOURCE_KEYS = ("inventoryDigest", "head", "index", "files", "trackedPaths", "untrackedPaths", "missingTrackedPaths")
 ENDPOINT_FLAGS = ("sourceBeforeEqualsEnd", "inputsBeforeEqualsEnd", "registryBeforeEqualsEnd", "cacheBeforeEqualsEnd", "cacheUnionBeforeEqualsEnd", "cacheUnionScopeRestored", "configBeforeEqualsEnd", "preferenceBeforeEqualsEnd", "toolContextBeforeEqualsEnd")
 HARNESS_ROOT = "scripts/html/performance-harness/"

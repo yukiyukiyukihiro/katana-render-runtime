@@ -1,4 +1,8 @@
 from __future__ import annotations
+import measurement_command
+import producer_capacity
+import producer_context
+import producer_source
 
 import platform
 import subprocess
@@ -17,10 +21,10 @@ class RuntimeSyncPreflightTestLifecycleFailuresStopBeforeCases(RuntimeSyncPrefli
             with self.subTest(failure=failure), \
                     patch.object(platform, "system", return_value="Darwin"), \
                     patch.object(platform, "machine", return_value="arm64"), \
-                    patch.object(producer, "source", return_value={"head": "unit source"}), \
-                    patch.object(producer, "_measurement_command", side_effect=failure), \
-                    patch.object(producer, "load_capacity_binding") as capacity, \
-                    patch.object(producer, "context") as endpoint:
+                    patch.object(producer_source, "source", return_value={"head": "unit source"}), \
+                    patch.object(measurement_command, "_measurement_command", side_effect=failure), \
+                    patch.object(producer_capacity, "load_capacity_binding") as capacity, \
+                    patch.object(producer_context, "context") as endpoint:
                 with self.assertRaises(type(failure)) as caught:
                     producer.produce(self.root, self.output, _allow_legacy_diagnostic=True)
                 self.assertIs(caught.exception, failure)

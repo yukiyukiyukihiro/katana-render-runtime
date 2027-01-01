@@ -74,7 +74,14 @@ export function fixtureRecipeBodies(): Record<string, string> {
 
 export function writeRuntimeAssetUnitFixtures(root: string): void {
   const actualRoot = path.resolve(import.meta.dir, "../..");
+  const parts = (directory: string, prefix: string) =>
+    fs
+      .readdirSync(path.join(actualRoot, directory))
+      .filter((item) => item.startsWith(prefix) && item.endsWith(".ts"))
+      .map((item) => `${directory}/${item}`);
   const duplicationSources = new Set([
+    ...parts("scripts/quality", "duplication-check-"),
+    ...parts("scripts/runtime-bundles", "parser-body-onload-generation-"),
     "scripts/quality/duplication-check_test.ts",
     "scripts/quality/duplication-check.ts",
     "scripts/quality/duplication-schema.ts",

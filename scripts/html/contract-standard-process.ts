@@ -28,7 +28,7 @@ export function contractStandardProcess(): void {
   });
 
   test("binds only the existing native receipt Git inventory tuples", () => {
-    const name = "scripts/mermaid/native-build-receipt.ts",
+    const name = "scripts/mermaid/native-build-receipt-current-git-source.ts",
       source = read(name);
     expect(references(name)).not.toContain("!unresolved-executable");
     expect(references(name, `\n\n${source}`)).not.toContain("!unresolved-executable");
@@ -44,20 +44,21 @@ export function contractStandardProcess(): void {
   });
 
   test("Git inventory rejects native/default and managed/pinned executable consumer drift", () => {
-    const name = "scripts/mermaid/native-build-receipt.ts",
+    const name = "scripts/mermaid/native-build-receipt-current-git-source.ts",
       source = read(name);
     expect(
-      references(
-        name,
-        source.replace(
-          "assertCurrentGitSourceSet(workingDirectory, manifest.files)",
-          "assertCurrentGitSourceSet(workingDirectory, manifest.files, process.execPath)",
-        ),
+      references(name, source, (path) =>
+        path === "scripts/mermaid/native-build-receipt-verification.ts"
+          ? read(path).replace(
+              "assertCurrentGitSourceSet(workingDirectory, manifest.files)",
+              "assertCurrentGitSourceSet(workingDirectory, manifest.files, process.execPath)",
+            )
+          : read(path),
       ),
     ).toContain("!unresolved-executable");
     expect(
       references(name, source, (path) =>
-        path === "scripts/mermaid/native-cli-managed-inputs.ts"
+        path === "scripts/mermaid/native-cli-managed-inputs-verification.ts"
           ? read(path).replace(
               "snapshot.tools.git.path, snapshot.environment",
               "process.execPath, snapshot.environment",

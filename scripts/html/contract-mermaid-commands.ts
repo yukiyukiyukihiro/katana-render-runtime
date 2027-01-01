@@ -5,7 +5,7 @@ import { version as swcVersion } from "@swc/core";
 import { nativeUnitCaller, nativeUnitWrapper } from "./contract-stream-fixtures";
 import { sourceCode, type UnitExecutableBinding } from "./harness-contract-graph";
 
-export const nativeCliProducer = "scripts/mermaid/native-render-provenance.ts";
+export const nativeCliProducer = "scripts/mermaid/native-render-provenance-fixture.ts";
 
 export const compressorCaller = "scripts/runtime-assets/runtime-package-asset-compressor_test.ts";
 
@@ -49,7 +49,7 @@ export function contractMermaidCommands(): void {
       "utf8",
     );
     const producer = fs.readFileSync(
-      path.join(import.meta.dir, "../mermaid/native-render-provenance.ts"),
+      path.join(import.meta.dir, "../mermaid/native-render-provenance-fixture.ts"),
       "utf8",
     );
     const unit = fs.readFileSync(
@@ -57,7 +57,9 @@ export function contractMermaidCommands(): void {
       "utf8",
     );
     const read = (name: string) =>
-      name === nativeCliProducer ? producer : name === nativeUnitCaller ? unit : undefined;
+      name === nativeUnitCaller
+        ? unit
+        : fs.readFileSync(path.join(import.meta.dir, "../..", name), "utf8");
     const production = sourceCode(wrapper, {
       name: nativeUnitWrapper,
       importer: nativeCliProducer,
@@ -76,6 +78,15 @@ export function contractMermaidCommands(): void {
     });
     expect(producer).toContain('import { spawnNativeCli } from "./native-cli-process"');
     expect(production).not.toContain("!unresolved-executable");
+    for (const missing of ["provenance.ts", "provenance-fixture.ts", "provenance-prepare.ts"]) {
+      expect(
+        sourceCode(wrapper, {
+          name: nativeUnitWrapper,
+          importer: nativeCliProducer,
+          read: (name) => (name.endsWith(missing) ? undefined : read(name)),
+        }),
+      ).toContain("!unresolved-executable");
+    }
     expect(unitContext).not.toContain("!unresolved-executable");
     expect(missingCallerBytes).toContain("!unresolved-executable");
     expect(sourceCode(wrapper, { name: nativeUnitWrapper, read })).toContain(

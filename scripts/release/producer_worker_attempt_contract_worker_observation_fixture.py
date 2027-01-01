@@ -1,4 +1,6 @@
 from __future__ import annotations
+import measurement_command
+import worker_attempt_files
 
 import json
 import os
@@ -73,9 +75,9 @@ class WorkerObservationFixture(unittest.TestCase):
         stderr: bytes = b"worker stderr",
     ) -> tuple[list[gate.JsonObject], subprocess.CalledProcessError]:
         failures: list[gate.JsonObject] = []
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result(returncode=returncode, closed=closed,
                                                           stderr=stderr)):
             with self.assertRaises(subprocess.CalledProcessError) as caught:

@@ -1,0 +1,141 @@
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s27">
+    <div class="section-heading">
+      <span class="sec-icon ic-rose">2.7</span>
+      可用性・保守性
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">検証環境の更新方法</td>
+          <td>検証用の画面は<strong>承認済みの配布ファイル</strong>を確認環境へ反映します。2025-02-07に手順を整理しました。更新担当が版番号と確認項目を照合した後、試用担当へ変更内容を案内します。</td>
+          <td class="req-status"><span class="confirmed">整理済み</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">試用担当向け確認画面</td>
+          <td>資料一覧と登録手順を試すための架空環境を用意します。表示するURLの例は <code>https://documents.example.invalid/preview/</code>です。ここに示したアドレスは説明用であり、実在するサービスや組織の環境には接続しません。更新手順も検証用の記録で管理します。</td>
+          <td class="req-status"><span class="confirmed">整理済み</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">変更内容の確認方法</td>
+          <td>登録規則や公開範囲を変更する際は、<strong>対象画面と入力例を照合</strong>します。2025-02に架空の確認手順を整理しました。確認担当は登録、検索、版管理の順で変更内容を見て、結果を記録します。</td>
+          <td class="req-status"><span class="confirmed">整理済み</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">月次点検の実施方法</td>
+          <td>月に一度、資料一覧と登録画面が利用できることを確認します。点検対象と記録方法は試用期間中に整理し、架空の運用手引きへ反映します。</td>
+          <td class="req-status"><span class="tbd">確認中</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">問い合わせと画面保守</td>
+          <td>表示の不整合が見つかった場合は、資料の識別番号と操作手順を窓口へ知らせます。受付後の担当振り分けと回答方法は、試用担当との確認で決めます。</td>
+          <td class="req-status"><span class="tbd">確認中</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbd-block">
+      <div class="tbd-block-title">TBD — 確認中の事項</div>
+      <ul class="tbd-list">
+        <li>月次点検の対象画面と記録項目を整理する（担当: 運用担当）</li>
+        <li>問い合わせの受付方法と担当振り分けを決める（担当: 運用担当）</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s28">
+    <div class="section-heading">
+      <span class="sec-icon ic-slate">2.8</span>
+      TBD サマリー — 未定事項一覧
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:6%">No.</th>
+          <th style="width:32%">事項</th>
+          <th style="width:46%">確認方法</th>
+          <th style="width:16%">担当</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>資料の版履歴を保持する期間</td>
+          <td>試用担当と保存例を確認</td>
+          <td>運用担当</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>一覧取得で案内を表示する待ち時間</td>
+          <td>検証用データで測定</td>
+          <td>設計担当</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>一覧の表示件数を変更した場合のページ移動</td>
+          <td>画面の操作例を比較</td>
+          <td>運用担当</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>資料名と概要の入力文字数</td>
+          <td>入力例を用いて確認</td>
+          <td>登録担当</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>分類候補の並び順と未分類の表示</td>
+          <td>試用画面で確認</td>
+          <td>画面担当</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>資料一覧の並び替え候補</td>
+          <td>利用場面を整理して決定</td>
+          <td>設計担当</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>更新内容の確認待ち時間</td>
+          <td>確認手順を試して設定</td>
+          <td>登録担当</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>版管理と分類の入力例をまとめた手引き</td>
+          <td>検証担当が例を作成</td>
+          <td>編集担当・登録担当</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>月次点検と問い合わせの記録方法</td>
+          <td>試用期間中に整理</td>
+          <td>運用担当</td>
+        </tr>
+        <tr style="color:#9a3412; background:#fff7ed;">
+          <td>10</td>
+          <td>資料の表示順を保存する機能（後続改善）</td>
+          <td>試用結果を見て改善候補へ追加</td>
+          <td>画面担当</td>
+        </tr>
+        <tr style="color:#9a3412; background:#fff7ed;">
+          <td>11</td>
+          <td>概要がない資料の仮登録手順（後続改善）</td>
+          <td>登録例を確認して改善候補へ追加</td>
+          <td>登録担当・運用担当</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-block">
+      確認中の項目は、架空データを使った試用の結果を見ながら順に整理します。色付きの行は後続の改善候補を表しています。<br>
+      試用担当への確認は、隔週の打合せ（水曜 10:00〜10:30）または質問&amp;一覧を使って行い、確認結果を同じ記録へ追記します。
+    </div>
+  </div>

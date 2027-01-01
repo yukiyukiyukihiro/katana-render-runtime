@@ -50,7 +50,7 @@ export function contractScratchImports(): void {
   });
 
   test("recognizes the current native source inventory calls and stays fail-closed for dynamic argv", () => {
-    const name = "scripts/mermaid/native-build-receipt.ts";
+    const name = "scripts/mermaid/native-build-receipt-current-git-source.ts";
     const source = read(name);
     expect(references(name, source)).not.toContain("!unresolved-executable");
     const changed = source.replace('["ls-files", "-z"]', '["ls-files", dynamicArg]');
@@ -108,7 +108,7 @@ export function contractScratchImports(): void {
   });
 
   test("binds only the hermetic duplication CLI that copies and hashes current sources", () => {
-    const testPath = "scripts/quality/duplication-check_test.ts";
+    const testPath = "scripts/quality/duplication-check-fixture-cli.ts";
     const actual = references(testPath);
     expect(actual).toContain("!execute-local:duplication-check.ts");
     expect(actual).not.toContain("!unresolved-executable");
@@ -119,7 +119,7 @@ export function contractScratchImports(): void {
   });
 
   test("keeps duplication CLI origin unresolved without its current source closure", () => {
-    const testPath = "scripts/quality/duplication-check_test.ts";
+    const testPath = "scripts/quality/duplication-check-fixture-cli.ts";
     expect(references(testPath, read(testPath), () => undefined)).toContain(
       "!unresolved-executable",
     );
@@ -128,7 +128,7 @@ export function contractScratchImports(): void {
   test.each(["resource-common.ts", "resource-image-validation.ts"])(
     "rejects duplication CLI fixture without Draw.io dependency %s",
     (dependency) => {
-      const testPath = "scripts/quality/duplication-check_test.ts";
+      const testPath = "scripts/quality/duplication-check-fixture-cli.ts";
       const missing = `scripts/drawio/${dependency}`;
       expect(
         references(testPath, read(testPath), (name) => (name === missing ? undefined : read(name))),
@@ -163,7 +163,7 @@ export function contractScratchImports(): void {
       "function runDuplicationCli(repo: string, args: string[], Bun: unknown):",
     ],
   ])("rejects duplication CLI origin after %s mutation", (_label, before, after) => {
-    const testPath = "scripts/quality/duplication-check_test.ts";
+    const testPath = "scripts/quality/duplication-check-fixture-cli.ts";
     const source = read(testPath);
     if (before) expect(source).toContain(before);
     const changed = before ? source.replace(before, after) : source + after;

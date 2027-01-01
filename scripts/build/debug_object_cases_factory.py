@@ -49,10 +49,10 @@ class ReaderSelection(DebugObjectFixture):
             with (
                 self.subTest(platform=platform, available=available),
                 patch(
-                    "cargo_capacity_guard_debug_object_ownership.sys.platform", platform
+                    'sys.platform', platform
                 ),
                 patch(
-                    "cargo_capacity_guard_debug_object_ownership.shutil.which",
+                    'shutil.which',
                     return_value="/usr/bin/tool" if available else None,
                 ),
             ):
@@ -76,7 +76,7 @@ class ReaderSelection(DebugObjectFixture):
             patch.object(sys, "platform", "darwin"),
             patch.object(shutil, "which", return_value="/usr/bin/tool"),
             patch(
-                "cargo_capacity_guard_debug_object_ownership._official_tool_pin",
+                "cargo_capacity_guard_debug_object_ownership_factory._official_tool_pin",
                 side_effect=lambda path: source_pin(finder if path == Path("/usr/bin/xcrun") else path),
             ),
         ):

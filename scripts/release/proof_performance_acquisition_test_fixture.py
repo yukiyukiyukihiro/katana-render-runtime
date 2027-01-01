@@ -1,6 +1,6 @@
 from __future__ import annotations
+import local_html_performance_evidence
 
-import local_html_performance_evidence as local_html
 import hashlib
 import io
 import json
@@ -150,9 +150,9 @@ class PerformanceAcquisitionTestFixture(unittest.TestCase):
         candidate_build = {"binarySha256": candidate["binary_sha256"],
                            "sourceSnapshotSha256": candidate["source_snapshot_sha256"]}
         with patch.object(gate.subprocess, "check_output", synthetic_api), \
-             patch.object(local_html, "verify_from_api", return_value=(case.startswith("producer_local")
+             patch.object(local_html_performance_evidence, "verify_from_api", return_value=(case.startswith("producer_local")
                  or (manual_local and case not in {"manual_local_expired", "manual_local_api_failure"}))), \
-             patch.object(local_html, "verify_merged_from_api", create=True,
+             patch.object(local_html_performance_evidence, "verify_merged_from_api", create=True,
                           return_value=case == "master_local_success"), \
              patch.object(attestation, "verify_remote_attestation"), \
              patch.object(remote_evidence, "validate_producer_verification_receipt", return_value={}), \

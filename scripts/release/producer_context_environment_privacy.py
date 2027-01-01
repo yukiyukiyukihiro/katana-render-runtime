@@ -1,4 +1,7 @@
 from __future__ import annotations
+import measurement_native
+import producer_context
+import producer_source
 
 import json
 import os
@@ -13,9 +16,9 @@ class ContextEnvironmentPrivacyTest(unittest.TestCase):
         environment = {"PATH": os.environ.get("PATH", ""), "KRR_SYNTHETIC_SECRET": "credential-value"}
         root = Path.cwd()
         with patch.dict(os.environ, environment, clear=True), \
-             patch.object(producer, "source", return_value={"head": "unit"}), \
-             patch.object(producer, "inventory", return_value={"exists": True, "files": []}), \
-             patch.object(producer, "command", return_value="tool version"):
+             patch.object(producer_source, "source", return_value={"head": "unit"}), \
+             patch.object(producer_context, "inventory", return_value={"exists": True, "files": []}), \
+             patch.object(measurement_native, "command", return_value="tool version"):
             worker_environment_before = dict(os.environ)
             snapshot = producer.context(root, root / "target", [], root / "logs")
             context_json = json.dumps(snapshot, sort_keys=True)

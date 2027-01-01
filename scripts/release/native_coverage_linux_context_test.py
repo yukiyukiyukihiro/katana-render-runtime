@@ -1,4 +1,6 @@
 from __future__ import annotations
+import linux_coverage_environment
+import linux_coverage_files
 
 import unittest
 from pathlib import Path
@@ -115,12 +117,12 @@ class LinuxCoverageContextTests(unittest.TestCase):
             tool.write_text("tool\n")
             tool.chmod(0o755)
             records: dict[str, str] = {}
-            with patch.object(linux_context, "_command_path", return_value=tool), patch.object(
-                linux_context, "_file_digest"
+            with patch.object(linux_coverage_environment, "_command_path", return_value=tool), patch.object(
+                linux_coverage_files, "_file_digest"
             ) as record_digest, patch.object(
-                linux_context, "_version", side_effect=lambda argv, label: f"{label} 1.0"
+                linux_coverage_files, "_version", side_effect=lambda argv, label: f"{label} 1.0"
             ) as record_version, patch.object(
-                linux_context, "_record_llvm_version", return_value="llvm 1.0"
+                linux_coverage_environment, "_record_llvm_version", return_value="llvm 1.0"
             ):
                 tools = linux_context._record_tools(records, tool)
             self.assertEqual(tools["cargoNextest"], "cargoNextest 1.0")

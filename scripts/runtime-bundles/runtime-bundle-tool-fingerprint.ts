@@ -1,83 +1,23 @@
-import { type ExecFileSyncOptionsWithStringEncoding, execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  environmentFingerprint,
+  executablePath,
+  FINGERPRINT_SCHEMA,
+  REPOSITORY_ROOT,
+  type RuntimeBundleToolFingerprint,
+  sha256,
+  UNSUPPORTED_EXTERNAL_OVERRIDES,
+  VERSION_PROBE_OPTIONS,
+  version,
+} from "./runtime-bundle-tool-fingerprint-schema";
 
-export const FINGERPRINT_SCHEMA = "krr-runtime-bundle-tool-fingerprint-v1" as const;
-const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const VERSION_PROBE_OPTIONS: ExecFileSyncOptionsWithStringEncoding = {
-  cwd: REPOSITORY_ROOT,
-  encoding: "utf8",
-  env: process.env,
-  stdio: ["ignore", "pipe", "pipe"],
-};
-const SAFE_ENV_NAMES = new Set([
-  "PATH",
-  "npm_config_user_agent",
-  "NODE_ENV",
-  "BUN_CONFIG_NO_CLEAR_TERMINAL",
-  "SOURCE_DATE_EPOCH",
-  "TZ",
-  "LANG",
-  "LC_ALL",
-  "LC_CTYPE",
-]);
-const UNSUPPORTED_EXTERNAL_OVERRIDES = [
-  "NODE_OPTIONS",
-  "NODE_PATH",
-  "BUN_OPTIONS",
-  "BUN_ENV",
-  "BASH_ENV",
-  "ENV",
-  "SWC_BINARY_PATH",
-  "BIOME_BINARY",
-  "BIOME_CONFIG_PATH",
-  "ROLLUP_NATIVE",
-] as const;
-const SECRET_NAME = /(?:AUTH|TOKEN|PASSWORD|SECRET|CREDENTIAL|PRIVATE|REGISTRY|KEY)/i;
-
-type ToolIdentity = {
-  version: string;
-  executableSha256: string;
-};
-type MoonIdentity = ToolIdentity & {
-  wrapperSha256: string;
-  utilsSha256: string;
-  packageSha256: string;
-};
-export type RuntimeBundleToolFingerprint = {
-  schema: typeof FINGERPRINT_SCHEMA;
-  platform: string;
-  arch: string;
-  tools: {
-    bun: ToolIdentity;
-    just: ToolIdentity;
-    node: ToolIdentity;
-    bash: ToolIdentity;
-    moon: MoonIdentity;
-  };
-  environment: { name: string; valueSha256: string }[];
-};
-
-function sha256(bytes: Uint8Array | string): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
-function executablePath(name: string): string {
-  const pathValue = process.env.PATH;
-  if (!pathValue) throw new Error("PATH is unavailable");
-  const found = Bun.which(name, { PATH: pathValue, cwd: REPOSITORY_ROOT });
-  if (!found) throw new Error(`${name} executable could not be resolved from PATH`);
-  return fs.realpathSync(found);
-}
-
-function version(output: string, name: string): string {
-  const normalized = output.trim();
-  if (!normalized) throw new Error(`${name} version probe returned no output`);
-  return normalized;
-}
+export {
+  FINGERPRINT_SCHEMA,
+  type RuntimeBundleToolFingerprint,
+} from "./runtime-bundle-tool-fingerprint-schema";
 
 function resolveMoon(): {
   executable: string;
@@ -126,13 +66,6 @@ function resolveMoon(): {
   return { executable: fs.realpathSync(bunResolved), wrapper, utils, packageJson };
 }
 
-function environmentFingerprint(): RuntimeBundleToolFingerprint["environment"] {
-  return [...SAFE_ENV_NAMES]
-    .filter((name) => !SECRET_NAME.test(name) && process.env[name] !== undefined)
-    .sort()
-    .map((name) => ({ name, valueSha256: sha256(process.env[name] ?? "") }));
-}
-
 function verifySupportedEnvironment(): void {
   const unsupported = UNSUPPORTED_EXTERNAL_OVERRIDES.filter(
     (name) => (process.env[name] ?? "").length > 0,
@@ -146,7 +79,6 @@ function verifySupportedEnvironment(): void {
   )
     throw new Error("unsupported dynamic loader override");
 }
-
 export function collectRuntimeBundleToolFingerprint(): RuntimeBundleToolFingerprint {
   verifySupportedEnvironment();
   const just = executablePath("just");
@@ -203,11 +135,9 @@ export function collectRuntimeBundleToolFingerprint(): RuntimeBundleToolFingerpr
     environment: environmentFingerprint(),
   };
 }
-
 function runtimeBundleToolFingerprintJson(): string {
   return `${JSON.stringify(collectRuntimeBundleToolFingerprint())}\n`;
 }
-
 if (import.meta.main) {
   try {
     process.stdout.write(runtimeBundleToolFingerprintJson());

@@ -1,4 +1,15 @@
 from __future__ import annotations
+import measurement_command
+import measurement_native
+import performance_active_reference
+import producer_capture
+import producer_catalog
+import producer_context
+import producer_files
+import producer_reference
+import producer_resume
+import producer_resume_roles
+import producer_source
 
 import base64
 import hashlib
@@ -8,7 +19,6 @@ import subprocess
 from unittest.mock import Mock
 from unittest.mock import patch
 import produce_html_performance_evidence as typed_producer
-import html_performance_reference as reference
 import html_performance_remote_evidence as remote_evidence
 import verify_html_performance_evidence as gate
 from performance_test_bindings import patch_evidence
@@ -32,14 +42,14 @@ class RuntimeSyncPreflightTestPublicProducerRejectsUnacceptedCases(RuntimeSyncPr
             with self.subTest(with_wrapper=with_wrapper), \
                  patch.object(platform, "system", return_value="Darwin"), \
                  patch.object(platform, "machine", return_value="arm64"), \
-                 patch.object(producer, "load_catalog_conditions",
+                 patch.object(producer_catalog, "load_catalog_conditions",
                               return_value=([], *pins, binary_refs)), \
-                 patch.object(producer, "source", return_value={"head": "a" * 40}), \
-                 patch.object(producer, "_measurement_command", return_value=completed) as run, \
-                 patch.object(producer, "_validate_catalog_capture_envelope", return_value=validation), \
-                 patch.object(producer, "load_reference_parent") as load_reference, \
-                 patch.object(reference, "active_reference_at_commit") as select_reference, \
-                 patch.object(producer, "command") as build:
+                 patch.object(producer_source, "source", return_value={"head": "a" * 40}), \
+                 patch.object(measurement_command, "_measurement_command", return_value=completed) as run, \
+                 patch.object(producer_capture, "_validate_catalog_capture_envelope", return_value=validation), \
+                 patch.object(producer_reference, "load_reference_parent") as load_reference, \
+                 patch.object(performance_active_reference, "active_reference_at_commit") as select_reference, \
+                 patch.object(measurement_native, "command") as build:
                 with self.assertRaisesRegex(ValueError, "HTML84 visual acceptance is not established"):
                     producer.produce(
                         self.root, self.output, catalog_manifest_path=manifest,
@@ -91,17 +101,17 @@ class RuntimeSyncPreflightTestPublicProducerRejectsUnacceptedCases(RuntimeSyncPr
             with self.subTest(message=message), patch.dict(os.environ), \
                  patch.object(platform, "system", return_value="Darwin"), \
                  patch.object(platform, "machine", return_value="arm64"), \
-                 patch.object(producer, "load_closed_batch", return_value=(receipt, resumed, [])), \
-                 patch.object(producer, "_require_cpu_busy_resume"), \
-                 patch.object(producer, "load_catalog_conditions", return_value=([], pin, pin, binary_refs)), \
-                 patch.object(producer, "_make_git_query", return_value=None), \
+                 patch.object(producer_resume, "load_closed_batch", return_value=(receipt, resumed, [])), \
+                 patch.object(producer_resume_roles, "_require_cpu_busy_resume"), \
+                 patch.object(producer_catalog, "load_catalog_conditions", return_value=([], pin, pin, binary_refs)), \
+                 patch.object(producer_source, "_make_git_query", return_value=None), \
                  patch.object(remote_evidence, "validate_fixed_epoch_candidate_origin"), \
                  patch_evidence(gate, "Bundle", return_value=origin), \
-                 patch.object(producer, "_live_checkout", return_value=live), \
+                 patch.object(producer_context, "_live_checkout", return_value=live), \
                  patch_evidence(gate, "committed_records", return_value={"scripts/program.py": ("a" * 64, 1)}), \
                  patch_evidence(gate, "_git_output", return_value=b"100644 blob abc\tscripts/program.py\0"), \
-                 patch.object(producer, "inventory") as inventory, \
-                 patch.object(producer, "context") as context:
+                 patch.object(producer_context, "inventory") as inventory, \
+                 patch.object(producer_context, "context") as context:
                 origin.json.side_effect = [{"sourceBeforeRef": "source"}, {"head": "a" * 40}]
                 with self.assertRaisesRegex(ValueError, message):
                     producer.produce(self.root, self.output, catalog_manifest_path=manifest,
@@ -114,10 +124,10 @@ class RuntimeSyncPreflightTestPublicProducerRejectsUnacceptedCases(RuntimeSyncPr
         failed = subprocess.CalledProcessError(31, check)
         with patch.object(platform, "system", return_value="Darwin"), \
              patch.object(platform, "machine", return_value="arm64"), \
-             patch.object(producer, "source", return_value={"head": "initial"}) as source, \
-             patch.object(producer, "_measurement_command", side_effect=failed) as run, \
-             patch.object(producer, "write") as write, \
-             patch.object(producer, "command") as command:
+             patch.object(producer_source, "source", return_value={"head": "initial"}) as source, \
+             patch.object(measurement_command, "_measurement_command", side_effect=failed) as run, \
+             patch.object(producer_files, "write") as write, \
+             patch.object(measurement_native, "command") as command:
             with self.assertRaises(subprocess.CalledProcessError) as caught:
                 producer.produce(self.root, self.output, _allow_legacy_diagnostic=True)
             self.assertIs(caught.exception, failed)
@@ -135,10 +145,10 @@ class RuntimeSyncPreflightTestPublicProducerRejectsUnacceptedCases(RuntimeSyncPr
         check = ["just", "runtime-bundle-check"]
         with patch.object(platform, "system", return_value="Darwin"), \
              patch.object(platform, "machine", return_value="arm64"), \
-             patch.object(producer, "source", side_effect=[{"head": "initial"}, {"head": "changed"}]) as source, \
-             patch.object(producer, "_measurement_command", return_value=subprocess.CompletedProcess(check, 0)) as run, \
-             patch.object(producer, "write") as write, \
-             patch.object(producer, "command") as command:
+             patch.object(producer_source, "source", side_effect=[{"head": "initial"}, {"head": "changed"}]) as source, \
+             patch.object(measurement_command, "_measurement_command", return_value=subprocess.CompletedProcess(check, 0)) as run, \
+             patch.object(producer_files, "write") as write, \
+             patch.object(measurement_native, "command") as command:
             with self.assertRaisesRegex(ValueError, "source changed during runtime bundle check"):
                 producer.produce(self.root, self.output, _allow_legacy_diagnostic=True)
             run.assert_called_once_with(check, cwd=self.root, role="preflight",

@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
+import { determinismSource, rendererSources } from "./official-browser-callbacks";
 import { inspectOfficialUnusedCallbacks } from "./runtime-unused-contexts";
 import { browserPrograms, browserRaw } from "./unused-browser-fixture";
 
 export function unusedDeterminismTests(): void {
-  const determinismFile = "scripts/mermaid/official-renderer-determinism.ts";
+  const determinismFile = determinismSource;
   const determinismCode = browserRaw.get(determinismFile)?.code;
   if (!determinismCode) throw new Error("missing actual determinism producer");
   const fakePage = "{ evaluate: () => Promise.resolve() }";
@@ -60,7 +61,7 @@ export function unusedDeterminismTests(): void {
   });
 
   test("actual imported PageHandle receiver keeps surviving callback AST identities", () => {
-    for (const sourcePath of [determinismFile, "scripts/mermaid/official-renderer.ts"]) {
+    for (const sourcePath of [...rendererSources, determinismFile]) {
       const code = browserRaw.get(sourcePath)?.code;
       if (!code) throw new Error("missing actual browser producer");
       const callbacks = inspectOfficialUnusedCallbacks(sourcePath, code);

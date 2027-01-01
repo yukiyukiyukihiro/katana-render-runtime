@@ -1,99 +1,30 @@
 """Evaluate versioned peak and retained RSS observations without accepting evidence."""
-
 from __future__ import annotations
-
 import importlib.metadata
 import math
 import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
-
-from html_performance_paired_stats import PairedRegressionResult, evaluate_paired_regression
-
-LEGACY_POLICY_VERSION = "html-memory-v2"
-PREVIOUS_POLICY_VERSION = "html-memory-v3"
-POLICY_VERSION = "html-memory-v4"
-ZERO_SCROLL_POLICY_VERSION = "html-memory-v5"
-CUMULATIVE_RSS_POLICY_VERSION = "html-memory-v6"
-INCREMENTAL_RSS_POLICY_VERSION = "html-memory-v7"
-CURRENT_ACCEPTANCE_POLICY_VERSION = INCREMENTAL_RSS_POLICY_VERSION
-NO_SCROLL_TIMING_POLICY_VERSIONS = (
-    ZERO_SCROLL_POLICY_VERSION,
-    CUMULATIVE_RSS_POLICY_VERSION,
-    INCREMENTAL_RSS_POLICY_VERSION,
+from html_performance_paired_stats import evaluate_paired_regression
+from html_performance_memory_policy_models import (
+    CUMULATIVE_RSS_POLICY_VERSION as CUMULATIVE_RSS_POLICY_VERSION,
+    CURRENT_ACCEPTANCE_POLICY_VERSION as CURRENT_ACCEPTANCE_POLICY_VERSION,
+    INCREMENTAL_RSS_POLICY_VERSION as INCREMENTAL_RSS_POLICY_VERSION,
+    LEGACY_POLICY_VERSION as LEGACY_POLICY_VERSION, MAX_PEAK_BYTES as MAX_PEAK_BYTES,
+    MAX_PEAK_RATIO as MAX_PEAK_RATIO, MIB as MIB, MIN_SPEEDUP_MS as MIN_SPEEDUP_MS,
+    MIN_SPEEDUP_RATIO as MIN_SPEEDUP_RATIO,
+    NO_SCROLL_TIMING_POLICY_VERSIONS as NO_SCROLL_TIMING_POLICY_VERSIONS,
+    POLICY_VERSION as POLICY_VERSION, PREVIOUS_POLICY_VERSION as PREVIOUS_POLICY_VERSION,
+    PeakDelta as PeakDelta, PeakPhaseResult as PeakPhaseResult,
+    REASSESSMENT_POLICY_VERSIONS as REASSESSMENT_POLICY_VERSIONS,
+    RETENTION_BYTES as RETENTION_BYTES, RETENTION_RATIO as RETENTION_RATIO,
+    RetentionResult as RetentionResult, SAMPLE_COUNT as SAMPLE_COUNT,
+    SCIPY_VERSION as SCIPY_VERSION, SMALL_PEAK_BYTES as SMALL_PEAK_BYTES,
+    SMALL_PEAK_RATIO as SMALL_PEAK_RATIO,
+    SUPPORTED_POLICY_VERSIONS as SUPPORTED_POLICY_VERSIONS, TREND_ALPHA as TREND_ALPHA,
+    TREND_FAMILY_ALPHA as TREND_FAMILY_ALPHA,
+    TREND_FAMILY_COMPARISONS as TREND_FAMILY_COMPARISONS, Trend as Trend,
+    ZERO_SCROLL_POLICY_VERSION as ZERO_SCROLL_POLICY_VERSION,
 )
-REASSESSMENT_POLICY_VERSIONS = (
-    POLICY_VERSION,
-    ZERO_SCROLL_POLICY_VERSION,
-    CUMULATIVE_RSS_POLICY_VERSION,
-    CURRENT_ACCEPTANCE_POLICY_VERSION,
-)
-SUPPORTED_POLICY_VERSIONS = (
-    LEGACY_POLICY_VERSION, PREVIOUS_POLICY_VERSION, POLICY_VERSION, ZERO_SCROLL_POLICY_VERSION,
-    CUMULATIVE_RSS_POLICY_VERSION,
-    INCREMENTAL_RSS_POLICY_VERSION,
-)
-SAMPLE_COUNT = 25
-MIB = 1024 * 1024
-SMALL_PEAK_BYTES = MIB
-SMALL_PEAK_RATIO = 0.05
-MAX_PEAK_BYTES = 8 * MIB
-MAX_PEAK_RATIO = 0.25
-MIN_SPEEDUP_RATIO = 0.10
-MIN_SPEEDUP_MS = 1.0
-RETENTION_BYTES = MIB
-RETENTION_RATIO = 0.05
-TREND_FAMILY_COMPARISONS = 84 * 2
-TREND_FAMILY_ALPHA = 0.05
-TREND_ALPHA = TREND_FAMILY_ALPHA / TREND_FAMILY_COMPARISONS
-SCIPY_VERSION = "1.18.1"
-
-
-@dataclass(frozen=True)
-class PeakDelta:
-    baseline: float
-    candidate: float
-    delta_bytes: float
-    delta_ratio: float
-
-
-@dataclass(frozen=True)
-class PeakPhaseResult:
-    version: str
-    median: PeakDelta
-    p95: PeakDelta
-    maximum: PeakDelta
-    time_regression: PairedRegressionResult
-    speed_improvement: PairedRegressionResult
-    median_speedup_ms: float
-    median_speedup_ratio: float
-    category: str
-    peak_allowed: bool
-
-
-@dataclass(frozen=True)
-class Trend:
-    tau: float | None
-    p_value: float | None
-    significant_upward: bool
-
-
-@dataclass(frozen=True)
-class RetentionResult:
-    version: str
-    trend_family_comparisons: int
-    trend_family_alpha: float
-    trend_alpha: float
-    initial_median: float
-    final_median: float
-    delta_bytes: float
-    budget_bytes: float
-    overall_trend: Trend
-    final_trend: Trend
-    final_window_increase: bool
-    retention_allowed: bool
-
-
 def _values(
     values: Sequence[float], label: str, *, allow_zero: bool = False
 ) -> tuple[float, ...]:
@@ -109,33 +40,23 @@ def _values(
            for value in result):
         raise ValueError(f"{label} samples are outside the valid range")
     return result
-
-
 def _p95(values: Sequence[float]) -> float:
     ordered = sorted(values)
     position = (len(ordered) - 1) * 0.95
     lower = math.floor(position)
     upper = math.ceil(position)
     return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
-
-
 def _delta(baseline: float, candidate: float) -> PeakDelta:
     difference = candidate - baseline
     ratio = difference / baseline
     if not math.isfinite(difference) or not math.isfinite(ratio):
         raise ValueError("peak RSS comparison is not finite")
     return PeakDelta(baseline, candidate, difference, ratio)
-
-
 def _within(delta: PeakDelta, byte_limit: float, ratio_limit: float) -> bool:
     return delta.delta_bytes <= byte_limit and delta.delta_ratio <= ratio_limit
-
-
 def _check_policy_version(policy_version: str) -> None:
     if policy_version not in SUPPORTED_POLICY_VERSIONS:
         raise ValueError("unsupported memory policy version")
-
-
 def evaluate_peak_phase(
     baseline_rss: Sequence[float],
     candidate_rss: Sequence[float],
@@ -175,8 +96,6 @@ def evaluate_peak_phase(
         policy_version, median, p95, maximum, regression, improvement, speedup_ms,
         speedup_ratio, category, not regression.detected_bad and category != "rejected",
     )
-
-
 def _trend(values: Sequence[float]) -> Trend:
     if len(set(values)) == 1:
         return Trend(None, None, False)
@@ -184,14 +103,11 @@ def _trend(values: Sequence[float]) -> Trend:
     if version != SCIPY_VERSION:
         raise RuntimeError(f"unsupported SciPy version: {version}")
     from scipy.stats import kendalltau
-
     result = kendalltau(range(len(values)), values, alternative="greater", method="auto")
     tau, p_value = float(result.statistic), float(result.pvalue)
     if not math.isfinite(tau) or not math.isfinite(p_value) or not 0 <= p_value <= 1:
         raise ValueError("invalid Kendall trend result")
     return Trend(tau, p_value, tau > 0 and p_value <= TREND_ALPHA)
-
-
 def evaluate_retention(candidate_current_rss: Sequence[float], *,
                        policy_version: str = POLICY_VERSION) -> RetentionResult:
     """Assess the finite post-release window; this cannot establish absence of leaks."""

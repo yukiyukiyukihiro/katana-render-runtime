@@ -33,6 +33,10 @@ pre-push:
 pre-pr:
   commands:
     release-openspec-archive:
-      run: bash scripts/release/check-openspec-release-archive.sh
+      run: |
+        set -e
+        git cat-file -e HEAD:scripts/release/archive-gate-self-test.sh
+        bash scripts/release/check-openspec-release-archive.sh --self-test
+        bash scripts/release/check-openspec-release-archive.sh
       only:
         - ref: release/v*

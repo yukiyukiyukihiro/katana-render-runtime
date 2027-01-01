@@ -19,10 +19,18 @@ export const requestSchema = z
               .object({ sourcePath: z.string(), sourceSha256: z.string().regex(/^[a-f0-9]{64}$/u) })
               .strict(),
           )
-          .length(2),
+          .length(5),
         sourceBindingStart: range.shape.start,
-        readFileStart: range.shape.start,
-        urlConstructorStart: range.shape.start,
+        inputs: z
+          .array(
+            z
+              .object({
+                readFileStart: range.shape.start,
+                urlConstructorStart: range.shape.start,
+              })
+              .strict(),
+          )
+          .length(4),
         createContextStart: range.shape.start,
         loadCalleeStart: range.shape.start,
         lookupCalleeStart: range.shape.start,

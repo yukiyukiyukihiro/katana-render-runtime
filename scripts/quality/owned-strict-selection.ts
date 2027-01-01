@@ -7,7 +7,9 @@ import { add, type ContractContext, read } from "./owned-context";
 import { MATHJAX_UNUSED_INPUTS } from "./owned-input-sets";
 import { sha } from "./owned-source-safety";
 import { STRICT_INPUT_CALLS, strictInputAst, strictInputExpression } from "./owned-strict-ast";
+import { strictCliEntryVerified } from "./owned-strict-entry";
 import { strictInputFactoryVerified } from "./owned-strict-factory";
+import { strictCliRendererOwnershipVerified } from "./owned-strict-renderer";
 import { strictResolverCallVerified } from "./owned-strict-resolver";
 import { safeFile } from "./owned-type-projects";
 import { unitRegistered } from "./owned-unit-lane";
@@ -39,6 +41,14 @@ function officialStrictInputSelectionVerified(context: ContractContext): boolean
     )
       return false;
     if (
+      !strictCliEntryVerified(read(context.root, "scripts/mermaid/diagram-update.ts")) ||
+      !strictCliRendererOwnershipVerified(
+        astObject.parse(
+          parseSync(read(context.root, "scripts/mermaid/diagram-update-mermaid.ts"), {
+            syntax: "typescript",
+          }),
+        ),
+      ) ||
       !STRICT_INPUT_CALLS.every(([sourcePath, expression]) =>
         strictInputCallVerified(context.root, sourcePath, expression),
       )
@@ -47,7 +57,7 @@ function officialStrictInputSelectionVerified(context: ContractContext): boolean
     if (
       !strictResolverImportVerified(
         context.root,
-        "scripts/mermaid/diagram-update.ts",
+        "scripts/mermaid/diagram-update-cli-options.ts",
         "./official-renderer-asset-inputs",
       ) ||
       !strictResolverImportVerified(

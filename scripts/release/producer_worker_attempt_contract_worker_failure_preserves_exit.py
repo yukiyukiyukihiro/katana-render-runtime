@@ -1,4 +1,7 @@
 from __future__ import annotations
+import measurement_command
+import worker_attempt_files
+import worker_sample_collection
 
 import copy
 import json
@@ -17,9 +20,9 @@ from producer_gate_fixture import producer
 
 class WorkerAttemptContractTestWorkerFailurePreservesExitCases(WorkerAttemptContractTestFixture):
     def test_worker_failure_preserves_exit_and_is_not_retried(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result(returncode=7)) as run:
             with self.assertRaises(subprocess.CalledProcessError) as caught:
                 producer.collect_worker_sample(
@@ -66,9 +69,9 @@ class WorkerAttemptContractTestWorkerFailurePreservesExitCases(WorkerAttemptCont
 
     def test_closed_baseline_failure_keeps_attempt_pin_for_transport(self) -> None:
         failures: list[gate.JsonObject] = []
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result(returncode=7, closed=True)):
             with self.assertRaises(subprocess.CalledProcessError):
                 producer.collect_worker_sample(
@@ -137,7 +140,7 @@ class WorkerAttemptContractTestWorkerFailurePreservesExitCases(WorkerAttemptCont
                 calls["candidate"] += 1
             raise subprocess.CalledProcessError(7, ["worker"])
 
-        with patch.object(producer, "collect_worker_sample", side_effect=collect_sample):
+        with patch.object(worker_sample_collection, "collect_worker_sample", side_effect=collect_sample):
             self._assert_collection_raises(
                 subprocess.CalledProcessError, folder=self.root / "condition",
                 candidate=candidate_build, candidate_binary=candidate_binary,

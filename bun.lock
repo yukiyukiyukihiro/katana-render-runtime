@@ -9,7 +9,7 @@
         "@babel/types": "^8.1.8",
         "@biomejs/biome": "2.6.12",
         "@jsquash/png": "4.0.0",
-        "@jsquash/webp": "2.0.0",
+        "@jsquash/webp": "2.1.0",
         "@mathjax/src": "4.1.3",
         "@moonrepo/cli": "2.6.10",
         "@rollup/plugin-commonjs": "29.1.2",
@@ -83,7 +83,7 @@
 
     "@jsquash/png": ["@jsquash/png@4.0.0", "", {}, "sha512-BxCMbTinrnyQzYdSr0Cam9PK7uUeVs83smGo7HTXt8FTRDOronjd2ce6qjNpn9c1A6vy39jX0KOeocTQVPT58w=="],
 
-    "@jsquash/webp": ["@jsquash/webp@2.0.0", "", {}, "sha512-4zq+VRKY3p9rP+5JgnB034/juJofsDbwzjbSoYrBR2iuWQz0hDsZDIgCCgQ6haZ+g/uEpb6KSm9/+5nOmd9aqw=="],
+    "@jsquash/webp": ["@jsquash/webp@2.1.0", "", {}, "sha512-mlt1U6XOF3m1szcs2f70ZuwRZxqC5un52uMVYazJyEq+TERi/hQPQKHSZbBSr2TbfIB2eJxTgpTh8G8brcfiaw=="],
 
     "@mathjax/mathjax-newcm-font": ["@mathjax/mathjax-newcm-font@4.1.3", "", {}, "sha512-gzAB3dFHilHX1l5x2xUqRL+1jDQt3Fyza1DkEMVXWC4E8SvsGdlgEza47HYi2WhVcgfkvf4zgUGzuhbq3Pjlew=="],
 
@@ -273,7 +273,7 @@
 
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 
-    "entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
+    "entities": ["entities@9.0.1", "", {}, "sha512-YJs5PJ5WPR5MgMFhLzlhcNsLsL/x9jb3XX57cT6K8CrqsONOJO5kRF54EFpTf8lyPu4xco6xXstrxJscfMa+Ew=="],
 
     "es-errors": ["es-errors@1.3.0", "", {}, "sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw=="],
 

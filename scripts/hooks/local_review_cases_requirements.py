@@ -1,4 +1,8 @@
 from __future__ import annotations
+import review_command_io
+import review_history
+import review_repository
+import review_snapshot
 
 import json
 import os
@@ -31,14 +35,14 @@ class RequirementsTest(unittest.TestCase):
                 **retained_context(value, TEST_REVIEWED_HEAD_SHA, "release/retry")
             }))
             args = Namespace(requirements=None)
-            with patch.object(local_review, "command", return_value=""), \
-                    patch.object(local_review, "branch_identity", return_value="release/retry"):
+            with patch.object(review_command_io, "command", return_value=""), \
+                    patch.object(review_history, "branch_identity", return_value="release/retry"):
                 selected = local_review.requirements_path(root, args, receipt, [89])
             self.assertEqual(selected, "requirements.md")
             self.assertEqual(value["requirements"], local_review_state.requirements_context(root, selected))
             requirement.write_text("changed native requirement\n")
             self.assertNotEqual(value["requirements"], local_review_state.requirements_context(root, selected))
-            with patch.object(local_review, "command", return_value=""):
+            with patch.object(review_command_io, "command", return_value=""):
                 self.assertIsNone(local_review.requirements_path(root, args, receipt, [120]))
             with patch.dict(os.environ, {"REVIEW_REQUIREMENTS": "environment.md"}):
                 self.assertEqual(local_review.requirements_path(root, args, receipt, [89]), "environment.md")
@@ -46,8 +50,8 @@ class RequirementsTest(unittest.TestCase):
                 self.assertEqual(local_review.requirements_path(root, args, receipt, [89]), "explicit.md")
             args.requirements = None
             requirement.unlink()
-            with patch.object(local_review, "command", return_value=""), \
-                    patch.object(local_review, "branch_identity", return_value="release/retry"):
+            with patch.object(review_command_io, "command", return_value=""), \
+                    patch.object(review_history, "branch_identity", return_value="release/retry"):
                 with self.assertRaisesRegex(ReviewError, "requirements"):
                     local_review.requirements_path(root, args, receipt, [89])
             value["requirements"] = {"content": "lost path", "sha256": "a" * 64}
@@ -57,8 +61,8 @@ class RequirementsTest(unittest.TestCase):
             context_path.write_text(json.dumps({
                 **retained_context(value, TEST_REVIEWED_HEAD_SHA, "release/retry")
             }))
-            with patch.object(local_review, "command", return_value=""), \
-                    patch.object(local_review, "branch_identity", return_value="release/retry"):
+            with patch.object(review_command_io, "command", return_value=""), \
+                    patch.object(review_history, "branch_identity", return_value="release/retry"):
                 with self.assertRaisesRegex(ReviewError, "requirements"):
                     local_review.requirements_path(root, args, receipt, [89])
 
@@ -75,7 +79,7 @@ class RequirementsTest(unittest.TestCase):
                 if arguments[:2] == ["git", "merge-base"] and "--is-ancestor" not in arguments:
                     return "1" * 40
                 return ""
-            with patch.object(local_review, "repository_root", return_value=root), patch.object(local_review, "source_snapshot", return_value=inputs()["source"]), patch.object(local_review, "issue_context", return_value=inputs()["issues"]), patch.object(local_review, "gate_configuration", return_value={"TEST_THREADS": "1"}), patch.object(local_review, "invoke_review") as invoke:
+            with patch.object(review_command_io, "repository_root", return_value=root), patch.object(review_snapshot, "source_snapshot", return_value=inputs()["source"]), patch.object(review_repository, "issue_context", return_value=inputs()["issues"]), patch.object(local_review_state, "gate_configuration", return_value={"TEST_THREADS": "1"}), patch.object(local_review, "invoke_review") as invoke:
                 value = local_review.build_inputs(root, args, [89])
                 result = review(value)
                 path.write_text(json.dumps(receipt_payload(value, result, TEST_REVIEWED_HEAD_SHA)))
@@ -84,15 +88,15 @@ class RequirementsTest(unittest.TestCase):
                     **retained_context(value, TEST_REVIEWED_HEAD_SHA, "release/check")
                 }))
                 args.requirements = None
-                with patch.object(local_review, "command", side_effect=command_with_unmerged_reviewed_head), \
-                        patch.object(local_review, "branch_identity", return_value="release/check"):
+                with patch.object(review_command_io, "command", side_effect=command_with_unmerged_reviewed_head), \
+                        patch.object(review_history, "branch_identity", return_value="release/check"):
                     self.assertEqual(local_review.run(args), 0)
                 self.assertEqual(args.requirements, "requirements.md")
                 invoke.assert_not_called()
                 requirement.write_text("different requirement\n")
                 args.requirements = None
-                with patch.object(local_review, "command", side_effect=command_with_unmerged_reviewed_head), \
-                        patch.object(local_review, "branch_identity", return_value="release/check"):
+                with patch.object(review_command_io, "command", side_effect=command_with_unmerged_reviewed_head), \
+                        patch.object(review_history, "branch_identity", return_value="release/check"):
                     with self.assertRaisesRegex(ReviewError, "receipt rejected"):
                         local_review.run(args)
                 invoke.assert_not_called()
@@ -102,9 +106,9 @@ class RequirementsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             receipt = Path(temporary) / "receipt.json"
             receipt.write_text(json.dumps(receipt_payload(inputs(), review(inputs()), TEST_REVIEWED_HEAD_SHA)))
-            with patch.dict(os.environ, {}, clear=True), patch.object(local_review, "command", return_value="fix\nRefs #120"):
+            with patch.dict(os.environ, {}, clear=True), patch.object(review_command_io, "command", return_value="fix\nRefs #120"):
                 self.assertEqual(local_review.issue_numbers(Path.cwd(), args, receipt), [120])
-            with patch.dict(os.environ, {}, clear=True), patch.object(local_review, "command", return_value="Refs #120\nRefs #121"):
+            with patch.dict(os.environ, {}, clear=True), patch.object(review_command_io, "command", return_value="Refs #120\nRefs #121"):
                 with self.assertRaisesRegex(ReviewError, "multiple"):
                     local_review.issue_numbers(Path.cwd(), args, receipt)
 

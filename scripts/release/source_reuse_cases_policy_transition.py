@@ -1,4 +1,5 @@
 from __future__ import annotations
+import reuse_scroll_policy
 
 import hashlib
 import subprocess
@@ -20,7 +21,7 @@ class ZeroScrollPolicyTransitionTest(unittest.TestCase):
         measured = dict.fromkeys((*names, release), ("0" * 64, 1))
         candidate = {path: ("1" * 64, 2), reuse.ZERO_SCROLL_SELF: self_record, release: ("2" * 64, 3)}
         modes = {**dict.fromkeys(names, "100644"), release: "100755"}
-        with patch.object(reuse, "ZERO_SCROLL_REVIEWED_FILES", {path: candidate[path]}):
+        with patch.object(reuse_scroll_policy, "ZERO_SCROLL_REVIEWED_FILES", {path: candidate[path]}):
             def check(current: reuse.Records, new_modes: dict[str, str] = modes,
                       head: str = reuse.ZERO_SCROLL_MEASURED_HEAD) -> set[str]:
                 return reuse._zero_scroll_policy_changes(head, current, measured, modes, new_modes)

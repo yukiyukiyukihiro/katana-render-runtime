@@ -61,8 +61,9 @@ runs:
         with:
           shared-key: ci-v2-${{ inputs.os }}-stable-default-${{ hashFiles('Cargo.lock', 'scripts/html/performance-harness/Cargo.lock') }}
 
+      # Rust の公開契約テストは全OSで Bun.YAML を使って Moon の定義を読む。
       - name: Install Bun
-        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')
+        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5

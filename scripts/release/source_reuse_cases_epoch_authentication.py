@@ -1,4 +1,5 @@
 from __future__ import annotations
+import reuse_binary_migration
 
 import hashlib
 import subprocess
@@ -109,7 +110,7 @@ class ProgramAuthenticationTest(unittest.TestCase):
             (path, digest, size) for path, (digest, size) in sorted(records.items())
             if path.startswith("scripts/") or path == "Justfile"
         )
-        with patch.object(reuse, "reviewed_same_binary_migration",
+        with patch.object(reuse_binary_migration, "reviewed_same_binary_migration",
                           side_effect=AssertionError("same commit needs no program migration")):
             self.assertEqual(authentication._v3_authenticate_programs(
                 root, head, programs, ((head, programs),), git_query=None,

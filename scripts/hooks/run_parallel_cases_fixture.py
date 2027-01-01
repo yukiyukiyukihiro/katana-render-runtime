@@ -1,4 +1,7 @@
 from __future__ import annotations
+import check_authority
+import check_preflight
+import check_run_report
 
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import io
@@ -120,15 +123,15 @@ class MoonBridgeFixture(unittest.TestCase):
                 self.fail(f"unexpected subprocess command: {arguments!r}")
 
             with ExitStack() as stack:
-                stack.enter_context(mock.patch.object(bridge, "REPORT_RELATIVE_PATH", report_relative))
-                stack.enter_context(mock.patch.object(bridge, "LOCK_RELATIVE_PATH", lock_relative))
+                stack.enter_context(mock.patch.object(check_authority, "REPORT_RELATIVE_PATH", report_relative))
+                stack.enter_context(mock.patch.object(check_authority, "LOCK_RELATIVE_PATH", lock_relative))
                 if authority_hashes is not None:
                     stack.enter_context(
-                        mock.patch.object(bridge, "_authority_sha256", side_effect=authority_hashes)
+                        mock.patch.object(check_authority, "_authority_sha256", side_effect=authority_hashes)
                     )
                 stack.enter_context(
                     mock.patch.object(
-                        bridge,
+                        check_run_report,
                         "_head",
                         side_effect=head_values if head_values is not None else [HEAD] * 4,
                     )
@@ -151,7 +154,7 @@ class MoonBridgeFixture(unittest.TestCase):
                 )
                 self.run_preflight = stack.enter_context(
                     mock.patch.object(
-                        bridge,
+                        check_preflight,
                         "run_preflight",
                         side_effect=ReviewError("admission rejected") if preflight_error else None,
                         return_value=preflight_result,

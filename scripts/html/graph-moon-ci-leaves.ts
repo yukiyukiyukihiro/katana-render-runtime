@@ -104,7 +104,15 @@ export function ciMoonLeaves(
 
 export const MOON_TERMINAL_SOURCES = {
   "scripts/hooks/run_parallel_checks.py":
-    "243154bf4192bb1e24f218fea13c53b43bc4a7c6a81c7220320a5d81c0152a90",
+    "14340ea8b1315f4b650b354e26b64ff1038ef778f5f9c45b3b8cb25548a0c146",
+  "scripts/hooks/check_authority.py":
+    "9487c2c0faaec0a11fb70338ea3c0d69a8bfb1cc31406b22b11fd62ffee8350f",
+  "scripts/hooks/check_preflight.py":
+    "d0de6f8f745cc955b846a65d91e670367bcd5ed9b9cd0146ed8b6baabb8eeef6",
+  "scripts/hooks/check_receipt.py":
+    "e8efc7ba4b35a120d85d6e7b93f1711fe6f5e5dd8b8b91003654e5919fe2634a",
+  "scripts/hooks/check_run_report.py":
+    "f3f635e370d924d0048ae1f38e15e90f976842eb62eb782742325453752bd608",
   "scripts/html/moon-run-schema.ts":
     "b666530b581023d7dac4df4ab53a2328c1e1478d11a0519e5cc612db1f31ba40",
   "scripts/html/moon-run-reports.ts":

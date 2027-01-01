@@ -1,4 +1,6 @@
 from __future__ import annotations
+import html_performance_python_identity
+import local_html_payload
 
 from html_performance_memory_policy import CURRENT_ACCEPTANCE_POLICY_VERSION
 from unittest.mock import patch
@@ -46,8 +48,8 @@ class HtmlProofReuseTests(LocalHtmlProofCase):
             stack.enter_context(patch.object(gate, "_require_formal_release_result"))
             require_current = stack.enter_context(patch.object(
                 gate, "_require_cli_current_memory", wraps=gate._require_cli_current_memory))
-            stack.enter_context(patch.object(proof, "require_measurement_host"))
-            stack.enter_context(patch.object(proof, "installed_identity", return_value="d" * 64))
+            stack.enter_context(patch.object(local_html_payload, "require_measurement_host"))
+            stack.enter_context(patch.object(html_performance_python_identity, "installed_identity", return_value="d" * 64))
             stack.enter_context(patch.object(importlib.metadata, "version", return_value="1.18.1"))
             verify = stack.enter_context(patch.object(reuse_cli, "verify_reuse_request", return_value=reused))
             result = proof.collect("owner/repo", 3, measured, request)

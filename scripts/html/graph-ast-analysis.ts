@@ -46,14 +46,31 @@ export function buildArguments(args: unknown[] | undefined, input: string | unde
   );
 }
 
-export function nativeProducerVerified(source: string | undefined): boolean {
+export function nativeProducerVerified(
+  source: string | undefined,
+  inputs?: { prepare: string; fixture: string },
+): boolean {
   if (!source) return false;
   const module = parseSync(source, { syntax: "typescript" }) as unknown as Record<string, unknown>;
   const verifier = importKey(module, "./native-build-receipt", "verifyNativeBuildReceipt");
-  const prepare = functionNamed(module, "prepareRender");
+  const preparation = inputs
+    ? (parseSync(inputs.prepare, { syntax: "typescript" }) as unknown as Record<string, unknown>)
+    : module;
+  const fixtureModule = inputs
+    ? (parseSync(inputs.fixture, { syntax: "typescript" }) as unknown as Record<string, unknown>)
+    : module;
+  const prepare = functionNamed(preparation, "prepareRender");
+  const prepareKey = inputs
+    ? importKey(module, "./native-render-provenance-prepare", "prepareRender")
+    : identifierKey(prepare?.identifier);
+  if (!prepareKey || !prepare || !verifier) return false;
   const run = functionNamed(module, "run");
-  const before = initializedCall(prepare, "build", verifier);
-  const prepared = initializedCall(run, "prepared", identifierKey(prepare?.identifier));
+  const before = initializedCall(
+    prepare,
+    "build",
+    importKey(preparation, "./native-build-receipt", "verifyNativeBuildReceipt"),
+  );
+  const prepared = initializedCall(run, "prepared", prepareKey);
   const batchKey = identifierKey(functionNamed(module, "renderFixtures")?.identifier);
   // 下流が同じparameterを使っても、未検証入力でbatchを追加起動してはならない。
   if (!batchKey || astNodes(module).filter((node) => identifierKey(node) === batchKey).length !== 2)
@@ -78,19 +95,28 @@ export function nativeProducerVerified(source: string | undefined): boolean {
     identifierKey(batch.args[1]) === parameterKey(run, 0) &&
     unchangedParameter(prepare, parameterKey(prepare, 0)) &&
     unchangedParameter(run, parameterKey(run, 0)) &&
-    nativeFixtureRoute(module)
+    nativeFixtureRoute(module, fixtureModule)
   );
 }
 
-export function nativeFixtureRoute(module: Record<string, unknown>): boolean {
+export function nativeFixtureRoute(
+  module: Record<string, unknown>,
+  implementation = module,
+): boolean {
   const fixtures = functionNamed(module, "renderFixtures");
-  const fixture = functionNamed(module, "renderFixture");
-  const wrapper = importKey(module, "./native-cli-process", "spawnNativeCli");
-  if (!wrapper || astNodes(module).filter((node) => identifierKey(node) === wrapper).length !== 2)
+  const fixture = functionNamed(implementation, "renderFixture");
+  const wrapper = importKey(implementation, "./native-cli-process", "spawnNativeCli");
+  if (
+    !wrapper ||
+    astNodes(implementation).filter((node) => identifierKey(node) === wrapper).length !== 2
+  )
     return false;
   const launch = initializedCall(fixture, "child", wrapper);
   const input = parameterKey(fixture, 1);
-  const fixtureKey = identifierKey(fixture?.identifier);
+  const fixtureKey =
+    implementation === module
+      ? identifierKey(fixture?.identifier)
+      : importKey(module, "./native-render-provenance-fixture", "renderFixture");
   const nodes = astNodes(module);
   const calls = nodes.filter(
     (node) => node.type === "CallExpression" && identifierKey(node.callee) === fixtureKey,

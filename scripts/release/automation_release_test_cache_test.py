@@ -1,4 +1,5 @@
 from __future__ import annotations
+import release_cache_lock
 
 import json
 import os
@@ -11,7 +12,7 @@ from unittest.mock import patch
 
 import automation_release_test_cache as cache
 import native_coverage_local_anchor as anchor
-from native_coverage_result_test import initialize_fixture_repository
+from native_coverage_result_cases_support import initialize_fixture_repository
 
 
 class AutomationReleaseTestCacheTest(unittest.TestCase):
@@ -39,7 +40,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
 
     def test_valid_hit_skips_test_execution(self) -> None:
         report = self._write_report()
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=True), \
              patch.object(cache, "_run_tests") as run:
@@ -54,7 +55,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
             path.write_bytes(self._report())
             os.chmod(path, 0o600)
             return 0
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=True), \
              patch.object(anchor, "begin_runtime_script", return_value=True), \
@@ -69,8 +70,8 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
         initialize_fixture_repository(self.root)
         scripts = self.root / "scripts/release"
         scripts.mkdir(parents=True, exist_ok=True)
-        helper = "automation_release_test_cases.py"
-        shutil.copyfile(Path(cache.__file__).with_name(helper), scripts / helper)
+        for helper in ("automation_release_test_cases.py", "release_test_roster.py"):
+            shutil.copyfile(Path(cache.__file__).with_name(helper), scripts / helper)
         (scripts / "fixture_test.py").write_text(
             "from unittest import TestCase\n\n"
             "class Example(TestCase):\n"
@@ -94,7 +95,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(), original)
 
     def test_unavailable_identity_uses_canonical_fallback_once(self) -> None:
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(cache, "_run_tests", return_value=19) as run, \
              patch.object(cache, "_write_report") as helper:
             self.assertEqual(cache.ensure(self.root, "python", self.environment,
@@ -103,7 +104,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
         helper.assert_not_called()
 
     def test_failed_tests_never_commit(self) -> None:
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=False), \
              patch.object(anchor, "begin_runtime_script", return_value=True), \
@@ -118,7 +119,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
     def test_tampered_report_is_not_a_hit(self) -> None:
         self.report.write_bytes(b"tampered")
         os.chmod(self.report, 0o600)
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=True), \
              patch.object(anchor, "begin_runtime_script", return_value=True), \
@@ -128,7 +129,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
         run.assert_called_once()
 
     def test_unsupported_successful_report_is_uncached(self) -> None:
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=False), \
              patch.object(anchor, "begin_runtime_script", return_value=True), \
@@ -146,7 +147,7 @@ class AutomationReleaseTestCacheTest(unittest.TestCase):
             path.chmod(0o600)
             return 0
 
-        with patch.object(cache, "_locks"), \
+        with patch.object(release_cache_lock, "_locks"), \
              patch.object(anchor, "prepare", return_value="b" * 64), \
              patch.object(anchor, "verify", return_value=False), \
              patch.object(anchor, "begin_runtime_script", return_value=True), \

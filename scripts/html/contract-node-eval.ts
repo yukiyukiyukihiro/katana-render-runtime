@@ -9,7 +9,10 @@ export const interpolation = "$" + "{dependency}";
 export function contractNodeEval(): void {
   test("inspects the real parser-generation child script and its builtin imports", () => {
     const source = fs.readFileSync(
-      path.join(import.meta.dir, "../runtime-bundles/parser-body-onload-generation.test.ts"),
+      path.join(
+        import.meta.dir,
+        "../runtime-bundles/parser-body-onload-generation-cases-captured-uncurried-methods-survive.ts",
+      ),
       "utf8",
     );
     const references = sourceCode(source);

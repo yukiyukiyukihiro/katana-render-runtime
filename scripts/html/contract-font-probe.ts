@@ -3,19 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { sourceCode } from "./harness-contract-graph";
 
-export const probePath = "scripts/html/visual-state-fidelity.ts";
+export const probePath = "scripts/html/visual-state-fidelity-catalog-stage90observation.ts";
 
-export const productionImporter = "scripts/html/fidelity-acceptance-cli.ts";
+export const productionImporter = "scripts/html/visual-state-fidelity.ts";
 
 export const importerPaths = [
   productionImporter,
-  "scripts/html/visual-state-fidelity_test.ts",
-  "scripts/html/dynamic-fidelity_test.ts",
-  "scripts/html/feature-catalog_test.ts",
+  "scripts/html/visual-state-fidelity-font-identity-response.ts",
+  "scripts/html/visual-state-fidelity-preflight-font-identity-condition.ts",
 ];
 
 export const probeSource = fs.readFileSync(
-  path.join(import.meta.dir, "visual-state-fidelity.ts"),
+  path.join(import.meta.dir, "visual-state-fidelity-catalog-stage90observation.ts"),
   "utf8",
 );
 
@@ -38,9 +37,8 @@ export const probeContext = (importer?: string, importerSource?: string) => ({
 export function contractFontProbe(): void {
   test("accepts only the actual synchronous probe in its production caller context", () => {
     const importerSource = importerSources.get(importerPaths[0] ?? "");
-    expect(importerSource).toMatch(
-      /await runCatalogStage90Captures\(\s*binary,\s*plan\.conditionPlan,\s*plan\.output,\s*plan\.resume,\s*plan\.chromeExecutable,\s*binaryProof,\s*currentBuild,\s*\);/,
-    );
+    expect(importerSource).toContain('from "./visual-state-fidelity-catalog-stage90observation"');
+    expect(importerSource).toContain("runChromeFontIdentityProbe(");
     for (const importer of importerPaths) {
       const importerSourceForRoute = importerSources.get(importer);
       if (importerSourceForRoute === undefined)
@@ -64,14 +62,11 @@ export function contractFontProbe(): void {
     ).not.toContain("!unresolved-executable");
   });
 
-  test("resolves the catalog inspector import without changing the pinned probe", () => {
-    const importer = "scripts/html/feature-catalog_test.ts";
+  test("resolves the moved probe importer without changing the pinned probe", () => {
+    const importer = productionImporter;
     const importerSource = importerSources.get(importer);
-    if (importerSource === undefined) throw new Error("Catalog importer source is missing");
-    expect(importerSource).toContain(
-      'import { inspectChromeCatalogBoundary } from "./visual-state-fidelity"',
-    );
-    expect(importerSource).not.toContain("runChromeFontIdentityProbe(");
+    if (importerSource === undefined) throw new Error("Probe importer source is missing");
+    expect(importerSource).toContain('from "./visual-state-fidelity-catalog-stage90observation"');
     expect(sourceCode(probeSource, probeContext(importer, importerSource))).not.toContain(
       "!unresolved-executable",
     );

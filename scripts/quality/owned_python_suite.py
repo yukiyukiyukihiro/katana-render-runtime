@@ -6,32 +6,7 @@ from pathlib import PurePosixPath
 
 from owned_python_bindings import mutates_unittest_attribute, statement_bound_names
 
-DEBUG_OBJECT_ENTRY = "scripts/build/cargo_capacity_guard_debug_object_ownership_test.py"
-GROUPS = {
-    "scripts/build/cargo_capacity_guard_state_integration_test.py": "capacity_state_cases_",
-    "scripts/release/runtime_script_tool_fingerprint_inputs_test.py": "fingerprint_cases_",
-    "scripts/release/local_macos_evidence_test.py": "mac_cases_",
-    "scripts/release/local_macos_workflow_contract_test.py": "mac_workflow_cases_",
-    "scripts/release/local_html_performance_evidence_test.py": "local_html_proof_cases_",
-    "scripts/hooks/run_parallel_checks_test.py": "run_parallel_cases_",
-    "scripts/hooks/local_review_test.py": "local_review_cases_",
-    "scripts/release/release_workflow_contract_test.py": "release_workflow_cases_",
-    "scripts/release/verify_ci_quality_evidence_test.py": "ci_quality_cases_",
-    "scripts/release/verify_completed_release_context_test.py": "completed_release_cases_",
-    "scripts/mermaid/native_cli_build_producer_test.py": "native_build_cases_",
-    "scripts/build/cargo_capacity_guard_library_alias_ownership_test.py": "cargo_capacity_guard_library_alias_ownership_test_",
-    DEBUG_OBJECT_ENTRY: "debug_object_cases_",
-    "scripts/release/verify_dependency_freshness_test.py": "freshness_cases_",
-    "scripts/release/produce_html_performance_evidence_test.py": "producer_",
-    "scripts/release/verify_html_performance_evidence_test.py": "proof_",
-    "scripts/release/html_performance_source_reuse_test.py": "source_reuse_cases_",
-}
-
-SUPPORT_MODULES = {
-    "freshness_cases_": {"freshness_svg_case", "freshness_catalog_case"},
-    "mac_cases_": {"mac_fixture_base"},
-    "local_html_proof_cases_": {"local_html_proof_fixture"},
-}
+from owned_python_suites import DEBUG_OBJECT_ENTRY, EXACT_MODULES, GROUPS, REQUIRED_OWNER_ENTRIES, SUPPORT_MODULES
 
 Ref = tuple[str, str]
 
@@ -61,7 +36,11 @@ class Suite:
 
     def binding(self, module: str, name: str) -> ast.stmt:
         body = self.modules[module].body
-        matches = [stmt for stmt in body if name in statement_bound_names(stmt)]
+        nested = [
+            node for statement in body if isinstance(statement, ast.Try)
+            for node in statement.body if isinstance(node, ast.ImportFrom)
+        ]
+        matches = [stmt for stmt in [*body, *nested] if name in statement_bound_names(stmt)]
         if len(matches) != 1 or any(mutates_unittest_attribute(stmt, {name}) for stmt in body):
             raise ValueError(name)
         return matches[0]
@@ -105,12 +84,26 @@ class Suite:
         self.reached.add(ref)
         self.active.remove(ref)
 
+    @staticmethod
+    def entry_imports(body: list[ast.stmt]) -> list[ast.ImportFrom]:
+        imports: list[ast.ImportFrom] = []
+        for statement in body:
+            if isinstance(statement, ast.ImportFrom):
+                imports.append(statement)
+            elif isinstance(statement, ast.Try):
+                imports.extend(node for node in statement.body if isinstance(node, ast.ImportFrom))
+        return imports
+
     def check(self, prefix: str) -> set[str]:
         entry = self.entry
         for statement in self.modules[entry].body:
             if isinstance(statement, ast.ClassDef):
                 self.visit((entry, statement.name))
-            elif isinstance(statement, ast.ImportFrom) and (statement.module or "").startswith(prefix):
+        for statement in self.entry_imports(self.modules[entry].body):
+            if (
+                (statement.module or "").startswith(prefix)
+                or (statement.module or "") in EXACT_MODULES.get(entry, set())
+            ):
                 for alias in statement.names:
                     self.binding(entry, alias.asname or alias.name)
                     if isinstance(self.binding(statement.module or "", alias.name), ast.FunctionDef):
@@ -122,7 +115,8 @@ class Suite:
                     raise ValueError(name)
         expected = {
             (name, cls.name)
-            for name, module in self.modules.items() if name.startswith(prefix)
+            for name, module in self.modules.items()
+            if name.startswith(prefix) or name in EXACT_MODULES.get(entry, set())
             for cls in module.body if isinstance(cls, ast.ClassDef)
             if any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test")
                    for node in cls.body)
@@ -141,9 +135,12 @@ def test_owners(sources: dict[str, str]) -> tuple[dict[str, Owner], set[str]]:
     for path, prefix in GROUPS.items():
         key = PurePosixPath(path)
         paths = {p.stem: name for name in sources if (p := PurePosixPath(name)).parent == key.parent
-                 and p.suffix == ".py" and (p.stem.startswith(prefix) or name == path or
+                 and p.suffix == ".py" and (p.stem.startswith(prefix) or p.stem in EXACT_MODULES.get(key.stem, set()) or name == path or
                  p.stem in SUPPORT_MODULES.get(prefix, set()))}
-        if not paths:
+        has_split_module = any(
+            PurePosixPath(name).stem.startswith(prefix) for name in sources
+        )
+        if (path not in sources and not has_split_module) or not paths:
             continue
         suite = Suite({name: ast.parse(sources[file]) for name, file in paths.items()}, key.stem)
         try:
@@ -153,4 +150,7 @@ def test_owners(sources: dict[str, str]) -> tuple[dict[str, Owner], set[str]]:
         else:
             for name in found:
                 owners[paths[name]] = (path, frozenset(cls for mod, cls in suite.reached if name == mod))
+    for path, entry in REQUIRED_OWNER_ENTRIES.items():
+        if path in sources and owners.get(path, (None, frozenset()))[0] != entry:
+            broken.add(path)
     return owners, broken

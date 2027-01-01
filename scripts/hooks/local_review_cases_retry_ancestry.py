@@ -79,7 +79,7 @@ class RetryAncestryTest(RepositoryFixture):
             if arguments == ["git", "merge-base", reviewed_head, "master"]:
                 raise ReviewError("base observation failed")
             return real_command(arguments, command_root)
-        with patch("local_review.command", side_effect=fail_base_observation):
+        with patch("review_command_io.command", side_effect=fail_base_observation):
             self.assertIsNone(local_review.retained_inputs(receipt, root=root, base="master"))
 
         command(["git", "switch", "master"], self.root)

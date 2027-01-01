@@ -3,15 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { sha256 } from "./mermaid-pair-manifest";
 import { digestStringRecord } from "./native-build-receipt";
+import { emptySelectors } from "./native-cli-managed-inputs-control-manifest";
 import { readerCommandRecorder } from "./native-cli-managed-lifecycle-test-fixture";
 import { prepareReaderSource } from "./native-cli-managed-source-test-fixture";
 import { prepareReaderTools, toolPin } from "./native-cli-managed-tools-test-fixture";
-
-function inventory(source: string, name: string): string[] {
-  const block = source.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
-  if (block?.[1] === undefined) throw new Error("Managed reader fixture inventory is absent");
-  return [...block[1].matchAll(/"([^"\n]+)"/g)].map((match) => match[1] ?? "");
-}
 
 export function createManagedReaderInputs(withJustDispatcher = false) {
   // 全reader入口の単体data graph。Cargo/native/コピーしたTSを実行しない。
@@ -30,10 +25,6 @@ function prepareReaderSnapshot(root: string, withJustDispatcher: boolean) {
   const { tools, tool, toolLaunchers, python, launcherDirectory } = prepareReaderTools(
     inputs,
     withJustDispatcher,
-  );
-  const literalSource = fs.readFileSync(
-    path.join(process.cwd(), "scripts/mermaid/native-cli-managed-inputs.ts"),
-    "utf8",
   );
   const protectedPin = save("tmp/protected", "unit protected bytes"),
     protectedStat = fs.statSync(protectedPin.path);
@@ -75,7 +66,7 @@ function prepareReaderSnapshot(root: string, withJustDispatcher: boolean) {
     CARGO_BUILD_JOBS: "2",
     TEST_THREADS: "2",
     CARGO_CAPACITY_PROTECTED_REFS: protectedEnv,
-    ...Object.fromEntries(inventory(literalSource, "emptySelectors").map((name) => [name, ""])),
+    ...Object.fromEntries(emptySelectors.map((name) => [name, ""])),
   };
   const bases: string[] = [];
   for (let base = root; ; base = path.dirname(base)) {

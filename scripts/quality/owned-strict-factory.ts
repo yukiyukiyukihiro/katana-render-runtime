@@ -16,7 +16,7 @@ export function strictResolverDirectPrefixVerified(
   call: Record<string, unknown>,
   sourcePath: string,
 ): boolean {
-  const cli = sourcePath === "scripts/mermaid/diagram-update.ts";
+  const cli = sourcePath === "scripts/mermaid/diagram-update-cli-options.ts";
   const owners = browserAstNodes(module).filter(({ node, method }) =>
     cli
       ? node.type === "MethodProperty" && method === "parse"

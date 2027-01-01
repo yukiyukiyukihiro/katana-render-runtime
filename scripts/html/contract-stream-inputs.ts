@@ -70,6 +70,7 @@ export function contractStreamInputs(): void {
     const snapshot = fixture();
     replaceSources(snapshot, {
       "scripts/html/main.ts": 'import "../mermaid/native-cli-process_test";',
+      ...actual.helpers,
       [nativeUnitCaller]: actual.caller,
       [nativeUnitWrapper]: actual.wrapper,
     });

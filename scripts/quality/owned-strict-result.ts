@@ -3,7 +3,6 @@ import { z } from "zod";
 import { astObject, browserAstNodes } from "../runtime-bundles/runtime-unused-origin";
 import { strictInputAst } from "./owned-strict-ast";
 import { strictIdentifierBinding, strictIdentifierOccurrence } from "./owned-strict-bindings";
-import { strictCliRendererOwnershipVerified } from "./owned-strict-renderer";
 import { STRICT_CLI_RESULT_KEYS, STRICT_CLI_RESULT_PREDECESSORS } from "./owned-strict-signatures";
 
 export function strictCliResultOwnershipVerified(
@@ -47,8 +46,7 @@ export function strictCliResultOwnershipVerified(
       ({ node }) =>
         strictIdentifierOccurrence(node, selected.id) ||
         strictIdentifierOccurrence(node, spread.arguments),
-    ) &&
-    strictCliRendererOwnershipVerified(module)
+    )
   );
 }
 

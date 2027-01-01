@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
-import cargo_capacity_guard_debug_object_ownership as debug_ownership
+import cargo_capacity_guard_debug_object_ownership_query as classification
+import cargo_capacity_guard_debug_object_ownership_capture as debug_ownership
 from debug_object_cases_fixture import DebugObjectFixture, _macho, _symtab
 
 
@@ -69,7 +70,7 @@ class ObjectCapture(DebugObjectFixture):
         second = self.deps / "aab-alias"
         first.write_bytes(b"not native")
         os.link(first, second)
-        classify = debug_ownership._macho_kind
+        classify = classification._macho_kind
 
         def mutate(header: bytes) -> int | None:
             result = classify(header)
@@ -77,7 +78,7 @@ class ObjectCapture(DebugObjectFixture):
             return result
 
         with (
-            patch.object(debug_ownership, "_macho_kind", side_effect=mutate),
+            patch.object(classification, "_macho_kind", side_effect=mutate),
             self.assertRaisesRegex(RuntimeError, "input changed while reading"),
         ):
             self.capture(self.proof())

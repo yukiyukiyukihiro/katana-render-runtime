@@ -17,6 +17,9 @@ import { pythonStatic } from "./owned-python";
 import type { OwnedValidationReport } from "./owned-report";
 import { collectOwnedSourcePaths, OWNED_SOURCE_FORMATS } from "./owned-source-inventory";
 import { sha, sourceSafety } from "./owned-source-safety";
+import { testEntries } from "./registered-test-entries";
+
+const splitBunEntries = new Set(testEntries);
 
 function recordEnvironment(report: OwnedValidationReport, environment: string | undefined): void {
   if (environment)
@@ -29,7 +32,8 @@ function recordScriptUnits(
   name: string,
   javascriptUnits: JavascriptTestUnits,
 ): void {
-  if (javascriptUnits.hasBunTests) units.bun.push(name);
+  // 分割した入口はテスト本体の登録が各モジュールに移っても両レーンで検査する。
+  if (javascriptUnits.hasBunTests || splitBunEntries.has(name)) units.bun.push(name);
   if (javascriptUnits.hasPlaywrightTests) units.playwright.push(name);
 }
 export function inspectSources(

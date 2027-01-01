@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from html_performance_observer_history import HISTORICAL_CPU_PRODUCER_SHA256 as HISTORICAL_CPU_PRODUCER_SHA256
 
+from html_performance_producer_sources import PRODUCER_PARTS as PRODUCER_PARTS
+
 if TYPE_CHECKING:
     from verify_html_performance_evidence import Bundle, JsonObject, SourceRecords
 
@@ -17,9 +19,9 @@ LEGACY_PRODUCER_SHA256 = frozenset({
     "721ec42d4ba7ce2e06beba9cda6458e68f7b0e27222b3f9cd1fb16e6eec63736",
 })
 # 現行の測定には実行ファイルの固定処理も含めて照合する。
-# e31c4db1 は観測・実行ファイル固定を維持し、stage90 の回収との排他だけを追加した。
-CPU_PRODUCER_SHA256 = "7ad1129007805de0f8afc46ca590c0badef0ce8a1d72cdb8c9e10a65211e5a60"
+CPU_PRODUCER_SHA256 = "c8cb462ba71b84809453934c5c003c75764652e69b59f974894273013ea7adec"
 HISTORICAL_FROZEN_CPU_PRODUCER_SHA256 = frozenset({
+    "7ad1129007805de0f8afc46ca590c0badef0ce8a1d72cdb8c9e10a65211e5a60",
     "9ba41f12d73e0e9afaab9ca3d6f94d3c25860fb6bffae6e24fffb6841fae6b5a",
     "e22d240c16cfe3650e340472709f7a9e6fa1b6470c2ef898f4e523e41e135f20",
 })
@@ -37,7 +39,10 @@ def _method(records: Mapping[str, tuple[str, int]]) -> str:
     if records.get(ADAPTER, ("", 0))[0] == CPU_ADAPTER_SHA256:
         if producer in HISTORICAL_CPU_PRODUCER_SHA256:
             return "cpu-busy"
-        if ((producer == CPU_PRODUCER_SHA256 or producer in HISTORICAL_FROZEN_CPU_PRODUCER_SHA256)
+        current = producer == CPU_PRODUCER_SHA256 and all(
+            records.get(name) == pin for name, pin in PRODUCER_PARTS.items()
+        )
+        if ((current or producer in HISTORICAL_FROZEN_CPU_PRODUCER_SHA256)
                 and records.get(FREEZE_HELPER, ("", 0))[0] == FREEZE_HELPER_SHA256):
             return "cpu-busy"
     raise ValueError("unreviewed host-load producer source")
@@ -50,7 +55,7 @@ def require_current_cpu_observer_sources(root: Path) -> None:
     if not root.is_absolute() or root.resolve(strict=True) != root:
         raise ValueError("host-load source root differs")
     records: dict[str, tuple[str, int]] = {}
-    for name in (PRODUCER, ADAPTER, FREEZE_HELPER):
+    for name in (PRODUCER, ADAPTER, FREEZE_HELPER, *PRODUCER_PARTS):
         path = root / name
         if not path.is_file() or path.is_symlink() or path.resolve(strict=True) != path:
             raise ValueError("host-load source is not a canonical regular file")

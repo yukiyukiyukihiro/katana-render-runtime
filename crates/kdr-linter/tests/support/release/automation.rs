@@ -9,7 +9,7 @@ fn local_quality_gate_runs_repository_automation_contract_tests()
     let release_test_runner =
         std::fs::read_to_string(root.join("scripts/release/run_html_performance.py"))?;
     let scheduler = std::fs::read_to_string(root.join("scripts/hooks/run_parallel_checks.py"))?;
-    let moon = std::fs::read_to_string(root.join("moon.yml"))?;
+    let moon = super::read_moon_tasks(root)?;
     let moon_workspace = std::fs::read_to_string(root.join(".moon/workspace.yml"))?;
 
     assert!(check.contains("run_parallel_checks.py"));

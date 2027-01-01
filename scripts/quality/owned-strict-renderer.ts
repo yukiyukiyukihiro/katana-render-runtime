@@ -7,6 +7,7 @@ import {
 } from "./owned-strict-bindings";
 import { strictCliOptionsUsesVerified } from "./owned-strict-options";
 import { STRICT_CLI_CONSTRUCTOR, STRICT_CLI_RUN } from "./owned-strict-signatures";
+import { strictInputGlobalUsesVerified } from "./owned-strict-uses";
 
 export function strictCliRendererOwnershipVerified(module: Record<string, unknown>): boolean {
   const nodes = browserAstNodes(module),
@@ -47,21 +48,21 @@ export function strictCliRendererOwnershipVerified(module: Record<string, unknow
     !strictCliMemberShape(run, STRICT_CLI_RUN, "ClassMethod")
   )
     return false;
-  const entry = z.array(astObject).parse(module.body).at(-1),
-    entryClass = browserAstNodes(entry).find(
-      ({ node }) => node.type === "Identifier" && node.value === "MermaidDiagramUpdate",
-    )?.node,
-    classUses = nodes.filter(
-      ({ node }) => node.type === "Identifier" && node.value === "MermaidDiagramUpdate",
-    );
+  const declarations = z.array(astObject).parse(module.body);
+  const exported = declarations.at(-1);
+  if (
+    exported?.type !== "ExportDeclaration" ||
+    !declarations.slice(0, -1).every((stmt) => stmt.type === "ImportDeclaration") ||
+    !strictIdentifierOccurrence(astObject.parse(exported.declaration).identifier, klass.identifier)
+  )
+    return false;
+  const classUses = nodes.filter(
+    ({ node }) => node.type === "Identifier" && node.value === "MermaidDiagramUpdate",
+  );
   return (
-    strictIdentifierBinding(klass.identifier, entryClass) &&
-    classUses.length === 2 &&
-    classUses.every(
-      ({ node }) =>
-        strictIdentifierOccurrence(node, klass.identifier) ||
-        strictIdentifierOccurrence(node, entryClass),
-    ) &&
+    strictInputGlobalUsesVerified(nodes, []) &&
+    classUses.length === 1 &&
+    classUses.every(({ node }) => strictIdentifierOccurrence(node, klass.identifier)) &&
     strictCliConstructorBindingVerified(ctor) &&
     strictCliRendererBindingVerified(nodes, run) &&
     strictCliOptionsUsesVerified(klass, ctor, run)

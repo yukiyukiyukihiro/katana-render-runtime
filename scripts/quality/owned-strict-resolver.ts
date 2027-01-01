@@ -14,7 +14,7 @@ export function strictResolverCallVerified(
   sourcePath: string,
 ): boolean {
   const importPath =
-    sourcePath === "scripts/mermaid/diagram-update.ts"
+    sourcePath === "scripts/mermaid/diagram-update-cli-options.ts"
       ? "./official-renderer-asset-inputs"
       : "../mermaid/official-renderer-asset-inputs";
   const imports = browserAstNodes(module).filter(
@@ -42,7 +42,7 @@ export function strictResolverCallVerified(
     return false;
   return (
     strictResolverDirectPrefixVerified(module, call, sourcePath) &&
-    (sourcePath !== "scripts/mermaid/diagram-update.ts" ||
+    (sourcePath !== "scripts/mermaid/diagram-update-cli-options.ts" ||
       strictCliInputReceiversVerified(module, call))
   );
 }

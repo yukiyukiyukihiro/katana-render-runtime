@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import cast
 
 import native_coverage_local_anchor as local_anchor
-import native_coverage_result_test as fixture_helpers
+import native_coverage_result_cases_support as fixture_helpers
 import native_nextest_retry_checkpoint as checkpoint
 
 

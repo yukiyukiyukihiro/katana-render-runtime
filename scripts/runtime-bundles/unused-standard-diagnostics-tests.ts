@@ -1,10 +1,60 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import { inspectStandardUnusedRawReport } from "./runtime-unused-check";
+import { createBootstrapLint } from "./unused-bootstrap-mutations";
+import {
+  directory,
+  EXTERNAL_FACTS_SETUP_TIMEOUT_MS,
+  repositoryRoot,
+} from "./unused-source-fixture";
 import { standardGateFixture } from "./unused-standard-fixture";
 
+function bootstrapCase(name: string, code: string, valid: boolean) {
+  describe(name, () => {
+    type BootstrapLint = ReturnType<typeof createBootstrapLint>;
+    let lint: BootstrapLint | undefined;
+    let raw: ReturnType<BootstrapLint["collect"]> | undefined;
+    // 外部のBiome実行を準備に分け、入力の再照合と判定はテスト本体で行う。
+    beforeAll(
+      () => {
+        lint = createBootstrapLint(
+          repositoryRoot,
+          fs.mkdtempSync(path.join(directory, "assembled-")),
+          code,
+        );
+        raw = lint.collect();
+      },
+      { timeout: EXTERNAL_FACTS_SETUP_TIMEOUT_MS },
+    );
+    afterAll(() => lint?.close());
+    test("checks the collected report against its original inputs", () => {
+      if (!lint || !raw) throw new Error("missing bootstrap Biome run");
+      const prepared = lint;
+      const run = raw;
+      if (valid) expect(prepared.inspect(run)).toBe(run.snapshot);
+      else expect(() => prepared.inspect(run)).toThrow("assembled bootstrap Biome check failed");
+    });
+  });
+}
+
 export function unusedStandardDiagnosticsTests(): void {
+  const variable = "let state = false;\n";
+  bootstrapCase(
+    "the assembled bootstrap must pass real Biome with all cross-file assignments",
+    `${variable}state = true;\nconsole.log(state);\n`,
+    true,
+  );
+  bootstrapCase(
+    "the assembled bootstrap rejects a missing cross-file assignment",
+    `${variable}console.log(state);\n`,
+    false,
+  );
+  bootstrapCase(
+    "the assembled bootstrap rejects an assignment to a different binding",
+    `${variable}let other = false;\nother = true;\nconsole.log(state, other);\n`,
+    false,
+  );
   for (const kind of [
     "clone execution",
     "missing raw",

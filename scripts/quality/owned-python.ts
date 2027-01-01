@@ -74,9 +74,13 @@ const HTML_PERFORMANCE_TEST_SOURCES = {
   [HTML_PERFORMANCE_TEST_WRAPPER]:
     "5989d092553765060108ab7f3e655884873a2a0eeef2c0600a8dbd70b818efdf",
   "scripts/release/automation_release_test_cache.py":
-    "6eeab45f192498dcbd2106f84c44e1e51db149f63b7479dc323a76c2e8b0c2c1",
+    "36dd9aede1900daab74ab0e55ad22d1ad8174cbb7d69055a9146c226750856b7",
+  "scripts/release/release_cache_lock.py":
+    "82289686de34ecee2bab53b0ab4eca64d00f1c0003295bed622faa5782b29e96",
   "scripts/release/automation_release_test_cases.py":
-    "4637fd72fb994db2edc04994362878f18455050db6cfca3c7f65616885ed98ae",
+    "fadd50ae76bf8cc3d6d7a73195ceda39036acbddcb03e6b554c438d281ddf6f7",
+  "scripts/release/release_test_roster.py":
+    "69396018d11dc7c641b39a748ad800bb50e731576a69dcfcdbeeca5594b00d0d",
   "scripts/release/automation_release_test_identity.py":
     "a22b38df036cb8671523ef4810204a70341051841af2c9ef2eabd56a05d1c720",
   "scripts/release/runtime_script_fingerprint_files.py":

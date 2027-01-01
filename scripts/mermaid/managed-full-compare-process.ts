@@ -1,31 +1,20 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  type ManagedCommandResult,
+  type ManagedToolPin,
+  resolveManagedTool,
+  validateManagedCommand,
+  writeExclusive,
+} from "./managed-full-compare-process-command-result";
+import { spawnManagedRoute } from "./managed-full-compare-process-spawn-route";
 import { fileSha256 } from "./mermaid-pair-manifest";
 
-export interface ManagedToolPin {
-  kind: "bun" | "python3";
-  path: string;
-  sha256: string;
-}
-
-interface ManagedCommandRoute {
-  kind: ManagedToolPin["kind"];
-  script: string;
-}
-
-export interface ManagedCommandResult {
-  label: string;
-  argv: string[];
-  cwd: string;
-  stdoutPath: string;
-  stderrPath: string;
-  exitPath: string;
-  exitCode: number | null;
-  signal: NodeJS.Signals | null;
-  spawnError: string | null;
-}
-
+export {
+  type ManagedCommandResult,
+  type ManagedToolPin,
+  writeExclusive,
+} from "./managed-full-compare-process-command-result";
 export function runManagedCommand(
   outputRoot: string,
   label: string,
@@ -92,71 +81,6 @@ export function runManagedCommand(
   });
   return result;
 }
-
-function validateManagedCommand(argv: string[], tool: ManagedToolPin): ManagedCommandRoute {
-  if (
-    argv.length === 0 ||
-    argv.some((argument) => argument.includes("\0")) ||
-    argv[0] !== tool.path ||
-    !path.isAbsolute(tool.path) ||
-    !/^[a-f0-9]{64}$/.test(tool.sha256)
-  ) {
-    throw new Error("Managed full-run command argv or tool pin is invalid");
-  }
-  const script = tool.kind === "bun" ? argv[2] : argv[1];
-  const route = managedCommandRoute(script ?? "");
-  const expectedHeader = tool.kind === "bun" ? ["run", route.script] : [route.script];
-  if (
-    route.kind !== tool.kind ||
-    JSON.stringify(argv.slice(1, 1 + expectedHeader.length)) !== JSON.stringify(expectedHeader)
-  ) {
-    throw new Error("Managed command does not match its fixed Bun/Python script route");
-  }
-  return route;
-}
-
-function managedCommandRoute(script: string): ManagedCommandRoute {
-  switch (script) {
-    case "scripts/mermaid/produce_native_cli_build_receipt.py":
-    case "scripts/mermaid/produce_raster_process_evidence.py":
-    case "scripts/release/verify_html_performance_evidence.py":
-      return { kind: "python3", script };
-    case "scripts/mermaid/raster-production-session.ts":
-    case "scripts/mermaid/native-render-provenance.ts":
-    case "scripts/mermaid/raster-comparison-binding.ts":
-    case "scripts/mermaid/reference-compare.ts":
-      return { kind: "bun", script };
-    default:
-      throw new Error("Managed command script is not in the fixed producer route set");
-  }
-}
-
-function resolveManagedTool(
-  tool: ManagedToolPin,
-  pathSnapshot: string,
-): { name: ManagedToolPin["kind"]; path: string } {
-  const resolved = Bun.which(tool.kind, { PATH: pathSnapshot });
-  if (!resolved || !path.isAbsolute(resolved)) {
-    throw new Error("Pinned managed command tool is not available through PATH");
-  }
-  let canonical: string;
-  try {
-    canonical = fs.realpathSync(resolved);
-    const stat = fs.lstatSync(canonical);
-    if (
-      !stat.isFile() ||
-      (stat.mode & 0o111) === 0 ||
-      canonical !== tool.path ||
-      fileSha256(canonical) !== tool.sha256
-    ) {
-      throw new Error("resolved tool does not match the request pin");
-    }
-  } catch {
-    throw new Error("Pinned managed command tool does not match its PATH resolution");
-  }
-  return { name: tool.kind, path: canonical };
-}
-
 function managedToolStillMatches(tool: ManagedToolPin, resolvedPath: string): boolean {
   try {
     return fs.realpathSync(resolvedPath) === tool.path && fileSha256(resolvedPath) === tool.sha256;
@@ -164,70 +88,6 @@ function managedToolStillMatches(tool: ManagedToolPin, resolvedPath: string): bo
     return false;
   }
 }
-
-function spawnManagedRoute(
-  route: ManagedCommandRoute,
-  argv: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-  stdoutFd: number,
-  stderrFd: number,
-) {
-  const stdio: ["ignore", number, number] = ["ignore", stdoutFd, stderrFd];
-  if (route.kind === "python3") {
-    if (route.script === "scripts/release/verify_html_performance_evidence.py") {
-      return spawnSync(
-        "python3",
-        ["scripts/release/verify_html_performance_evidence.py", ...argv.slice(2)],
-        {
-          cwd,
-          env,
-          stdio,
-        },
-      );
-    }
-    return route.script === "scripts/mermaid/produce_native_cli_build_receipt.py"
-      ? spawnSync(
-          "python3",
-          ["scripts/mermaid/produce_native_cli_build_receipt.py", ...argv.slice(2)],
-          { cwd, env, stdio },
-        )
-      : spawnSync(
-          "python3",
-          ["scripts/mermaid/produce_raster_process_evidence.py", ...argv.slice(2)],
-          { cwd, env, stdio },
-        );
-  }
-  switch (route.script) {
-    case "scripts/mermaid/raster-production-session.ts":
-      return spawnSync(
-        "bun",
-        ["run", "scripts/mermaid/raster-production-session.ts", ...argv.slice(3)],
-        { cwd, env, stdio },
-      );
-    case "scripts/mermaid/native-render-provenance.ts":
-      return spawnSync(
-        "bun",
-        ["run", "scripts/mermaid/native-render-provenance.ts", ...argv.slice(3)],
-        { cwd, env, stdio },
-      );
-    case "scripts/mermaid/raster-comparison-binding.ts":
-      return spawnSync(
-        "bun",
-        ["run", "scripts/mermaid/raster-comparison-binding.ts", ...argv.slice(3)],
-        { cwd, env, stdio },
-      );
-    case "scripts/mermaid/reference-compare.ts":
-      return spawnSync("bun", ["run", "scripts/mermaid/reference-compare.ts", ...argv.slice(3)], {
-        cwd,
-        env,
-        stdio,
-      });
-    default:
-      throw new Error("Managed command script route was not validated");
-  }
-}
-
 export function requireCommandSuccess(result: ManagedCommandResult): void {
   if (result.spawnError !== null)
     throw new Error(`${result.label} failed to spawn: ${result.spawnError}`);
@@ -237,7 +97,6 @@ export function requireCommandSuccess(result: ManagedCommandResult): void {
     );
   }
 }
-
 export function requireScoreProcessOutcome(result: ManagedCommandResult, accepted: boolean): void {
   if (
     result.spawnError !== null ||
@@ -251,14 +110,6 @@ export function requireScoreProcessOutcome(result: ManagedCommandResult, accepte
     throw new Error(`${result.label} exit does not match its complete score evidence`);
   }
 }
-
-export function writeExclusive(filePath: string, value: unknown): void {
-  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, {
-    flag: "wx",
-    mode: 0o600,
-  });
-}
-
 export function parseChildJson<T>(result: ManagedCommandResult, label: string): T {
   try {
     return JSON.parse(fs.readFileSync(result.stdoutPath, "utf8")) as T;

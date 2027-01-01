@@ -1,4 +1,5 @@
 from __future__ import annotations
+import measurement_limits
 
 import os
 import sys
@@ -38,7 +39,7 @@ class MeasurementLifecycleIntegrationTestsActualExitKeepsRawCases(MeasurementLif
     def test_actual_timeout_terminates_term_ignoring_child_and_preserves_raw(self) -> None:
         limits = dict(typed_producer.MEASUREMENT_LIMITS)
         limits["worker"] = 0.5
-        with patch.object(typed_producer, "MEASUREMENT_LIMITS", limits):
+        with patch.object(measurement_limits, "MEASUREMENT_LIMITS", limits):
             with self.assertRaises(subprocess.TimeoutExpired) as caught:
                 self.invoke("ignore")
         self.assertIn(b"fixture stdout", typed_producer._bytes(caught.exception.output, "stdout"))

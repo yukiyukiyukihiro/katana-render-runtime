@@ -24,11 +24,15 @@ export function fixture(): string {
 
 export function capacityRegistrationFixture(): string {
   const root = fixture();
-  write(
-    root,
-    "scripts/build/cargo_capacity_guard_active_profile_test.py",
-    "import unittest\nclass TestCapacityGuardActiveProfile(unittest.TestCase):\n    def test_active_profile(self):\n        self.assertTrue(True)\n",
-  );
+  const directory = path.resolve(import.meta.dir, "../build");
+  for (const file of fs.readdirSync(directory)) {
+    if (
+      file === "cargo_capacity_guard_active_profile_test.py" ||
+      (file.startsWith("capacity_active_profile_cases_") && file.endsWith(".py"))
+    ) {
+      write(root, `scripts/build/${file}`, fs.readFileSync(path.join(directory, file), "utf8"));
+    }
+  }
   recipes(root, { unit: `${recipeBodies.unit}\n${capacityGuardUnitCommand}` });
   track(root);
   return root;

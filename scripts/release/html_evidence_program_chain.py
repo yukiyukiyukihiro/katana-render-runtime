@@ -77,6 +77,7 @@ def _host_load_source_records(bundle: Bundle, root: Path, expected: JsonObject,
 
 def _require_reviewed_same_binary_program(root: Path, live_head: str, *,
                                           git_query: GitQuery | None) -> None:
+    from reuse_binary_migration import REVIEWED_PARTS
     from html_performance_source_reuse import SAME_BINARY_REVIEWED_BASE, reviewed_same_binary_self
 
     require(git(root, "merge-base", SAME_BINARY_REVIEWED_BASE, live_head,
@@ -86,3 +87,8 @@ def _require_reviewed_same_binary_program(root: Path, live_head: str, *,
                          git_query=git_query)
     require(isinstance(source, bytes) and reviewed_same_binary_self(source),
             "reviewed same-binary source differs")
+    for part in REVIEWED_PARTS:
+        path = "scripts/release/" + part
+        body = _git_output(root, ("show", live_head + ":" + path), git_query=git_query)
+        require(body == Path(__file__).with_name(part).read_bytes(),
+                "reviewed same-binary module differs")

@@ -1,4 +1,6 @@
 from __future__ import annotations
+import html_performance_source_materialization
+import measurement_command
 
 import os
 import shutil
@@ -7,7 +9,6 @@ from unittest.mock import patch
 from collections.abc import Sequence
 import produce_html_performance_evidence as typed_producer
 import html_performance_reference as reference
-import html_performance_source_materialization as source_materialization
 import verify_html_performance_evidence as gate
 from producer_capacity_binding_unit_tests_fixture import CapacityBindingUnitTestsFixture
 
@@ -113,9 +114,9 @@ class CapacityBindingUnitTestsCurrentRegistryAcceptsPinnedCases(CapacityBindingU
             return ""
         with patch.dict(os.environ, self.environment, clear=True), \
              patch.object(shutil, "which", return_value=str(self.cargo)), \
-             patch.object(source_materialization, "verify_selected_source",
+             patch.object(html_performance_source_materialization, "verify_selected_source",
                           side_effect=ValueError("historical selection rejected")), \
-             patch.object(typed_producer, "_measurement_command") as command:
+             patch.object(measurement_command, "_measurement_command") as command:
             with self.assertRaisesRegex(ValueError, "historical selection rejected"):
                 typed_producer.guarded_arm_build(
                     self.root, history / gate.HARNESS_ROOT, "candidate", binding, self.source_records,

@@ -54,13 +54,41 @@ export function performanceCoverageCommands(arm: (typeof PERFORMANCE_ARMS)[numbe
 
 export function performanceCoverageExclusionContract(context: ContractContext): boolean {
   const justfile = context.read("Justfile");
-  const guard = context.read("scripts/build/cargo_capacity_guard.py");
+  const inputs = [
+    "scripts/build/cargo_capacity_guard.py",
+    "scripts/build/capacity_policy.py",
+    "scripts/build/capacity_coverage.py",
+    "scripts/build/capacity_coverage_selection.py",
+    "scripts/build/capacity_run_ownership.py",
+  ] as const;
+  if (!inputs.every((path) => context.tracked.has(path) && context.visible.has(path))) return false;
+  const guard = context.read(inputs[0]);
+  const policy = context.read(inputs[1]);
+  const coverage = context.read(inputs[2]);
+  const scope = context.read(inputs[3]);
+  const ownership = context.read(inputs[4]);
+  const symbol = "COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX";
   return (
+    guard.includes("from capacity_run_ownership import _ownership") &&
+    guard.includes("_ownership(job)") &&
+    ownership.includes("from capacity_coverage import coverage_selection") &&
+    ownership.includes("job.coverage = coverage_selection(") &&
+    guard.includes("from capacity_coverage import coverage_selection as coverage_selection") &&
+    guard.includes(`${symbol} as ${symbol},`) &&
+    coverage.includes(`from capacity_policy import COVERAGE_DOMAINS, ${symbol}`) &&
+    coverage.includes(`if options.get("--ignore-filename-regex") != ${symbol}:`) &&
+    coverage.includes("from capacity_coverage_selection import (") &&
+    coverage.includes("_validate_test_only_coverage_scope(root)") &&
+    scope.includes("from capacity_policy import (") &&
+    scope.includes(`re.search(${symbol},`) &&
+    policy.includes(`${symbol} = (`) &&
     justfile.includes(
       `COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX := "${PERFORMANCE_TEST_ONLY_COVERAGE_REGEX.replaceAll("\\", "\\\\")}"`,
     ) &&
-    guard.includes(String.raw`r"(^|[/\\])scripts[/\\]html[/\\]performance-harness[/\\]src[/\\]"`) &&
-    guard.includes(String.raw`r"([^/\\]+[/\\])*[^/\\]+(_tests|_test_support)\.rs$"`)
+    policy.includes(
+      String.raw`r"(^|[/\\])scripts[/\\]html[/\\]performance-harness[/\\]src[/\\]"`,
+    ) &&
+    policy.includes(String.raw`r"([^/\\]+[/\\])*[^/\\]+(_tests|_test_support)\.rs$"`)
   );
 }
 export function localCoverageCommand(

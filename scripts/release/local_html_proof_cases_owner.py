@@ -1,4 +1,6 @@
 from __future__ import annotations
+import local_html_evidence_api
+import verify_completed_release_context
 
 from ci_contract_workflow import legacy_ci
 from unittest.mock import patch
@@ -67,8 +69,8 @@ class HtmlProofOwnerTests(LocalHtmlProofCase):
         binding = 3, base, head
         with (patch.object(mac, "workflow_scope_supported", return_value=True),
               patch.object(mac, "gh_token", return_value="token"),
-              patch.object(proof, "verified_merged_pr_binding", return_value=binding) as resolved,
-              patch.object(proof, "verify_from_api", return_value=True) as verify):
+              patch.object(verify_completed_release_context, "verified_merged_pr_binding", return_value=binding) as resolved,
+              patch.object(local_html_evidence_api, "verify_from_api", return_value=True) as verify):
             self.assertTrue(proof.verify_merged_from_api("owner/repo", merge, hosted_macos="26.7.2"))
             verify.assert_called_once_with("owner/repo", 3, base, head, hosted_macos="26.7.2", merge_head=merge,
                                            visual=False)

@@ -8,7 +8,9 @@ import {
   type RawUnusedSource,
   sequenceVmPaths,
   sharedSvgCaptureRoute,
+  verifyNodeFunctionRoute,
 } from "./runtime-unused-origin";
+import { assembleNodeFunctionResource } from "./runtime-unused-origin-inspect-node-programs";
 import { browserLintProjection } from "./unused-browser-projection";
 import { type RuntimeUnusedContext, readUnusedPhysicalSource } from "./unused-physical-source";
 
@@ -21,9 +23,10 @@ export function nodeFunctionUnusedContext(
     raw.set(binding.sourcePath, source);
     return source;
   });
-  const producer = sources[0],
-    resource = sources[1];
-  if (!producer || !resource) throw new Error("missing node Function physical sources");
+  const producer = sources[0];
+  if (!producer) throw new Error("missing node Function physical sources");
+  verifyNodeFunctionRoute(raw);
+  const resource = assembleNodeFunctionResource(raw);
   const programs = inspectNodeFunctionPrograms(producer, resource);
   const { code, map } = browserLintProjection(programs, raw, "node-function");
   const runtimeAstSha256 = nodeFunctionRuntimeAst(programs, raw, code);

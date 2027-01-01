@@ -78,15 +78,26 @@ class PerformanceEvidenceTestV3SameBinaryRequiresCases(PerformanceEvidenceTestFi
     def test_same_binary_requires_reviewed_ancestry_and_committed_checker(self) -> None:
         import html_performance_source_reuse as reuse
 
+        from reuse_binary_migration import REVIEWED_PARTS
+
         current = Path(reuse.__file__).read_bytes()
+        changed = ""
         head = "a" * 40
         def query(_root: Path, args: Sequence[str], _input: bytes | None, text: bool) -> str | bytes:
             if args[0] == "merge-base" and text:
                 return reuse.SAME_BINARY_REVIEWED_BASE
             if args[0] == "show" and not text:
+                name = Path(args[1]).name
+                if name in REVIEWED_PARTS:
+                    expected = Path(reuse.__file__).with_name(name).read_bytes()
+                    return expected + b" " if name == changed else expected
                 return current
             raise AssertionError(args)
         gate._require_reviewed_same_binary_program(self.root, head, git_query=query)
+        for changed in REVIEWED_PARTS:
+            with self.subTest(part=changed), self.assertRaisesRegex(ValueError, "module differs"):
+                gate._require_reviewed_same_binary_program(self.root, head, git_query=query)
+        changed = ""
         with patch.object(reuse, "reviewed_same_binary_self", return_value=False):
             with self.assertRaisesRegex(ValueError, "reviewed same-binary source differs"):
                 gate._require_reviewed_same_binary_program(self.root, head, git_query=query)

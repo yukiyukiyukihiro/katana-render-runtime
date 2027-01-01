@@ -3,7 +3,7 @@ import { MermaidRuntimeScripts } from "../mermaid/official-renderer-i18n";
 import {
   determinismSource,
   inspectOfficialUnusedCallbacks,
-  rendererSource,
+  rendererSources,
 } from "./official-browser-callbacks";
 import {
   OFFICIAL_BROWSER_CONSUMER_PINS,
@@ -54,7 +54,7 @@ export function assembleOfficialBrowserContext(
       },
     ];
   });
-  for (const sourcePath of [determinismSource, rendererSource]) {
+  for (const sourcePath of [...rendererSources, determinismSource]) {
     const source = readUnusedPhysicalSource(root, sourcePath);
     raw.set(sourcePath, source);
     for (const callback of inspectOfficialUnusedCallbacks(sourcePath, source.code))

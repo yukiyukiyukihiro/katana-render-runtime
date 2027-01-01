@@ -1,4 +1,7 @@
 from __future__ import annotations
+import local_review_state
+import review_command_io
+import review_topic
 
 import copy
 import io
@@ -118,11 +121,11 @@ class ReceiptContractTest(unittest.TestCase):
         output = io.StringIO()
         root = Path.cwd()
         with patch.dict(os.environ, {}, clear=True), redirect_stdout(output), \
-                patch.object(local_review, "repository_root", return_value=root), \
-                patch.object(local_review, "cache_path", return_value=root / "tmp/receipt.json"), \
-                patch.object(local_review, "issue_numbers", return_value=[89]), \
-                patch.object(local_review, "requirements_path", return_value=None), \
-                patch.object(local_review, "build_inputs", return_value=value):
+                patch.object(review_command_io, "repository_root", return_value=root), \
+                patch.object(local_review_state, "cache_path", return_value=root / "tmp/receipt.json"), \
+                patch.object(review_topic, "issue_numbers", return_value=[89]), \
+                patch.object(review_topic, "requirements_path", return_value=None), \
+                patch.object(review_topic, "build_inputs", return_value=value):
             self.assertEqual(local_review.run(args), 0)
         encoded = output.getvalue().encode("ascii")
         self.assertIn(b"bad\\udcff", encoded)

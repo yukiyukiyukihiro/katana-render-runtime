@@ -78,6 +78,24 @@ export function validationRuntimeTypes(): void {
       "just browser-contract-test",
     ],
     [
+      "Windows Bun availability",
+      ".github/actions/native-tools/action.yml",
+      "      - name: Install Bun\n        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')",
+      "      - name: Install Bun\n        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')",
+    ],
+    [
+      "Windows JavaScript package isolation",
+      ".github/actions/native-tools/action.yml",
+      "      - name: Install JavaScript dependencies\n        if: inputs.os != 'windows-latest' && (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')",
+      "      - name: Install JavaScript dependencies\n        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')",
+    ],
+    [
+      "pinned Bun version",
+      ".github/actions/native-tools/action.yml",
+      "bun-version: 1.4.5",
+      "bun-version: latest",
+    ],
+    [
       "Windows just availability",
       ".github/actions/native-tools/action.yml",
       "        if: (inputs.platform != 'mac-arm64' || steps.mac_proof.outcome != 'success' || steps.mac_proof.outputs.reuse != 'true')\n        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15\n        with:\n          tool: just",

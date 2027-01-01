@@ -1,78 +1,22 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { MermaidThemeVariables } from "./diagram_theme";
-import type { OfficialReferenceMode } from "./official-reference-mode";
-import type { MermaidConfig, MermaidSvgStages } from "./official-renderer-types";
+import {
+  type FileProvenance,
+  type OfficialRendererProvenanceInput,
+  primaryStageForReferenceMode,
+  Stage,
+} from "./official-renderer-provenance-input";
+import { validateInput } from "./official-renderer-provenance-stage-integrity";
 
-interface RenderFixture {
-  slug: string;
-  source: string;
-  canonicalSource?: string;
-  title: string;
-  originalFenceSource?: string;
-  fenceLanguage?: "mermaid" | "zenuml";
-  markdown?: string;
-}
-
-interface NormalizationRequest {
-  theme: string;
-  text: string;
-  fill: string;
-  stroke: string;
-  arrow: string;
-  source: string;
-  background: string;
-}
-
-export interface OfficialRendererProvenanceInput {
-  outputDir: string;
-  fixture: RenderFixture;
-  stages: MermaidSvgStages;
-  themeName: string;
-  themeVariables: MermaidThemeVariables;
-  mermaidConfig: MermaidConfig;
-  normalizationRequest: NormalizationRequest;
-  mermaidJs: string;
-  mermaidZenumlJs: string;
-  runtimeScripts: string[];
-  configSourceFiles: string[];
-  referenceMode: OfficialReferenceMode;
-  referenceScope: "formal" | "diagnostic";
-}
-
-interface FileProvenance {
-  path: string;
-  sha256: string;
-  bytes: number;
-  declaredVersion: string | null;
-}
-
-const Stage = {
-  raw: "raw-mermaid.svg",
-  restored: "i18n-restored.svg",
-  normalized: "normalized.svg",
-} as const;
-
-export type OfficialRendererPrimaryStage = "rawMermaid" | "normalized";
-
-export function primaryStageForDiagramType(diagramType: string): OfficialRendererPrimaryStage {
-  return diagramType.toLowerCase() === "classdiagram" ? "rawMermaid" : "normalized";
-}
-
-export function primaryStageForReferenceMode(
-  mode: OfficialReferenceMode,
-  diagramType: string,
-): OfficialRendererPrimaryStage {
-  return mode === "strictVendorOriginal" ? "rawMermaid" : primaryStageForDiagramType(diagramType);
-}
-
-export function primarySvgForStages(stages: MermaidSvgStages): string {
-  return primaryStageForDiagramType(stages.diagramType) === "rawMermaid"
-    ? stages.rawSvg
-    : stages.normalizedSvg;
-}
-
+export {
+  type OfficialRendererPrimaryStage,
+  type OfficialRendererProvenanceInput,
+  primaryStageForDiagramType,
+  primaryStageForReferenceMode,
+  primarySvgForStages,
+} from "./official-renderer-provenance-input";
+export { validateOfficialRendererStageIntegrity } from "./official-renderer-provenance-stage-integrity";
 export function writeOfficialRendererProvenance(input: OfficialRendererProvenanceInput): string {
   validateInput(input);
   const runtimeScripts = input.runtimeScripts.map(fileProvenance);
@@ -148,66 +92,6 @@ export function writeOfficialRendererProvenance(input: OfficialRendererProvenanc
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
   return manifestPath;
 }
-
-export function validateOfficialRendererStageIntegrity(
-  fixture: RenderFixture,
-  stages: MermaidSvgStages,
-) {
-  if (fixture.slug.trim() === "" || fixture.source.trim() === "") {
-    throw new Error("Official renderer provenance requires a fixture slug and source");
-  }
-  if (stages.originalSource !== fixture.source) {
-    throw new Error(
-      "Official renderer provenance fixture source does not match the rendered source",
-    );
-  }
-  if (fixture.canonicalSource !== undefined && stages.originalSource !== fixture.canonicalSource) {
-    throw new Error("Official renderer canonical source does not match the rendered source");
-  }
-  if (stages.diagramType.trim() === "") {
-    throw new Error("Official renderer provenance requires a recognized diagram type");
-  }
-  if (
-    stages.diagramType.toLowerCase() === "classdiagram" &&
-    (stages.preprocessedSource !== fixture.source || stages.renderSource !== fixture.source)
-  ) {
-    throw new Error("classDiagram provenance requires the original fixture source as render input");
-  }
-  if (stages.diagramType.toLowerCase() === "classdiagram" && stages.rawSvg !== stages.restoredSvg) {
-    throw new Error("classDiagram raw and i18n-restored SVG stages must be byte-identical");
-  }
-  validateSvgStage("raw Mermaid", stages.rawSvg);
-  validateSvgStage("restored", stages.restoredSvg);
-  validateSvgStage("normalized", stages.normalizedSvg);
-}
-
-function validateInput(input: OfficialRendererProvenanceInput) {
-  validateOfficialRendererStageIntegrity(input.fixture, input.stages);
-  if (input.referenceMode === "strictVendorOriginal") {
-    const canonicalSource = input.fixture.canonicalSource ?? input.fixture.source;
-    if (
-      input.stages.originalSource !== canonicalSource ||
-      input.stages.preprocessedSource !== canonicalSource ||
-      input.stages.renderSource !== canonicalSource ||
-      input.stages.replacements.length !== 0 ||
-      input.stages.rawSvg !== input.stages.restoredSvg ||
-      input.stages.rawSvg !== input.stages.normalizedSvg ||
-      input.runtimeScripts.length !== 0
-    ) {
-      throw new Error(
-        "strictVendorOriginal provenance requires unchanged source and raw SVG stages",
-      );
-    }
-  }
-}
-
-function validateSvgStage(name: string, svg: string) {
-  const trimmed = svg.trimStart();
-  if (!/<svg(?:\s|>)/i.test(trimmed) || !/<\/svg\s*>\s*$/i.test(svg)) {
-    throw new Error(`Official renderer ${name} stage is not a complete SVG document`);
-  }
-}
-
 function fileProvenance(filePath: string): FileProvenance {
   const absolutePath = path.resolve(filePath);
   const bytes = fs.readFileSync(absolutePath);
@@ -219,13 +103,11 @@ function fileProvenance(filePath: string): FileProvenance {
     declaredVersion: versionMatch?.[1] ?? null,
   };
 }
-
 function writeStage(directory: string, fileName: string, svg: string) {
   const bytes = Buffer.from(svg, "utf8");
   fs.writeFileSync(path.join(directory, fileName), bytes, { flag: "wx" });
   return { path: fileName, sha256: sha256(bytes), bytes: bytes.byteLength };
 }
-
 function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }

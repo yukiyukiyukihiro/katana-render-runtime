@@ -1,4 +1,7 @@
 from __future__ import annotations
+import local_review_state
+import review_command_io
+import review_topic
 
 import copy
 import json
@@ -44,10 +47,10 @@ class IssueReceiptTest(RepositoryFixture):
         for check_receipt in (False, True):
             with self.subTest(check_receipt=check_receipt), \
                     patch.dict(os.environ, {}, clear=True), \
-                    patch.object(local_review, "command", side_effect=git_command), \
-                    patch.object(local_review, "repository_root", return_value=self.root), \
-                    patch.object(local_review, "cache_path", return_value=receipt), \
-                    patch.object(local_review, "build_inputs", return_value=value), \
+                    patch.object(review_command_io, "command", side_effect=git_command), \
+                    patch.object(review_command_io, "repository_root", return_value=self.root), \
+                    patch.object(local_review_state, "cache_path", return_value=receipt), \
+                    patch.object(review_topic, "build_inputs", return_value=value), \
                     patch.object(local_review, "invoke_review") as invoke:
                 args.check_receipt = check_receipt
                 self.assertEqual(local_review.run(args), 0)
@@ -81,9 +84,9 @@ class IssueReceiptTest(RepositoryFixture):
                                 ("mismatched sidecar", json.dumps({**result, "summary": "changed"}))):
             with self.subTest(sidecar=label), \
                     patch.dict(os.environ, {}, clear=True), \
-                    patch.object(local_review, "command", side_effect=git_command), \
-                    patch.object(local_review, "repository_root", return_value=self.root), \
-                    patch.object(local_review, "cache_path", return_value=receipt), \
+                    patch.object(review_command_io, "command", side_effect=git_command), \
+                    patch.object(review_command_io, "repository_root", return_value=self.root), \
+                    patch.object(local_review_state, "cache_path", return_value=receipt), \
                     patch.object(local_review, "invoke_review") as invoke:
                 if original is None:
                     sidecar.unlink(missing_ok=True)
@@ -103,13 +106,13 @@ class IssueReceiptTest(RepositoryFixture):
         for contents in (json.dumps(empty_payload), "{", "{}"):
             with self.subTest(receipt=contents), \
                     patch.dict(os.environ, {}, clear=True), \
-                    patch.object(local_review, "command", side_effect=git_command):
+                    patch.object(review_command_io, "command", side_effect=git_command):
                 receipt.write_text(contents)
                 with self.assertRaisesRegex(ReviewError, "multiple branch Issues"):
                     local_review.issue_numbers(self.root, args, receipt)
         receipt.unlink()
         with patch.dict(os.environ, {}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             with self.assertRaisesRegex(ReviewError, "multiple branch Issues"):
                 local_review.issue_numbers(self.root, args, receipt)
 
@@ -133,13 +136,13 @@ class IssueReceiptTest(RepositoryFixture):
         receipt.with_suffix(".review.json").write_text(json.dumps(partial_payload["review"]))
 
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             with self.assertRaisesRegex(ReviewError, "multiple branch Issues"):
                 local_review.issue_numbers(self.root, args, receipt)
             run_args = Namespace(issue=[], base=self.base, requirements=None, receipt="tmp/receipt.json",
                                        print_input=False, check_receipt=False)
-            with patch.object(local_review, "repository_root", return_value=self.root), \
-                    patch.object(local_review, "cache_path", return_value=receipt), \
+            with patch.object(review_command_io, "repository_root", return_value=self.root), \
+                    patch.object(local_review_state, "cache_path", return_value=receipt), \
                     patch.object(local_review, "invoke_review") as invoke:
                 with self.assertRaisesRegex(ReviewError, "multiple branch Issues"):
                     local_review.run(run_args)

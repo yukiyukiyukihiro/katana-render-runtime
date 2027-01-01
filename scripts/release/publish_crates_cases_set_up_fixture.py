@@ -1,0 +1,143 @@
+from __future__ import annotations
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class SetUpFixture(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name).resolve()
+        self.source = self.root / "source"
+        scripts = self.source / "scripts/release"
+        scripts.mkdir(parents=True)
+        repository = Path(__file__).parents[2]
+        (scripts / "publish-crates.sh").write_bytes(
+            (repository / "scripts/release/publish-crates.sh").read_bytes()
+        )
+        (scripts / "verify-version.sh").write_text(
+            '#!/usr/bin/env bash\necho "version_bare=${1#v}"\n', encoding="utf-8"
+        )
+        (scripts / "verify_completed_release_context.py").write_text(
+            "import os, pathlib, sys\n"
+            "args = sys.argv[1:]\n"
+            "expected = [\n"
+            "    '--publication-target',\n"
+            "    '--repo', os.environ['RELEASE_REPO'],\n"
+            "    '--head', os.environ['RELEASE_HEAD'],\n"
+            "    '--version', os.environ['RELEASE_VERSION'],\n"
+            "]\n"
+            "with pathlib.Path(os.environ['CARGO_LOG']).open('a') as stream:\n"
+            "    stream.write('verify\\n')\n"
+            "if args != expected: raise SystemExit('release verifier argv differs')\n"
+            "if os.environ.get('RELEASE_GATE_FAIL') == 'true':\n"
+            "    raise SystemExit('release target differs from merged source')\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "init", "-q", str(self.source)], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.source), "config", "user.name", "Fixture"], check=True
+        )
+        subprocess.run(
+            ["git", "-C", str(self.source), "config", "user.email", "fixture@example.invalid"],
+            check=True,
+        )
+        subprocess.run(["git", "-C", str(self.source), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(self.source), "commit", "-qm", "fixture base"], check=True)
+        cargo_bin = self.root / "bin"
+        cargo_bin.mkdir()
+        cargo = cargo_bin / "cargo"
+        cargo.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, pathlib, sys\n"
+            "args = sys.argv[1:]\n"
+            "log = pathlib.Path(os.environ['CARGO_LOG'])\n"
+            "with log.open('a') as stream: stream.write(' '.join(args) + '\\n')\n"
+            "if args[:2] == ['metadata', '--no-deps']:\n"
+            " print(pathlib.Path(os.environ['CARGO_METADATA']).read_text()); sys.exit(0)\n"
+            "if args[0] == 'info':\n"
+            " package = args[1].split('@')[0]\n"
+            " published = pathlib.Path(os.environ['CARGO_PUBLISHED']).read_text().splitlines() if pathlib.Path(os.environ['CARGO_PUBLISHED']).exists() else []\n"
+            " sys.exit(0 if package in published else 1)\n"
+            "if args[0] == 'publish':\n"
+            " package = args[args.index('-p') + 1]\n"
+            " with pathlib.Path(os.environ['CARGO_PUBLISHED']).open('a') as stream: stream.write(package + '\\n')\n"
+            " sys.exit(0)\n"
+            "sys.exit(2)\n",
+            encoding="utf-8",
+        )
+        cargo.chmod(0o755)
+        self.log = self.root / "cargo.log"
+        self.published = self.root / "published.txt"
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def run_publisher(
+        self,
+        version: str,
+        names: list[str],
+        *,
+        gate_failure: bool = False,
+        missing_verifier: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        packages = []
+        for name in names:
+            manifest = self.source / "crates" / name / "Cargo.toml"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text("[package]\n", encoding="utf-8")
+            packages.append(
+                {
+                    "name": name,
+                    "version": version,
+                    "source": None,
+                    "manifest_path": str(manifest),
+                }
+            )
+        metadata_path = self.root / "metadata.json"
+        metadata_path.write_text(
+            json.dumps({"workspace_root": str(self.source), "packages": packages}),
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(self.source), "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.source), "commit", "-qm", "fixture packages"], check=True
+        )
+        verifier = self.source / "scripts/release/verify_completed_release_context.py"
+        if missing_verifier:
+            verifier.unlink()
+        head = subprocess.run(
+            [
+                "git", "--no-replace-objects", "-C", str(self.source),
+                "rev-parse", "--verify", "HEAD",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "PATH": f"{self.root / 'bin'}:{environment['PATH']}",
+                "CARGO_METADATA": str(metadata_path),
+                "CARGO_LOG": str(self.log),
+                "CARGO_PUBLISHED": str(self.published),
+                "CARGO_REGISTRY_TOKEN": "test-token",
+                "PUBLISH_ATTEMPTS": "1",
+                "RELEASE_REPO": str(self.source),
+                "RELEASE_HEAD": head,
+                "RELEASE_VERSION": version,
+                "RELEASE_GATE_FAIL": "true" if gate_failure else "false",
+            }
+        )
+        return subprocess.run(
+            ["bash", str(self.source / "scripts/release/publish-crates.sh"), f"v{version}"],
+            cwd=self.source,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )

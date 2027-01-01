@@ -1,4 +1,5 @@
 from __future__ import annotations
+import push_git
 
 import sys
 import unittest
@@ -23,7 +24,7 @@ class MultiplePushUrlsTest(unittest.TestCase):
         raise AssertionError(f"unexpected git invocation: {arguments}")
 
     def test_second_configured_push_url_is_allowed(self) -> None:
-        with patch.object(subject, "_run_git", side_effect=self.run_git):
+        with patch.object(push_git, "_run_git", side_effect=self.run_git):
             self.assertEqual(
                 subject._remote_for_push(
                     self.repository,
@@ -40,14 +41,14 @@ class MultiplePushUrlsTest(unittest.TestCase):
                 return f"  {self.first_url}  \n\n"
             raise AssertionError(f"unexpected git invocation: {arguments}")
 
-        with patch.object(subject, "_run_git", side_effect=run_git):
+        with patch.object(push_git, "_run_git", side_effect=run_git):
             self.assertEqual(
                 subject._effective_remote_urls(self.repository, "origin"),
                 (self.first_url,),
             )
 
     def test_unconfigured_push_url_is_rejected(self) -> None:
-        with patch.object(subject, "_run_git", side_effect=self.run_git):
+        with patch.object(push_git, "_run_git", side_effect=self.run_git):
             with self.assertRaises(subject.ContractViolation):
                 subject._remote_for_push(
                     self.repository,
@@ -62,7 +63,7 @@ class MultiplePushUrlsTest(unittest.TestCase):
                 return f"{self.first_url}\nhttps://github.com/example/other.git\n"
             raise AssertionError(f"unexpected git invocation: {arguments}")
 
-        with patch.object(subject, "_run_git", side_effect=run_git):
+        with patch.object(push_git, "_run_git", side_effect=run_git):
             with self.assertRaises(subject.ContractViolation):
                 subject._remote_for_push(
                     self.repository,

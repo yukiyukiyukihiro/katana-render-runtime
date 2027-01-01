@@ -15,6 +15,7 @@ import {
   RuntimeUnusedOrigin,
   sharedSvgCaptureRoute,
 } from "./runtime-unused-origin";
+import { inspectBootstrapMutations } from "./unused-bootstrap-mutations";
 import { gateCandidate } from "./unused-declarations";
 import { type GateGroupResult, inspectGateContext } from "./unused-proof";
 import { collectStandardUnusedRawBiome, gateRawReport } from "./unused-raw-report";
@@ -32,6 +33,7 @@ export function inspectStandardUnusedGate(
     raw = gateRawReport(root, run),
     rows = raw.diagnostics.map((diagnostic, index) => gateCandidate(root, diagnostic, index, run)),
     groups: GateGroupResult[] = [];
+  inspectBootstrapMutations(root, directory, run, rows);
   for (const context of contexts) inspectGateContext(root, directory, context, rows, groups);
   gateRawReport(root, run);
   for (const row of rows)

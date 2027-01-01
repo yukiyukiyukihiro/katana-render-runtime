@@ -1,4 +1,10 @@
 from __future__ import annotations
+import measurement_command
+import producer_arm_build
+import producer_capacity
+import producer_capture
+import producer_source
+import worker_attempt_files
 
 import platform
 import subprocess
@@ -37,23 +43,23 @@ class CapacityBindingUnitTestsCandidateBuildOnlyValidatesCases(CapacityBindingUn
 
         with patch.object(platform, "system", return_value="Darwin"), \
              patch.object(platform, "machine", return_value="arm64"), \
-             patch.object(producer, "_make_git_query",
+             patch.object(producer_source, "_make_git_query",
                           return_value=git_query), \
-             patch.object(producer, "source", side_effect=[initial, initial, initial, initial]), \
-             patch.object(producer, "_measurement_command",
+             patch.object(producer_source, "source", side_effect=[initial, initial, initial, initial]), \
+             patch.object(measurement_command, "_measurement_command",
                           return_value=subprocess.CompletedProcess(
                               ["just", "runtime-bundle-check"], 0, b"", b"",
                           )) as command, \
-             patch.object(producer, "load_capacity_binding", return_value=binding), \
-             patch.object(producer, "guarded_arm_build", side_effect=build) as build_call, \
+             patch.object(producer_capacity, "load_capacity_binding", return_value=binding), \
+             patch.object(producer_arm_build, "guarded_arm_build", side_effect=build) as build_call, \
              patch_evidence(gate, "current_source", return_value={}), \
              patch_evidence(gate, "LOCK_SHA", self.lock_sha), \
              patch_evidence(gate, "validate_candidate_build_proof",
                           return_value=facts) as validate, \
-             patch.object(producer, "_validate_catalog_capture_envelope",
+             patch.object(producer_capture, "_validate_catalog_capture_envelope",
                           side_effect=AssertionError), \
              patch_evidence(gate, "verify", side_effect=AssertionError), \
-             patch.object(producer, "await_quiet", side_effect=AssertionError):
+             patch.object(worker_attempt_files, "await_quiet", side_effect=AssertionError):
             result = producer.produce_candidate_build_proof(
                 self.root, output, self.document, gate.sha256(self.document),
             )

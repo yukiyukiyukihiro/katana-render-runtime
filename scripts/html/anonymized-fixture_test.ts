@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { requirementsFile } from "./requirements-document";
 
 const diagramConsumerFixtures = [
   {
@@ -40,10 +41,7 @@ function assertDiagramConsumerSource(
     throw new Error("diagram SVG bytes changed");
 }
 
-const fixture = fs.readFileSync(
-  new URL("../../tests/fixtures/html/anonymized-requirements.html", import.meta.url),
-  "utf8",
-);
+const fixture = fs.readFileSync(requirementsFile(), "utf8");
 
 test("anonymized requirements retains its document layout and executable resources", () => {
   expect(fixture.match(/<\/?[a-zA-Z][^>]*>/g)?.length).toBe(1207);

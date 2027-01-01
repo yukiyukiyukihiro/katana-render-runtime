@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { z } from "zod";
+import {
+  NATIVE_WIDTH_HASH_INPUT_PATHS,
+  type NativeWidthConsumerFacts,
+  type NativeWidthHashFacts,
+  nativeWidthFactsById,
+  nativeWidthHashFactsSchema,
+} from "./runtime-unused-native-width-hash-facts";
 import { physicalUnusedSource, type RawUnusedSource } from "./runtime-unused-origin";
 import {
   RUST_CLASSIC_INPUT_PATHS,
@@ -9,46 +15,7 @@ import {
   validateOutput as validateRustClassicScriptFacts,
 } from "./runtime-unused-rust-classic";
 
-export const NATIVE_WIDTH_HASH_INPUT_PATHS = [
-  "crates/katana-render-runtime/src/markdown/mermaid_renderer/mod.rs",
-  "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime.rs",
-  "crates/katana-render-runtime/src/markdown/mermaid_renderer/render.rs",
-] as const;
-
-const nativeWidthFactsById = {
-  "hash-fields": NATIVE_WIDTH_HASH_INPUT_PATHS[0],
-  "svg-id-hash-route": NATIVE_WIDTH_HASH_INPUT_PATHS[1],
-  "render-cache-hash-route": NATIVE_WIDTH_HASH_INPUT_PATHS[2],
-} as const;
-
-const nativeWidthHashFactsSchema = z.strictObject({
-  facts: z.tuple([
-    z.strictObject({
-      id: z.literal("hash-fields"),
-      path: z.literal(NATIVE_WIDTH_HASH_INPUT_PATHS[0]),
-    }),
-    z.strictObject({
-      id: z.literal("svg-id-hash-route"),
-      path: z.literal(NATIVE_WIDTH_HASH_INPUT_PATHS[1]),
-    }),
-    z.strictObject({
-      id: z.literal("render-cache-hash-route"),
-      path: z.literal(NATIVE_WIDTH_HASH_INPUT_PATHS[2]),
-    }),
-  ]),
-  inputSha256: z.record(z.string().min(1), z.string().regex(/^[a-f0-9]{64}$/u)),
-  nativeExecutionVerified: z.literal(false),
-  performanceVerified: z.literal(false),
-  schema: z.literal("kdr-linter/native-width-hash-facts/v1"),
-  status: z.literal("verified"),
-});
-
-export type NativeWidthHashFacts = z.infer<typeof nativeWidthHashFactsSchema>;
-
-export interface NativeWidthConsumerFacts {
-  nativeWidth: NativeWidthHashFacts;
-  classic: import("./runtime-unused-rust-classic").RustClassicScriptFacts;
-}
+export { NATIVE_WIDTH_HASH_INPUT_PATHS, type NativeWidthConsumerFacts, type NativeWidthHashFacts };
 
 function readNativeWidthPhysicalInputs(root: string): Map<string, RawUnusedSource> {
   return new Map(

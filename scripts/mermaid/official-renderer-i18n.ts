@@ -8,6 +8,7 @@ const RUNTIME_SCRIPTS = [
   "svg_bounds_attrs.js",
   "svg_path_bezier_bounds.js",
   "svg_path_bounds.js",
+  "svg_path_bounds_coordinate_groups.js",
   "svg_bounds.js",
   "svg_text_bounds.js",
   "svg_architecture_icons.js",
@@ -32,6 +33,9 @@ const RUNTIME_SCRIPTS = [
   "source_i18n_normalize.js",
   "mermaid_diagram_type.js",
   "svg_zenuml_fixes.js",
+  "svg_sequence_activation_fixes_preamble.js",
+  "svg_sequence_activation_user_app_layout.js",
+  "svg_sequence_activation_ja_layout.js",
   "svg_sequence_activation_fixes.js",
   "svg_normalize.js",
 ];

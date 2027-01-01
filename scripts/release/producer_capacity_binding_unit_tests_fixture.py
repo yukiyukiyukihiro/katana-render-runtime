@@ -1,4 +1,5 @@
 from __future__ import annotations
+import measurement_command
 
 import json
 import os
@@ -170,7 +171,7 @@ class CapacityBindingUnitTestsFixture(unittest.TestCase):
                 patch.object(binary_freeze, "freeze_binary", side_effect=frozen_fixture), \
                 patch.object(shutil, "which", return_value=str(self.cargo)), \
                 patch_evidence(gate, "LOCK_SHA", self.lock_sha), \
-                patch.object(typed_producer, "_measurement_command", side_effect=execute):
+                patch.object(measurement_command, "_measurement_command", side_effect=execute):
             typed_producer.guarded_arm_build(self.root, self.harness, arm, binding, self.source_records,
                                            self.root / "tmp/builds" / arm)
 

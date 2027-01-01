@@ -23,7 +23,8 @@ ALLOWED_RUNTIME_NAMES = frozenset(("BUN_CONFIG_NO_CLEAR_TERMINAL", "NODE_ENV",
 PROBE = "scripts/runtime-bundles/runtime-tool-fingerprint-input-probe.ts"
 REVIEWED_SOURCES = {
     "scripts/runtime-bundles/runtime-bundle-tool-fingerprint_test.ts": "c3310ba77ad0a76f21b4119370f5fa9d78c816c441fc792ed33a2f26d6326fe5",
-    "scripts/runtime-bundles/runtime-bundle-tool-fingerprint.ts": "b2f734840251199f02372fec8201510276811d880e9976ad8910438c4b52768c",
+    "scripts/runtime-bundles/runtime-bundle-tool-fingerprint.ts": "e14ffbe6fa34c153d65d27ae256025fcb720427cf82d106f9d8c1b324ace336c",
+    "scripts/runtime-bundles/runtime-bundle-tool-fingerprint-schema.ts": "c5d9702c0be70d9450990e92086382f85ad4bb0200a8fe4aff42306aa220092e",
     PROBE: "5a27a1ae123f3668751caf1a35180a1266798a2329db57225693c5ac41523612",
     "scripts/runtime-bundles/tool-fingerprint-fixture.ts": "dcdd20a82f301608f96ac892f11016a03bbebebe2263e1092a9f3017b8515dfe",
 }

@@ -1,4 +1,10 @@
 from __future__ import annotations
+import local_review_state
+import review_command_io
+import review_parameters
+import review_process
+import review_repository
+import review_snapshot
 
 import json
 import os
@@ -28,19 +34,19 @@ class CommandEnvironmentTest(unittest.TestCase):
 
     def test_command_uses_rtk_locally_and_raw_tool_in_ci_when_rtk_is_absent(self) -> None:
         completed = subprocess.CompletedProcess(["git"], 0, stdout="ok\n", stderr="")
-        with patch("local_review_state.shutil.which", return_value="/bin/rtk"), patch("local_review_state.subprocess.run", return_value=completed) as run:
+        with patch("review_command_io.shutil.which", return_value="/bin/rtk"), patch("review_command_io.subprocess.run", return_value=completed) as run:
             with patch.dict(os.environ, {}, clear=True):
                 self.assertEqual(command(["git", "status"], Path.cwd()), "ok\n")
             self.assertEqual(run.call_args.args[0], ["/bin/rtk", "proxy", "git", "--no-replace-objects", "status"])
-        with patch("local_review_state.shutil.which", return_value=None), patch("local_review_state.subprocess.run", return_value=completed) as run:
+        with patch("review_command_io.shutil.which", return_value=None), patch("review_command_io.subprocess.run", return_value=completed) as run:
             with patch.dict(os.environ, {"CI": "true"}, clear=True):
                 self.assertEqual(command(["git", "status"], Path.cwd()), "ok\n")
             self.assertEqual(run.call_args.args[0], ["git", "--no-replace-objects", "status"])
-        with patch("local_review_state.shutil.which", return_value=None), patch.dict(os.environ, {}, clear=True):
+        with patch("review_command_io.shutil.which", return_value=None), patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(ReviewError, "rtk is required"):
                 command(["git", "status"], Path.cwd())
         for flag in ("CI", "GITHUB_ACTIONS"):
-            with patch("local_review_state.shutil.which", return_value=None), patch.dict(os.environ, {flag: "false"}, clear=True):
+            with patch("review_command_io.shutil.which", return_value=None), patch.dict(os.environ, {flag: "false"}, clear=True):
                 with self.assertRaisesRegex(ReviewError, "rtk is required"):
                     command(["git", "status"], Path.cwd())
 
@@ -48,9 +54,9 @@ class CommandEnvironmentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             args = Namespace(base="origin/master", requirements=None)
-            with patch.object(local_review, "source_snapshot", return_value=inputs()["source"]), patch.object(local_review, "issue_context", return_value=inputs()["issues"]), patch.object(local_review, "gate_configuration", return_value={}):
+            with patch.object(review_snapshot, "source_snapshot", return_value=inputs()["source"]), patch.object(review_repository, "issue_context", return_value=inputs()["issues"]), patch.object(local_review_state, "gate_configuration", return_value={}):
                 before = local_review.build_inputs(root, args, [89])
-                with patch.object(local_review, "REVIEW_TIMEOUT_SECONDS", 1801):
+                with patch.object(review_parameters, "REVIEW_TIMEOUT_SECONDS", 1801):
                     after = local_review.build_inputs(root, args, [89])
                 self.assertNotEqual(before["prompt_sha256"], after["prompt_sha256"])
                 with self.assertRaisesRegex(ReviewError, "another input|stale"):
@@ -81,9 +87,9 @@ class CommandEnvironmentTest(unittest.TestCase):
                 self.assertIn("+00:00", budget["analysis_deadline_utc"])
                 diagnostic.write_text("partial review; not a PASS")
                 raise subprocess.TimeoutExpired(arguments, 1800)
-            with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                    patch.object(local_review, "compact_input", return_value={"input_sha256": digest(value)}), \
-                    patch.object(local_review, "run_review_process", side_effect=timed_out):
+            with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                    patch.object(review_process, "compact_input", return_value={"input_sha256": digest(value)}), \
+                    patch.object(review_process, "run_review_process", side_effect=timed_out):
                 with self.assertRaisesRegex(ReviewError, "exceeded 1800s; no receipt accepted; inspect"):
                     local_review.obtain_receipt(root, args, receipt, value, [89])
             self.assertFalse(receipt.exists())
@@ -99,7 +105,7 @@ class CommandEnvironmentTest(unittest.TestCase):
             root = Path(temporary)
             diagnostic = root / "stderr.log"
             with patch.object(os, "name", "nt"), \
-                    patch.object(local_review, "run_windows_review_process", return_value=17) as windows:
+                    patch.object(review_process, "run_windows_review_process", return_value=17) as windows:
                 result = local_review.run_review_process(
                     ["codex", "exec"], root, {"SAFE": "1"}, "review prompt", diagnostic
                 )

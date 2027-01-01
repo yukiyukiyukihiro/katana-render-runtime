@@ -1,4 +1,6 @@
 from __future__ import annotations
+import check_authority
+import check_run_report
 
 from contextlib import redirect_stderr, redirect_stdout
 import io
@@ -37,9 +39,9 @@ class MoonExecutionTest(MoonBridgeFixture):
                 }), stderr=""
             )
             with (
-                mock.patch.object(bridge, "REPORT_RELATIVE_PATH", report_relative),
-                mock.patch.object(bridge, "LOCK_RELATIVE_PATH", lock_relative),
-                mock.patch.object(bridge, "_head", return_value=HEAD),
+                mock.patch.object(check_authority, "REPORT_RELATIVE_PATH", report_relative),
+                mock.patch.object(check_authority, "LOCK_RELATIVE_PATH", lock_relative),
+                mock.patch.object(check_run_report, "_head", return_value=HEAD),
                 mock.patch(
                     "subprocess.run",
                     side_effect=[preflight, KeyboardInterrupt],

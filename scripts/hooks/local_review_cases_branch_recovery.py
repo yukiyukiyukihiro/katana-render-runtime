@@ -1,4 +1,6 @@
 from __future__ import annotations
+import review_command_io
+import review_topic
 
 import json
 import os
@@ -43,10 +45,10 @@ class BranchRecoveryTest(RepositoryFixture):
             return subprocess.run(arguments, cwd=root, check=True, capture_output=True, text=True).stdout
 
         with patch.dict(os.environ, {}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command), \
-                patch.object(local_review, "repository_root", return_value=root), \
-                patch.object(local_review, "cache_path", return_value=receipt), \
-                patch.object(local_review, "build_inputs", return_value=value), \
+                patch.object(review_command_io, "command", side_effect=git_command), \
+                patch.object(review_command_io, "repository_root", return_value=root), \
+                patch.object(local_review_state, "cache_path", return_value=receipt), \
+                patch.object(review_topic, "build_inputs", return_value=value), \
                 patch.object(local_review, "invoke_review") as invoke:
             self.assertEqual(local_review.issue_numbers(self.root, run_args, receipt), [89])
             self.assertEqual(local_review.requirements_path(root, requirements_args, receipt, [89]),
@@ -58,10 +60,10 @@ class BranchRecoveryTest(RepositoryFixture):
                                 ("mismatch", json.dumps({**result, "summary": "changed"}))):
             with self.subTest(original=label), \
                     patch.dict(os.environ, {}, clear=True), \
-                    patch.object(local_review, "command", side_effect=git_command), \
-                    patch.object(local_review, "repository_root", return_value=root), \
-                    patch.object(local_review, "cache_path", return_value=receipt), \
-                    patch.object(local_review, "build_inputs", return_value=value), \
+                    patch.object(review_command_io, "command", side_effect=git_command), \
+                    patch.object(review_command_io, "repository_root", return_value=root), \
+                    patch.object(local_review_state, "cache_path", return_value=receipt), \
+                    patch.object(review_topic, "build_inputs", return_value=value), \
                     patch.object(local_review, "invoke_review") as invoke:
                 if original is None:
                     sidecar.unlink(missing_ok=True)
@@ -102,14 +104,14 @@ class BranchRecoveryTest(RepositoryFixture):
                 raise ReviewError(f"read-only command failed: {arguments[0]}") from error
 
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             self.assertEqual(local_review.issue_numbers(root, args, receipt), [89])
             self.assertEqual(local_review.requirements_path(root, Namespace(requirements=None), receipt,
                                                             [89]), "requirements.md")
         (self.root / "example.py").write_text("same branch iterative fix\n")
         self.commit("iterative fix without Refs")
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             self.assertEqual(local_review.issue_numbers(root, args, receipt), [89])
             self.assertEqual(local_review.requirements_path(root, Namespace(requirements=None), receipt,
                                                             [89]), "requirements.md")
@@ -118,13 +120,13 @@ class BranchRecoveryTest(RepositoryFixture):
         context_path.unlink()
         self.assertIsNone(local_review.retained_inputs(receipt, root=root))
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             with self.assertRaisesRegex(ReviewError, "set REVIEW_ISSUE or pass --issue"):
                 local_review.issue_numbers(root, args, receipt)
         context_path.write_text(json.dumps(context))
         context["input_sha256"] = "0" * 64
         context_path.write_text(json.dumps(context))
-        with patch.object(local_review, "command", side_effect=git_command):
+        with patch.object(review_command_io, "command", side_effect=git_command):
             self.assertIsNone(local_review.retained_inputs(receipt, root=root))
         context = retained_context(value, context["reviewed_head_sha"], "release/diagnostic-a")
         context_path.write_text(json.dumps(context))
@@ -135,14 +137,14 @@ class BranchRecoveryTest(RepositoryFixture):
         (receipt.parent / "last-input.json").unlink()
         (receipt.parent / "last-review.json").unlink()
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             self.assertEqual(local_review.issue_numbers(root, args, receipt), [89])
             self.assertEqual(local_review.requirements_path(root, Namespace(requirements=None), receipt,
                                                             [89]), "requirements.md")
 
         command(["git", "switch", "--detach", "HEAD"], self.root)
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             with self.assertRaisesRegex(ReviewError, "set REVIEW_ISSUE or pass --issue"):
                 local_review.issue_numbers(root, args, receipt)
             self.assertIsNone(local_review.requirements_path(root, Namespace(requirements=None),
@@ -155,7 +157,7 @@ class BranchRecoveryTest(RepositoryFixture):
         self.commit("ordinary check without Refs")
 
         with patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True), \
-                patch.object(local_review, "command", side_effect=git_command):
+                patch.object(review_command_io, "command", side_effect=git_command):
             with self.assertRaisesRegex(ReviewError, "receipt provenance rejected"):
                 local_review.issue_numbers(root, args, receipt)
             with self.assertRaisesRegex(ReviewError, "receipt provenance rejected"):

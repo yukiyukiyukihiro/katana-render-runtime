@@ -1,4 +1,6 @@
 from __future__ import annotations
+import measurement_command
+import producer_source
 
 import json
 import os
@@ -16,8 +18,8 @@ class CapacityBindingUnitTestsMissingBindingRejectsEvenCases(CapacityBindingUnit
         with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), \
                 patch.object(platform, "system", return_value="Darwin"), \
                 patch.object(platform, "machine", return_value="arm64"), \
-                patch.object(typed_producer, "source", return_value={"head": "unit source"}), \
-                patch.object(typed_producer, "_measurement_command") as run:
+                patch.object(producer_source, "source", return_value={"head": "unit source"}), \
+                patch.object(measurement_command, "_measurement_command") as run:
             with self.assertRaisesRegex(ValueError, "capacity binding input required"):
                 typed_producer.produce(self.root, output, _allow_legacy_diagnostic=True)
             run.assert_called_once_with(["just", "runtime-bundle-check"], cwd=self.root,

@@ -1,0 +1,81 @@
+
+  <!-- 検証用構造コメント -->
+  <div id="ch2">
+    <div class="chapter-heading">
+      <span class="chapter-num">Chapter 2</span>
+      <span class="chapter-title">非機能要件</span>
+      <div class="chapter-divider"></div>
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="legend-bar">
+    <span class="legend-title">ステータス凡例：</span>
+    <span><span class="confirmed">確定</span> — 方針・仕様が決定済み</span>
+    <span><span class="tbd">TBD / 要確認</span> — 検討・ヒアリングが必要</span>
+    <span><span class="buffer">バッファ / DevOps</span> — メインスコープ外・継続管理</span>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s21">
+    <div class="section-heading">
+      <span class="sec-icon ic-navy">2.1</span>
+      設計方針（資料分類・保管場所・役割権限）
+    </div>
+    <div class="policy-box">
+      <div class="policy-head">アーキテクチャ方針</div>
+      <div class="policy-body">
+        <div class="policy-item">
+          <div class="policy-key">資料分類と保管場所</div>
+          <div class="policy-val">登録資料は用途別の分類と保管場所を必ず持つ<strong>分類・保管場所を基準にした単一資料庫設計</strong>とする。分類の追加や保管場所の再編は管理画面から行い、既存資料の所在を失わない。</div>
+        </div>
+        <div class="policy-item">
+          <div class="policy-key">DB拡張性（record_id・分類候補整合性）</div>
+          <div class="policy-val">将来的な分類追加と保管場所の統合に備え、DB設計時に <code>record_id</code> を資料単位の識別子として保持する。分類候補と保管場所の組み合わせは登録時に検証し、不整合を保存しない。</div>
+        </div>
+        <div class="policy-item">
+          <div class="policy-key">役割権限</div>
+          <div class="policy-val">閲覧・編集・確認の役割を分け、資料の公開範囲と操作権限を明示する。<strong>閲覧者・編集者・確認者の三役割</strong>を定義する。閲覧者は参照、編集者は登録と修正、確認者は公開可否の確認を行う。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s22">
+    <div class="section-heading">
+      <span class="sec-icon ic-green">2.2</span>
+      セキュリティ要件
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">認証方式</td>
+          <td>ローカル利用者台帳による認証を採用する。利用者ごとの役割と所属する資料庫を確認し、許可された操作だけを開始できるようにする。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">画面アクセス制御</td>
+          <td>閲覧者・編集者・確認者の役割ごとに画面と操作を切り替える。編集画面では登録と修正、確認画面では公開前の差戻しを扱う。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">公開資料の閲覧範囲</td>
+          <td>公開範囲が「共有」の資料は、<strong>閲覧権限を持つ利用者が共通で参照できる</strong>設計とする。限定範囲の資料は指定した保管場所の利用者だけが閲覧できる。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">データ通信</td>
+          <td>資料と判定情報は許可されたローカル保管領域で扱い、外部サービスや外部APIへ送信しない。保存時のアクセス記録を残す。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>

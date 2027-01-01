@@ -9,23 +9,63 @@ export const SharedDomFragments = {
         "browser-globals.js",
         `${MERMAID_JS_RUNTIME}/browser_globals.js`,
       ),
+      RuntimeFragmentFactory.verbatim(
+        "browser-style-globals.js",
+        `${MERMAID_JS_RUNTIME}/browser_style_globals.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-node.js", `${MERMAID_JS_RUNTIME}/dom_node.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-node-properties.js",
+        `${MERMAID_JS_RUNTIME}/dom_node_properties.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-style.js", `${MERMAID_JS_RUNTIME}/dom_style.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-style-reflection.js",
+        `${MERMAID_JS_RUNTIME}/dom_style_reflection.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-html.js", `${MERMAID_JS_RUNTIME}/dom_html.js`),
       RuntimeFragmentFactory.verbatim("dom-node-html.js", `${MERMAID_JS_RUNTIME}/dom_node_html.js`),
       RuntimeFragmentFactory.verbatim(
         "dom-canvas-context.js",
         `${MERMAID_JS_RUNTIME}/dom_canvas_context.js`,
       ),
+      RuntimeFragmentFactory.verbatim(
+        "dom-canvas-metrics.js",
+        `${MERMAID_JS_RUNTIME}/dom_canvas_metrics.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-selector.js", `${MERMAID_JS_RUNTIME}/dom_selector.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-selector-queries.js",
+        `${MERMAID_JS_RUNTIME}/dom_selector_queries.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-document.js", `${MERMAID_JS_RUNTIME}/dom_document.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-document-parser.js",
+        `${MERMAID_JS_RUNTIME}/dom_document_parser.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-tree.js", `${MERMAID_JS_RUNTIME}/dom_tree.js`),
       RuntimeFragmentFactory.verbatim(
         "svg-transform-bounds.js",
         `${MERMAID_JS_RUNTIME}/svg_transform_bounds.js`,
       ),
       RuntimeFragmentFactory.verbatim("dom-layout.js", `${MERMAID_JS_RUNTIME}/dom_layout.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-layout-text.js",
+        `${MERMAID_JS_RUNTIME}/dom_layout_text.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim("dom-metrics.js", `${MERMAID_JS_RUNTIME}/dom_metrics.js`),
+      RuntimeFragmentFactory.verbatim(
+        "dom-metrics-client.js",
+        `${MERMAID_JS_RUNTIME}/dom_metrics_client.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim(
         "dom-drawio-label-measure.js",
         `${MERMAID_JS_RUNTIME}/dom_drawio_label_measure.js`,
@@ -40,6 +80,11 @@ export const SharedDomFragments = {
       ),
       RuntimeFragmentFactory.verbatim("dom-css-style.js", `${MERMAID_JS_RUNTIME}/dom_css_style.js`),
       RuntimeFragmentFactory.verbatim(
+        "dom-css-style-variables.js",
+        `${MERMAID_JS_RUNTIME}/dom_css_style_variables.js`,
+      ),
+
+      RuntimeFragmentFactory.verbatim(
         "dom-computed-style.js",
         `${MERMAID_JS_RUNTIME}/dom_computed_style.js`,
       ),
@@ -52,9 +97,19 @@ export const SharedDomFragments = {
         `${MERMAID_JS_RUNTIME}/svg_path_bounds.js`,
       ),
       RuntimeFragmentFactory.verbatim(
+        "svg-path-bounds-coordinate-groups.js",
+        `${MERMAID_JS_RUNTIME}/svg_path_bounds_coordinate_groups.js`,
+      ),
+
+      RuntimeFragmentFactory.verbatim(
         "dom-text-font-context.js",
         `${MERMAID_JS_RUNTIME}/dom_text_font_context.js`,
       ),
+      RuntimeFragmentFactory.verbatim(
+        "dom-text-font-context-relative-weights.js",
+        `${MERMAID_JS_RUNTIME}/dom_text_font_context_relative_weights.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim(
         "dom-text-fragment-layout.js",
         `${MERMAID_JS_RUNTIME}/dom_text_fragment_layout.js`,
@@ -63,6 +118,11 @@ export const SharedDomFragments = {
         "dom-text-run-lines.js",
         `${MERMAID_JS_RUNTIME}/dom_text_run_lines.js`,
       ),
+      RuntimeFragmentFactory.verbatim(
+        "dom-text-run-lines-direction.js",
+        `${MERMAID_JS_RUNTIME}/dom_text_run_lines_direction.js`,
+      ),
+
       RuntimeFragmentFactory.verbatim(
         "dom-svg-path-native.js",
         `${MERMAID_JS_RUNTIME}/dom_svg_path_native.js`,
@@ -79,6 +139,14 @@ export const SharedDomFragments = {
       RuntimeFragmentFactory.verbatim(
         "dom-text-measure.js",
         `${MERMAID_JS_RUNTIME}/dom_text_measure.js`,
+      ),
+      RuntimeFragmentFactory.verbatim(
+        "dom-text-measure-c4.js",
+        `${MERMAID_JS_RUNTIME}/dom_text_measure_c4.js`,
+      ),
+      RuntimeFragmentFactory.verbatim(
+        "dom-text-measure-unicode.js",
+        `${MERMAID_JS_RUNTIME}/dom_text_measure_unicode.js`,
       ),
     ];
   },

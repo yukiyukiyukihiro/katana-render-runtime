@@ -25,3 +25,9 @@ class SourceCases(ToolFingerprintFixture):
         with self.assertRaisesRegex(ValueError, "reviewed_source_changed"):
             inputs.reviewed_source_records(self.root)
         self.assertEqual(self.collect()["missReason"], "reviewed_source_changed")
+
+    def test_unreviewed_fingerprint_schema_is_rejected(self) -> None:
+        self.write("scripts/runtime-bundles/runtime-bundle-tool-fingerprint-schema.ts", b"new schema")
+        with self.assertRaisesRegex(ValueError, "reviewed_source_changed"):
+            inputs.reviewed_source_records(self.root)
+        self.assertEqual(self.collect()["missReason"], "reviewed_source_changed")

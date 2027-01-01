@@ -1,4 +1,6 @@
 from __future__ import annotations
+import producer_environment
+import worker_attempt_files
 
 import json
 import os
@@ -69,7 +71,7 @@ class WorkerRuntimeExecutionTest(unittest.TestCase):
     def test_attempt_binds_the_same_runtime_evidence_to_its_lifecycle(self) -> None:
         build = typed_producer.ArmBuildResult([], self.worker, gate.sha256(self.worker), {}, [])
         probe = host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))
-        with patch.object(producer, "await_quiet", return_value=probe), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=probe), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))):
             observed = producer.observe_worker_attempt(build, 0, 1, self.root / "fixture",
                 self.root / "report", self.root / "plan", 800, 600, 1, self.root,
@@ -110,9 +112,9 @@ class WorkerRuntimeExecutionTest(unittest.TestCase):
             if calls == 2:
                 raise OSError("post-observation failed")
             return original(path)
-        with patch.object(producer, "await_quiet", return_value=probe), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=probe), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_worker_runtime_identity", side_effect=identity):
+             patch.object(producer_environment, "_worker_runtime_identity", side_effect=identity):
             observed = producer.observe_worker_attempt(build, 0, 1, self.root / "fixture",
                 self.root / "report", self.root / "plan", 800, 600, 1, self.root,
                 self.environment, self.root / "logs", capture_runtime_execution=True)

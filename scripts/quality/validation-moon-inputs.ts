@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { MOON_OWNER_PARTS } from "./owned-input-paths";
 import { svgEngineProvenanceSources } from "./validation-fixture-playwright";
 import { write } from "./validation-fixture-writer";
 
 export const moonFixtureInputPaths = [
-  "scripts/quality/moon_cache_contract_test.py",
+  ...MOON_OWNER_PARTS,
   "scripts/quality/owned_python_owner_contract.py",
   "tests/fixtures/quality-cache/moon-cache-subject.test.ts",
   "tests/fixtures/quality-cache/moon-cache-subject.ts",

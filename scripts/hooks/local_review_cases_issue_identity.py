@@ -26,10 +26,10 @@ class IssueIdentityTest(unittest.TestCase):
                 return json.dumps(payload)
             return command(arguments, root, input_bytes)
 
-        with patch("local_review_state.command", side_effect=fake_command):
+        with patch("review_command_io.command", side_effect=fake_command):
             before = issue_context(Path.cwd(), [89])
         payload["updated_at"] = "after comment"
-        with patch("local_review_state.command", side_effect=fake_command):
+        with patch("review_command_io.command", side_effect=fake_command):
             self.assertEqual(before, issue_context(Path.cwd(), [89]))
 
     def test_github_origin_url_forms_share_the_same_issue_context(self) -> None:
@@ -73,7 +73,7 @@ class IssueIdentityTest(unittest.TestCase):
                         return json.dumps(response)
                     return command(arguments, cwd, input_bytes)
 
-                with patch("local_review_state.command", side_effect=real_git_mock_gh):
+                with patch("review_command_io.command", side_effect=real_git_mock_gh):
                     observed.append(issue_context(root, [89]))
                 self.assertEqual(len(gh_calls), 1)
                 self.assertEqual(gh_calls[0], ["gh", "api", "--hostname", "github.com", "repos/HiroyukiFuruno/katana-render-runtime/issues/89"])

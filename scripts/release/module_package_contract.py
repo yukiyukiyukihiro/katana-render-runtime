@@ -99,6 +99,24 @@ def html_bootstrap(files: Collection[str], read: Read) -> bytes:
     return join_bootstrap([read(path) for path in names])
 
 
+def repository_html_bootstrap(root: Path) -> bytes:
+    directory = root / RUNTIME / BOOTSTRAP
+    manifest_path = directory / "sources.list"
+    if not manifest_path.is_file():
+        raise ValueError("KRR DOM bootstrap manifest is missing")
+    manifest = manifest_path.read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != BOOTSTRAP_LIST_SHA:
+        raise ValueError("KRR DOM bootstrap source order is unreviewed")
+    names = manifest.decode("utf-8").splitlines()
+    parts = []
+    for name in names:
+        path = directory / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"KRR DOM bootstrap fragment is missing: {name}")
+        parts.append(path.read_bytes())
+    return join_bootstrap(parts)
+
+
 def verify_resource(root: Path, name: str, read: Read) -> None:
     expected = (root / RUNTIME / name).read_bytes()
     if not expected or read(name) != expected:
@@ -111,7 +129,10 @@ def verify_owner(root: Path, owner: str, files: Collection[str], read: Read) -> 
     if owner in BUNDLES:
         verify_bundles(BUNDLES[owner], read)
     if owner == HTML:
-        verify_resource(root, RESOURCES[owner], lambda _: html_bootstrap(files, read))
+        actual = html_bootstrap(files, read)
+        expected = repository_html_bootstrap(root)
+        if actual != expected:
+            raise ValueError(f"owned resource differs from KRR: {RESOURCES[owner]}")
     elif owner in RESOURCES:
         verify_resource(root, RESOURCES[owner], read)
     if owner == "katana-render-mermaid":

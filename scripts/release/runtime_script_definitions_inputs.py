@@ -16,11 +16,11 @@ REVIEWED = {
     "scripts/runtime-bundles/runtime-bundle-definitions.ts": "f6fb89d05da838b8344e819d4a2b3e1516d52f4f9770e5325c59c0cdbcc2973e",
     "crates/katana-render-runtime/src/markdown/diagram_runtime/source/mathjax/runtime_definition.ts": "cf14afd754ec08c404949f0198e5cb2ab9a53a1ad9b760af9f2326b351bcad73",
     "crates/katana-render-runtime/src/markdown/diagram_runtime/source/zenuml/runtime_definition.ts": "b401e9feb6bf87d2201fcfea980cec882149a7f973146f6e627521301bbead77",
-    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/mermaid/runtime_definition.ts": "227089b292f91475f21093c16eacc1fef532af751afe6eb01d7634e40b220ca2",
-    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/drawio/runtime_definition.ts": "24f2f5707c70030a1410dad4c4a90ce4d3fe9a267235b0b5dd46fa396620a3f6",
+    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/mermaid/runtime_definition.ts": "be783859f24a925b49fd2f3e37a1f8ed55a535458346a40d2d0535b18df83f83",
+    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/drawio/runtime_definition.ts": "5299bfb94684f44eb617e24a2fe87a8c2172963a020960f95890abbef8c7b171",
     "crates/katana-render-runtime/src/markdown/diagram_runtime/source/mermaid/runtime_entrypoint.ts": "8456e1d975a1c3eef4dd3ab542e1c2802b289f3d87b20715ee7d3cc9a4d97296",
-    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/shared/runtime_bundle.ts": "bb86941face8d5cab3d9d7c30aaaf5559527b45c69b720f820544588bc3c0a2f",
-    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/shared/dom_fragments.ts": "8eea2f6979ca58c88bac6d56854468c06ff2822c199f53376091b0653bb86564",
+    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/shared/runtime_bundle.ts": "300f0dea363397cb845b45666570e6431237b4a12c41627e6ca0a84d0303daa1",
+    "crates/katana-render-runtime/src/markdown/diagram_runtime/source/shared/dom_fragments.ts": "49f44c0edde376b9c8ccebfcc119372dfb7237951132ec70a5caee7b812d40e6",
 }
 COLLECTOR = {
     "scripts/runtime-bundles/runtime-unused-import-scan.ts": "c63b737b53103dddf77fa404da6db711573f26e380677d6e18bb7fc4a3b53a61",

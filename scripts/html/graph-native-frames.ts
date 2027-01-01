@@ -47,7 +47,7 @@ export function nativeFrameCaptureCall(
   module: Record<string, unknown>,
   context: SourceCodeContext | undefined,
 ): Record<string, unknown> | undefined {
-  if (context?.name !== "scripts/mermaid/native-frame-evidence.ts") return undefined;
+  if (context?.name !== "scripts/mermaid/native-frame-evidence-capture-row.ts") return undefined;
   const capture = functionNamed(module, "captureRow");
   if (!capture) return undefined;
   const calls = astNodes(capture).filter(

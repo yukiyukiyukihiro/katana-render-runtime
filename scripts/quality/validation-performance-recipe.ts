@@ -52,17 +52,12 @@ export function performanceHarnessFixture(): string {
   const actual = path.resolve(import.meta.dir, "../..");
   write(root, performanceManifest, fs.readFileSync(path.join(actual, performanceManifest), "utf8"));
   write(root, `${performanceRoot}/src/main.rs`, "fn main() {}\n");
-  write(
-    root,
-    "scripts/build/cargo_capacity_guard.py",
-    String.raw`# 固定CLI辺だけを検査するmetadata fixture。
-COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX = (
-    r"(^|[/\\])scripts[/\\]html[/\\]performance-harness[/\\]src[/\\]"
-    r"([^/\\]+[/\\])*[^/\\]+(_tests|_test_support)\.rs$"
-)
-`,
-  );
   for (const source of [
+    "scripts/build/cargo_capacity_guard.py",
+    "scripts/build/capacity_policy.py",
+    "scripts/build/capacity_coverage.py",
+    "scripts/build/capacity_coverage_selection.py",
+    "scripts/build/capacity_run_ownership.py",
     "scripts/build/initialize_ci_capacity_state.py",
     "scripts/hooks/local_review_state.py",
     "scripts/hooks/local_review_lock.py",
@@ -132,6 +127,26 @@ export function validationPerformanceRecipe(): void {
         path: "capacity-admission",
       }),
     );
+  });
+
+  test.each([
+    ["capacity_run_ownership.py", "job.coverage = coverage_selection("],
+    ["capacity_policy.py", "(_tests|_test_support)"],
+    ["capacity_coverage.py", "from capacity_policy import"],
+    ["capacity_coverage_selection.py", "re.search(COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX,"],
+    ["cargo_capacity_guard.py", "from capacity_coverage import"],
+  ])("coverage binds the reviewed filter through %s", (name, fragment) => {
+    const root = performanceHarnessFixture();
+    const file = `scripts/build/${name}`;
+    const expected = expect.objectContaining({
+      code: "performance-harness-recipe-unverified",
+      path: "COVERAGE_TEST_ONLY_IGNORE_FILENAME_REGEX",
+    });
+    expect(inspectStandalonePerformanceRoute(root).issues).not.toContainEqual(expected);
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    expect(source).toContain(fragment);
+    write(root, file, source.replace(fragment, "changed"));
+    expect(inspectStandalonePerformanceRoute(root).issues).toContainEqual(expected);
   });
 
   test("performance Clippy requires admission after each arm", () => {

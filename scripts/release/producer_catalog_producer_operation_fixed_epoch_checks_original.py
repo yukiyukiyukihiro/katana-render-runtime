@@ -1,4 +1,10 @@
 from __future__ import annotations
+import measurement_command
+import producer_catalog
+import producer_context
+import producer_flow
+import producer_reference
+import producer_source
 
 import platform
 import sys
@@ -48,11 +54,11 @@ class CatalogProducerOperationTestFixedEpochChecksOriginalCases(CatalogProducerO
                     with patch.object(platform, "system", return_value="Darwin"), \
                          patch.object(platform, "machine", return_value="arm64"), \
                          patch.object(load_validation, "require_current_cpu_observer_sources"), \
-                         patch.object(producer, "load_catalog_conditions", return_value=([], {}, {}, None)), \
+                         patch.object(producer_catalog, "load_catalog_conditions", return_value=([], {}, {}, None)), \
                          patch.object(remote_evidence, "validate_fixed_epoch_candidate_origin"), \
                          patch_evidence(gate, "Bundle", return_value=bundle), \
-                         patch.object(producer, "_live_checkout", side_effect=marker) as live, \
-                         patch.object(producer, "_measurement_command") as measurement:
+                         patch.object(producer_context, "_live_checkout", side_effect=marker) as live, \
+                         patch.object(measurement_command, "_measurement_command") as measurement:
                         with self.assertRaisesRegex(ValueError, expected):
                             producer.produce(root, root / "tmp/output", catalog_manifest_path=root / "catalog",
                                 reference_parent_wrapper=root / "baseline",
@@ -74,7 +80,7 @@ class CatalogProducerOperationTestFixedEpochChecksOriginalCases(CatalogProducerO
                 "--capacity-binding-sha256", "h" * 64, "--catalog-plan", str(manifest),
                 "--reference-parent-wrapper", str(wrapper),
                 "--reference-parent-wrapper-sha256", "i" * 64,
-            ]), patch.object(producer, "produce") as run:
+            ]), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(
                 root, output, capacity, "h" * 64, manifest,
@@ -90,13 +96,13 @@ class CatalogProducerOperationTestFixedEpochChecksOriginalCases(CatalogProducerO
             with patch.object(platform, "system", return_value="Darwin"), \
                  patch.object(platform, "machine", return_value="arm64"), \
                  patch.object(load_validation, "require_current_cpu_observer_sources"), \
-                 patch.object(producer, "_make_git_query", return_value=lambda *_args: ""), \
-                 patch.object(producer, "source", return_value=initial), \
-                 patch.object(producer, "load_catalog_conditions",
+                 patch.object(producer_source, "_make_git_query", return_value=lambda *_args: ""), \
+                 patch.object(producer_source, "source", return_value=initial), \
+                 patch.object(producer_catalog, "load_catalog_conditions",
                               return_value=(None, None, None, None)), \
-                 patch.object(producer, "load_reference_parent",
+                 patch.object(producer_reference, "load_reference_parent",
                               side_effect=ValueError("reference parent rejected")), \
-                 patch.object(producer, "_measurement_command") as command:
+                 patch.object(measurement_command, "_measurement_command") as command:
                 with self.assertRaisesRegex(ValueError, "reference parent rejected"):
                     producer.produce(
                         root, root / "tmp/evidence", root / "capacity.json", "j" * 64,

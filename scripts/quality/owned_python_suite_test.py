@@ -1,7 +1,9 @@
 """分割したPythonテストの入口の欠落と置換を拒否する。"""
 import unittest
+from unittest.mock import patch
 
 from owned_python_suite import test_owners
+from owned_python_suites import EXACT_MODULES, GROUPS, REQUIRED_OWNER_ENTRIES
 
 ENTRY = "scripts/mermaid/native_cli_build_producer_test.py"
 PART = "scripts/mermaid/native_build_cases_part.py"
@@ -36,6 +38,45 @@ DEBUG_INPUT = {
 
 
 class PythonSuiteTest(unittest.TestCase):
+    def test_known_split_tests_have_narrow_entrypoint_registration(self) -> None:
+        self.assertEqual(
+            {path: GROUPS[entry] for path, entry in REQUIRED_OWNER_ENTRIES.items()},
+            {
+                "scripts/release/local_macos_preallocation_test.py": "local_macos_preallocation_",
+                "scripts/release/native_coverage_reuse_test.py": "native_coverage_reuse_",
+                **{
+                    "scripts/release/epoch_reuse_worker.py": "epoch_reuse_",
+                    "scripts/release/epoch_reuse_capacity.py": "epoch_reuse_",
+                    "scripts/release/epoch_reuse_context.py": "epoch_reuse_",
+                    "scripts/release/epoch_reuse_transport.py": "epoch_reuse_",
+                    "scripts/release/release_history_cases.py": "release_target_cases_",
+                    "scripts/release/release_manifest_cases.py": "release_target_cases_",
+                    "scripts/release/release_squash_cases.py": "release_target_cases_",
+                    "scripts/release/release_transition_cases.py": "release_target_cases_",
+                },
+            },
+        )
+        self.assertEqual(
+            EXACT_MODULES["verify_release_target_test"],
+            {
+                "release_case", "release_history_cases", "release_manifest_cases",
+                "release_rejected_trees", "release_squash_cases", "release_transition_cases",
+            },
+        )
+
+    def test_missing_known_registration_is_rejected(self) -> None:
+        sources = {
+            "scripts/release/html_performance_epoch_reuse_test.py": (
+                "from epoch_reuse_worker import Cases\nclass Entry(Cases): pass"
+            ),
+            "scripts/release/epoch_reuse_worker.py": (
+                "import unittest\nclass Cases(unittest.TestCase):\n def test_case(self): pass"
+            ),
+        }
+        with patch.dict(GROUPS, {}, clear=True):
+            _owners, broken = test_owners(sources)
+        self.assertIn("scripts/release/epoch_reuse_worker.py", broken)
+
     def test_entry_includes_the_complete_import_chain(self) -> None:
         links, broken = test_owners(INPUT)
         self.assertFalse(broken)

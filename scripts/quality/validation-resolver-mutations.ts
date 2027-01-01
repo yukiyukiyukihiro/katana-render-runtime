@@ -1,7 +1,7 @@
 export const resolverMutations = [
   [
     "CLI shadow resolver",
-    "scripts/mermaid/diagram-update.ts",
+    "scripts/mermaid/diagram-update-cli-options.ts",
     "    const assetInputs = resolveOfficialRendererAssetInputs(",
     "    const resolveOfficialRendererAssetInputs = () => ({mermaidJs: '/forged-mermaid.js', mermaidZenumlJs: '/forged-zenuml.js'});\n    const assetInputs = resolveOfficialRendererAssetInputs(",
   ],
@@ -19,7 +19,7 @@ export const resolverMutations = [
   ],
   [
     "CLI unreachable resolver",
-    "scripts/mermaid/diagram-update.ts",
+    "scripts/mermaid/diagram-update-cli-options.ts",
     "    const assetInputs = resolveOfficialRendererAssetInputs(",
     "    throw new Error('dead input selection');\n    const assetInputs = resolveOfficialRendererAssetInputs(",
   ],

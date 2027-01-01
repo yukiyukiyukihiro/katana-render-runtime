@@ -1,4 +1,7 @@
 from __future__ import annotations
+import measurement_command
+import producer_catalog
+import producer_flow
 
 import json
 import io
@@ -61,7 +64,7 @@ class CatalogProducerOperationTestCatalogPairManifestKeepsCases(CatalogProducerO
                  "--capacity-binding-sha256", "a" * 64,
              ]), \
              patch.object(sys, "stderr", io.StringIO()), \
-             patch.object(producer, "produce") as run:
+             patch.object(producer_flow, "produce") as run:
             with self.assertRaises(SystemExit) as caught:
                 producer.main()
         self.assertEqual(caught.exception.code, 2)
@@ -71,7 +74,7 @@ class CatalogProducerOperationTestCatalogPairManifestKeepsCases(CatalogProducerO
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output = root / "tmp/evidence"
-            with patch.object(producer, "_measurement_command") as run:
+            with patch.object(measurement_command, "_measurement_command") as run:
                 with self.assertRaisesRegex(ValueError, "catalog capture manifest required"):
                     producer.produce(root, output)
             run.assert_not_called()
@@ -84,8 +87,8 @@ class CatalogProducerOperationTestCatalogPairManifestKeepsCases(CatalogProducerO
                   patch.object(platform, "machine", return_value="arm64"),
                   patch.object(load_validation, "require_current_cpu_observer_sources",
                                side_effect=ValueError("CPU observer source differs")),
-                  patch.object(producer, "load_catalog_conditions") as catalog,
-                  patch.object(producer, "_measurement_command") as command):
+                  patch.object(producer_catalog, "load_catalog_conditions") as catalog,
+                  patch.object(measurement_command, "_measurement_command") as command):
                 with self.assertRaisesRegex(ValueError, "CPU observer source differs"):
                     producer.produce(root, root / "tmp/evidence", catalog_manifest_path=root / "catalog.json")
             catalog.assert_not_called()
@@ -96,7 +99,7 @@ class CatalogProducerOperationTestCatalogPairManifestKeepsCases(CatalogProducerO
             root, output, capacity, manifest = self._catalog_cli_fixture(temporary)
             with patch.object(sys, "argv", self._catalog_cli_argv(
                 root, output, capacity, manifest, "b" * 64,
-            )), patch.object(producer, "produce") as run:
+            )), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(root.resolve(), output.resolve(), capacity,
                                         "b" * 64, manifest.resolve())
@@ -106,7 +109,7 @@ class CatalogProducerOperationTestCatalogPairManifestKeepsCases(CatalogProducerO
             root, output, capacity, manifest = self._catalog_cli_fixture(temporary)
             with patch.object(sys, "argv", self._catalog_cli_argv(
                 root, output, capacity, manifest, "d" * 64, "--diagnostic-only",
-            )), patch.object(producer, "produce") as run:
+            )), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(root, output, capacity, "d" * 64, manifest,
                                         _allow_catalog_diagnostic=True)

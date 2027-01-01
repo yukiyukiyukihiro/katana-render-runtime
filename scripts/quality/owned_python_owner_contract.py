@@ -16,7 +16,7 @@ LIMITATIONS = [
 
 
 # 実 owner のレビュー済み AST。更新には owner のレビューと実回帰が必要。
-OWNER_AST_SHA256 = "c7f798597124bff52d45689c0f13bdafeeb9167dca91facf920c51c416e485a1"
+OWNER_AST_SHA256 = "3f6f36afe2792c2e35549dc56e1f54506a012ce7cf4b25e431b77c476d398aff"
 SCHEDULER_LEAVES = {
     "biome": "biome-run",
     "runtime-asset-script-test": "runtime-asset-script-aggregate-run",
@@ -62,7 +62,7 @@ def _owner_ast_shape(value: object) -> object:
 def _main_owner_is_supported(source: str) -> bool:
     try:
         normalized = json.dumps(
-            _owner_ast_shape(ast.parse(source)),
+            [_owner_ast_shape(ast.parse(part)) for part in source.split("\n# --- moon owner module ---\n")],
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=True,

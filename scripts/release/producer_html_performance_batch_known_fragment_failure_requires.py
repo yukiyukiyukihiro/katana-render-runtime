@@ -1,4 +1,5 @@
 from __future__ import annotations
+import measurement_command
 
 import time
 from unittest.mock import patch
@@ -128,7 +129,7 @@ class HtmlPerformanceBatchUnitTestsKnownFragmentFailureRequiresCases(HtmlPerform
         build = producer.ArmBuildResult([], binary, gate.sha256(binary), {}, [])
         with patch.object(time, "monotonic", return_value=2.0), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command") as command:
+             patch.object(measurement_command, "_measurement_command") as command:
             with self.assertRaises(producer.BatchBudgetExhausted):
                 producer.observe_worker_attempt(
                     build, 0, 1, self.root / "fixture.html", self.root / "report.json",

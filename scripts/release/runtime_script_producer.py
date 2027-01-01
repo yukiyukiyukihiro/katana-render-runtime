@@ -1,17 +1,12 @@
 """Run one fixed Bun runtime-script producer and commit its receipt."""
-
 from __future__ import annotations
+import script_producer_files
 
 import json
-import os
 import secrets
-import stat
 import subprocess
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
-
 import native_coverage_local_anchor as anchor
 import runtime_script_interrupt as interrupt
 import runtime_script_junit as junit
@@ -20,125 +15,16 @@ import runtime_script_junit_publish as junit_publish
 import runtime_script_profiles as profiles
 import runtime_script_recipe as recipe_reader
 import runtime_script_result as result
-
-
-@dataclass(frozen=True)
-class RuntimeScriptRun:
-    producer: str
-    identity_sha256: str
-    epoch: str
-    process_exit: int
-    raw_log_directory: str
-    receipt_path: str
-    reports: tuple[tuple[str, bytes], ...]
-
-
-class RuntimeScriptProducerError(RuntimeError):
-    """Raised when a fixed runtime-script producer cannot be trusted."""
-
-
-_MAX_FAILED_CASES = 8
-_MAX_IDENTIFIER_LENGTH = 160
-_MAX_FAILURE_PROJECTION_LENGTH = 2048
-
-
-def _ensure_directory(path: Path) -> None:
-    missing: list[Path] = []
-    current = path
-    while not current.exists():
-        missing.append(current)
-        current = current.parent
-    for component in reversed(missing):
-        component.mkdir(mode=0o700)
-    current = path
-    while True:
-        metadata = current.lstat()
-        if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
-            raise RuntimeScriptProducerError("runtime-script directory is not private")
-        if current == current.parent:
-            break
-        current = current.parent
-    if stat.S_IMODE(path.lstat().st_mode) != 0o700:
-        raise RuntimeScriptProducerError("runtime-script directory is not private")
-
-
-def _new_directory(parent: Path) -> Path:
-    _ensure_directory(parent)
-    for _ in range(16):
-        candidate = parent / f"run-{secrets.token_hex(12)}"
-        try:
-            candidate.mkdir(mode=0o700)
-        except FileExistsError:
-            continue
-        return candidate
-    raise RuntimeScriptProducerError("runtime-script raw log directory unavailable")
-
-
-def _lease(repo: Path, producer: str) -> tuple[Path, int, int]:
-    directory = repo / "tmp" / "quality" / "runtime-script-results"
-    _ensure_directory(directory)
-    path = directory / f".{producer}.lease"
-    try:
-        descriptor = os.open(
-            path,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-            0o600,
-        )
-    except FileExistsError as error:
-        raise RuntimeScriptProducerError("same runtime-script profile is already running") from error
-    except OSError as error:
-        raise RuntimeScriptProducerError("runtime-script lease unavailable") from error
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(f"producer={producer}\n".encode())
-        stream.flush()
-        os.fsync(stream.fileno())
-    metadata = path.stat()
-    return path, metadata.st_dev, metadata.st_ino
-
-
-def _release_lease(path: Path, device: int, inode: int) -> None:
-    try:
-        metadata = path.lstat()
-    except FileNotFoundError:
-        return
-    if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode) or metadata.st_dev != device or metadata.st_ino != inode:
-        raise RuntimeScriptProducerError("runtime-script lease changed before release")
-    path.unlink()
-
-
-def _write_exclusive(path: Path, data: bytes) -> None:
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-        0o600,
-    )
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
-        stream.flush()
-        os.fsync(stream.fileno())
-
-
-def _open_raw(path: Path) -> BinaryIO:
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-        0o600,
-    )
-    return os.fdopen(descriptor, "wb")
-
-
-def _expected_files(argv: tuple[str, ...], producer: str) -> tuple[str, ...]:
-    if argv[: len(recipe_reader.TEST_PREFIX)] != recipe_reader.TEST_PREFIX:
-        raise RuntimeScriptProducerError("unsupported Bun producer command")
-    files = argv[len(recipe_reader.TEST_PREFIX) :]
-    if not files or any(
-        not profiles.is_supported_test_path(path, producer) for path in files
-    ):
-        raise RuntimeScriptProducerError("Bun producer test inventory is unsupported")
-    expected = profiles.fixed_profile_test_path(producer)
-    if expected is not None and tuple(files) != (expected,):
-        raise RuntimeScriptProducerError("Bun producer test inventory does not match profile")
-    return tuple(path.removeprefix("./") for path in files)
+from script_producer_files import (
+    RuntimeScriptProducerError as RuntimeScriptProducerError,
+    RuntimeScriptRun as RuntimeScriptRun, _ensure_directory as _ensure_directory,
+    _expected_files as _expected_files, _lease as _lease, _release_lease as _release_lease,
+    _write_exclusive as _write_exclusive,
+)
+from script_producer_files import (
+    _MAX_FAILED_CASES, _MAX_FAILURE_PROJECTION_LENGTH, _MAX_IDENTIFIER_LENGTH,
+    _new_directory, _open_raw,
+)
 
 
 def _failed_case_projection(
@@ -203,7 +89,7 @@ def run_runtime_script(
     except result.RuntimeScriptResultError as error:
         raise RuntimeScriptProducerError(str(error)) from error
     interrupt.raise_if_interrupted()
-    lease_path, lease_device, lease_inode = _lease(repo, producer)
+    lease_path, lease_device, lease_inode = script_producer_files._lease(repo, producer)
     try:
         epoch = anchor.prepare(repo, producer, identity_sha256)
         if epoch is None or not anchor.begin_runtime_script(repo, producer, identity_sha256, epoch):
@@ -213,7 +99,7 @@ def run_runtime_script(
         )
     except BaseException:
         try:
-            _release_lease(lease_path, lease_device, lease_inode)
+            script_producer_files._release_lease(lease_path, lease_device, lease_inode)
         except OSError:
             pass
         raise
@@ -222,7 +108,7 @@ def run_runtime_script(
             repo / "tmp" / "quality" / "runtime-script-results" / "raw"
         )
     except BaseException:
-        _release_lease(lease_path, lease_device, lease_inode)
+        script_producer_files._release_lease(lease_path, lease_device, lease_inode)
         raise
     process_exit = 0
     reaped = True
@@ -304,4 +190,4 @@ def run_runtime_script(
         )
     finally:
         if reaped:
-            _release_lease(lease_path, lease_device, lease_inode)
+            script_producer_files._release_lease(lease_path, lease_device, lease_inode)

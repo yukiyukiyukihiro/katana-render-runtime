@@ -1,4 +1,5 @@
 from __future__ import annotations
+import review_parameters
 
 import os
 import signal
@@ -54,7 +55,7 @@ class ProcessCompletionTest(unittest.TestCase):
             root = Path(temporary)
             diagnostic = root / "stderr.log"
             script = "import sys,time; print('partial review', file=sys.stderr, flush=True); time.sleep(10)"
-            with patch.object(local_review, "REVIEW_TIMEOUT_SECONDS", 0.2):
+            with patch.object(review_parameters, "REVIEW_TIMEOUT_SECONDS", 0.2):
                 with self.assertRaises(subprocess.TimeoutExpired):
                     local_review.run_review_process([sys.executable, "-c", script], root, dict(os.environ), "review", diagnostic)
             self.assertIn("partial review", diagnostic.read_text())

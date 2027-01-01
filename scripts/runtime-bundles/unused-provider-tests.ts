@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { rendererSources } from "./official-browser-callbacks";
 import { inspectOfficialUnusedCallbacks, verifyUnusedSources } from "./runtime-unused-contexts";
 import { browserContext, browserPrograms, browserRaw, browserRoot } from "./unused-browser-fixture";
 import { diagnosticAt } from "./unused-source-fixture";
@@ -6,17 +7,17 @@ import { diagnosticAt } from "./unused-source-fixture";
 export function unusedProviderTests(): void {
   test("official browser provider order and callback modes retain actual producer programs", () => {
     const providers = browserPrograms.filter((program) => program.role === "provider");
-    expect(providers).toHaveLength(26);
+    expect(providers).toHaveLength(30);
     expect(providers[0]?.sourcePath.endsWith("/svg_transform_bounds.js")).toBe(true);
     expect(providers[1]?.sourcePath.endsWith("/dom_text_metrics.js")).toBe(true);
     expect(providers[2]?.sourcePath.endsWith("/svg_bounds_attrs.js")).toBe(true);
-    expect(providers[25]?.sourcePath.endsWith("/mermaid_zenuml_bridge.js")).toBe(true);
+    expect(providers[29]?.sourcePath.endsWith("/mermaid_zenuml_bridge.js")).toBe(true);
     const physicalProviders = [...browserRaw].filter(([sourcePath]) =>
       sourcePath.startsWith(
         "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/",
       ),
     );
-    expect(physicalProviders).toHaveLength(32);
+    expect(physicalProviders).toHaveLength(36);
     expect(physicalProviders.filter(([, source]) => source.code.length === 0)).toHaveLength(6);
     expect(providers.every((program) => program.start < program.end)).toBe(true);
     expect(providers.map((program) => program.sourcePath)).toEqual(
@@ -26,14 +27,14 @@ export function unusedProviderTests(): void {
     );
     const callbacks = browserPrograms.filter((program) => program.role === "callback");
     expect(callbacks).toHaveLength(7);
-    expect(callbacks.map((program) => program.mode)).toEqual([
-      "both",
-      "owned-reference",
-      "both",
-      "both",
-      "owned-reference",
-      "strictVendorOriginal",
-      "owned-reference",
+    expect(callbacks.map(({ sourcePath, mode }) => [sourcePath.split("/").at(-1), mode])).toEqual([
+      ["official-renderer-install-svg-transform-bounds.ts", "owned-reference"],
+      ["official-renderer-install-svg-transform-bounds.ts", "both"],
+      ["official-renderer-capture.ts", "both"],
+      ["official-renderer-capture.ts", "owned-reference"],
+      ["official-renderer-render-svg.ts", "owned-reference"],
+      ["official-renderer-render-vendor-original-svg.ts", "strictVendorOriginal"],
+      ["official-renderer-determinism.ts", "both"],
     ]);
     expect(
       callbacks.every(
@@ -43,7 +44,7 @@ export function unusedProviderTests(): void {
     ).toBe(true);
     expect(browserContext.stages).toEqual(["assembled"]);
     expect(browserContext.codeBytesEqual).toBe(false);
-    expect(browserContext.origin.coverage("assembled")).toHaveLength(32);
+    expect(browserContext.origin.coverage("assembled")).toHaveLength(36);
     verifyUnusedSources(browserRoot, browserRaw);
   });
 
@@ -71,7 +72,7 @@ export function unusedProviderTests(): void {
       diagnosticAt(code, at, marker.length),
       "assembled",
     );
-    expect(origin.sourcePath).toBe("scripts/mermaid/official-renderer.ts");
+    expect(origin.sourcePath).toBe(rendererSources[0]);
     expect(browserRaw.get(origin.sourcePath)?.code.slice(origin.start, origin.end)).toBe(marker);
     expect(() =>
       browserContext.origin.resolve(diagnosticAt(code, at, marker.length), "normalized"),
@@ -83,11 +84,11 @@ export function unusedProviderTests(): void {
   });
 
   test("known standalone SVG bridge stays outside the callback inventory", () => {
-    const code = browserRaw.get("scripts/mermaid/official-renderer.ts")?.code;
+    const code = browserRaw.get(rendererSources[0])?.code;
     if (!code) throw new Error("missing actual producer");
-    const callbacks = inspectOfficialUnusedCallbacks("scripts/mermaid/official-renderer.ts", code);
+    const callbacks = inspectOfficialUnusedCallbacks(rendererSources[0], code);
     expect(code).toContain("installSvgTransformBoundsBridge");
-    expect(callbacks).toHaveLength(6);
+    expect(callbacks).toHaveLength(2);
     expect(callbacks.every((callback) => callback.method.length > 0)).toBe(true);
   });
 }

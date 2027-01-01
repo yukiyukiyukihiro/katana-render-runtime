@@ -5,7 +5,7 @@ import { resolveOfficialRendererAssetInputs } from "../mermaid/official-renderer
 export const strictRegistrationMutations = [
   [
     "missing CLI resolver import",
-    "scripts/mermaid/diagram-update.ts",
+    "scripts/mermaid/diagram-update-cli-options.ts",
     'import { resolveOfficialRendererAssetInputs } from "./official-renderer-asset-inputs";',
     "",
   ],
@@ -17,7 +17,7 @@ export const strictRegistrationMutations = [
   ],
   [
     "missing CLI resolver call",
-    "scripts/mermaid/diagram-update.ts",
+    "scripts/mermaid/diagram-update-cli-options.ts",
     "const assetInputs = resolveOfficialRendererAssetInputs(",
     "const assetInputs = otherResolver(",
   ],

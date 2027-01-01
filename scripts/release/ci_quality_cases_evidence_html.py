@@ -7,6 +7,7 @@ import zipfile
 from functools import partial
 from ci_quality_cases_evidence_base import MODULE, REPOSITORY, BASE, HEAD, HEAD_REF, ARTIFACTS_PATH, ARTIFACT_URL, mapping_field, sequence_field, mapping_item, fixture_download, payloads
 from ci_quality_cases_evidence_support import SequenceFetcher
+from ci_evidence_policy import _validate_inputs
 
 
 class HtmlPhaseArtifactTests(unittest.TestCase):
@@ -47,4 +48,4 @@ class HtmlPhaseArtifactTests(unittest.TestCase):
 
     def test_only_the_explicit_release95_branch_bypasses_the_release_version_branch_shape(self) -> None:
         with self.assertRaisesRegex(MODULE.EvidenceError, "stable release branch"):
-            MODULE._validate_inputs(REPOSITORY, 90, BASE, HEAD, "release/html-fidelity-other")
+            _validate_inputs(REPOSITORY, 90, BASE, HEAD, "release/html-fidelity-other")

@@ -119,26 +119,52 @@ export function bindExternalCall(
 }
 
 export const HOST_EVIDENCE_SOURCE_AST_SHA256: Record<string, string | readonly string[]> = {
+  "scripts/runtime-bundles/runtime-rust-facts-host-freshness-cases-process-platform-win32-just.ts":
+    "0fede421a1a393843206c4270fde4be0015fe4115334135b1c75ff8959e29670",
+  "scripts/runtime-bundles/runtime-rust-facts-host-freshness-cases-symlink-hardlink-copy-system.ts":
+    "d07fb21e4eabeca77f5780f451549be7ac9ee9869beaced6b68ba5445ddd9c99",
+  "scripts/runtime-bundles/runtime-rust-facts-host-freshness-fixture-tool-proxy.ts":
+    "c2ee44b5cc4f67e837d0565c046c87a0327391d92f50ea5e7a0a4c5d1a0dbcc5",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-diagnostic-configuration.ts":
+    "5fd7a2644372551ca77f5c12e56f786b894bb54e2e921240631671e0fcebf14b",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-inputs-math-jax-tool-record.ts":
+    "e7731b90dcd8fc4267d0713c5f55ba21224ce8e53f3de630a2696b16d6e8009b",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-cases-map-source-map-asset.ts":
+    "54a7c16190135ddfcb244961424c191540d8b568ca8e2429fde76b29001600c9",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-cases-math-jax-executable-pins.ts":
+    "b718dcd72dcbf2fc949b0025c7081a34931866f54775c8637db7f9d48a78ea74",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-fixture-current-receipt.ts":
+    "133820cd4cb35d4951aa9d77bfed73ca934c1c23640262f475e6bfb0ec728440",
+  "scripts/runtime-bundles/runtime-mathjax-audit-evidence-fixture-mutations.ts":
+    "18efd5e68504534d56f63c7181453a72c8ff5e9cbca3249d8161cb310a6dda00",
+  "scripts/runtime-bundles/runtime-rust-facts-host-input-differences.ts":
+    "de652fc83813cdbe5e729eedc56406a943ebf00f1eb6ff55452a96e2d6600b21",
+  "scripts/runtime-bundles/runtime-rust-facts-host-fingerprint.ts":
+    "9ac963834f933ca182d1c2838b009728b86b9d557efdd185f0bdc49914fb1a20",
+  "scripts/runtime-bundles/runtime-rust-facts-host-protocol-inputs-schema.ts":
+    "4f68d10834f224ce393bb334a850a3398534c237eb38bb2e9101fe07c5f1b84a",
+  "scripts/runtime-bundles/runtime-rust-facts-host-protocol-artifact-path.ts":
+    "550400a0da51bd51764f30a73a6acebfeebff931c939dcb0debb7543f453eee6",
+  "scripts/runtime-bundles/runtime-rust-facts-host-protocol-publish-binary.ts":
+    "fed70b8678ec05eae822e8f55f8ec5875075477d7df039f56f1d8e6fea3e9036",
+  "scripts/runtime-bundles/runtime-rust-facts-host-prepare.ts":
+    "87190820c059adf06c07bca02ff26d1faf1df7cdb90fdfa7bae3a139d19dad78",
   "scripts/runtime-bundles/runtime-unused-native-width-hash.ts":
-    "87c8d1d68c8b1237f6b0c359a62565df6e6f03bc5c997fef1f684dba776b941f",
-  "scripts/runtime-bundles/runtime-rust-facts-host.ts": [
-    "2061efe1c89dbba078fba37fbebfd8cb90bfb562b9b312933b02c0e16343f21a",
-    "44853e4e8df1cfa6078c1024b409d599f8c0c2e390f563b066cb820c82175988",
-  ],
+    "fc7a4287a12ac61d4942a7a81e752b0b9cb1a81e158198b18dd78781a3b4fc65",
+  "scripts/runtime-bundles/runtime-rust-facts-host.ts":
+    "360927cbf52b32790bf0a943521e9e305b7ce151489242ccac07c356bf5dae64",
   "scripts/runtime-bundles/runtime-rust-facts-host-inputs.ts":
-    "5c5d33ffd28ade53c6826c5d6701ee2e0b5fd0a0c53be31004e4eed9cd7ce466",
+    "d2899d4eef465b456eef347d42d249cd49e149ae3ac037891ee27226afc45c64",
   "scripts/runtime-bundles/runtime-rust-facts-host-metadata.ts":
     "487d4cedf7cf10a522f10a4a1a5935dbf29b749b0cb8d13e0488565d7e001d4c",
   "scripts/runtime-bundles/pre-split-mathjax-facts.ts":
     "1dba40f1679abf5cf5b210b665471e360feec8b50b36166343e64741b7af62fa",
-  "scripts/runtime-bundles/runtime-rust-facts-host-protocol.ts": [
-    "344dcff1107ae20df8a5a7aa75403b76980b2975e55eb22d26150ad44a87d238",
-    "bbcf3d61a04e5ccebaf7ec759d0e2a78d20e8ee8d097e885f3896083546a4ad6",
-  ],
+  "scripts/runtime-bundles/runtime-rust-facts-host-protocol.ts":
+    "20b7cfe766eaa9ecbe42224ecb26a553048ff51ee231667f8a7856d66372823a",
   "scripts/runtime-bundles/runtime-mathjax-audit-evidence.ts":
-    "4484139b289df41f69436936caa5a09477a132822f25b9c35dd68282332dadca",
+    "bcf09bc8c510e2e4ea6aa4bfc940c133aa47e576c1520e3a1955714b0f11fa83",
   "scripts/runtime-bundles/runtime-mathjax-audit-evidence-inputs.ts":
-    "8e3c0de23f105aa01b239c4a19435d3519b4a06aa729dcad76849d74024e0486",
+    "f11197df99ebacbda5fc38811ba92926daa3951530a68a862d71b4b2c9164d27",
   "scripts/runtime-bundles/runtime-unused-import-scan.ts":
     "fb40e604fd7b9063f066fd70f5029fec5210eac638a2f74b8777279a4d2c55c8",
   "scripts/runtime-bundles/runtime-mathjax-audit-evidence-producer.ts":

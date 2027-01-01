@@ -1,4 +1,6 @@
 from __future__ import annotations
+import review_repository
+import review_snapshot
 
 import json
 import os
@@ -28,7 +30,10 @@ class JustOverridesTest(unittest.TestCase):
             (root / "Cargo.toml").write_text('[package]\nversion = "0.4.22"\n')
             hooks = root / "scripts" / "hooks"
             hooks.mkdir(parents=True)
-            for dependency in ("local_review_state.py", "release_self_review_gate.py"):
+            for dependency in (
+                "local_review_state.py", "release_self_review_gate.py",
+                "review_command_io.py", "review_repository.py", "review_snapshot.py",
+            ):
                 shutil.copyfile(repository / "scripts/hooks" / dependency, hooks / dependency)
             cache_script = root / "scripts" / "plantuml" / "cache-dir.sh"
             cache_script.parent.mkdir()
@@ -73,7 +78,7 @@ class JustOverridesTest(unittest.TestCase):
     def test_effective_gate_settings_invalidate_receipt_and_defaults_reuse(self) -> None:
         root = Path(__file__).resolve().parents[2]
         args = Namespace(base="origin/master", requirements=None)
-        with patch.object(local_review, "source_snapshot", return_value=inputs()["source"]), patch.object(local_review, "issue_context", return_value=inputs()["issues"]):
+        with patch.object(review_snapshot, "source_snapshot", return_value=inputs()["source"]), patch.object(review_repository, "issue_context", return_value=inputs()["issues"]):
             with patch.dict(os.environ, {"PATH": os.environ["PATH"], "CI": "true"}, clear=True):
                 baseline = local_review.build_inputs(root, args, [89])
             for name, changed in [("COVERAGE_MIN_LINES", "95"), ("COVERAGE_MAX_UNCOVERED_LINES", "2"),

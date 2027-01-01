@@ -58,7 +58,7 @@ class LibraryAliasTests(ArchiveBase):
         self.assertTrue(self.metadata.exists())
 
     def test_busy_session_lock_keeps_the_metadata_group(self) -> None:
-        with patch("cargo_capacity_guard_lock._acquire_incremental_session_lock", return_value=None):
+        with patch('cargo_capacity_guard_lock_incremental._acquire_incremental_session_lock', return_value=None):
             self.assertIn("insufficient", self.evict(True).get("error", ""))
 
     def test_protected_session_work_product_or_object_keeps_all(self) -> None:
@@ -89,7 +89,7 @@ class LibraryAliasTests(ArchiveBase):
             unlinked.append(path)
             original(path, dir_fd=dir_fd)
 
-        with patch("cargo_capacity_guard_lock.os.unlink", side_effect=observe):
+        with patch('os.unlink', side_effect=observe):
             self.assertNotIn("error", self.evict(False))
         self.assertLess(unlinked.index("dep-graph.bin"), unlinked.index("metadata.rmeta"))
         self.assertLess(unlinked.index("query-cache.bin"), unlinked.index(self.alias.name))

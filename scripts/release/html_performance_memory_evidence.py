@@ -4,17 +4,21 @@ The caller must authenticate retained RSS source, binary and raw evidence, and
 must run the complete attempt/endpoint validator. This module never grants
 formal acceptance or modifies a v1 result or receipt.
 """
-
 from __future__ import annotations
+import retained_memory_samples
 
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import cast
-
 import html_performance_memory_policy as memory
 import verify_html_performance_evidence as gate
+from retained_memory_samples import (
+    _full_y_rss_matches_re_display as _full_y_rss_matches_re_display,
+    _phase_values as _phase_values, _proven_no_scroll as _proven_no_scroll,
+    _validated_samples as _validated_samples,
+)
 
 
 def evaluate_retention_record(
@@ -34,48 +38,6 @@ def evaluate_retention_record(
     return evaluate_paired(reports, expected, retained, policy_version=policy_version)
 
 
-def _validated_samples(reports: Mapping[int, gate.JsonObject]) -> list[gate.JsonObject]:
-    samples: list[gate.JsonObject] = []
-    for pair in range(5):
-        report = reports[pair]
-        gate.require(report.get("measurement_executed") is True
-                     and type(report.get("pair_index")) is int
-                     and type(report.get("sample_count")) is int,
-                     "report execution or pair metadata is invalid")
-        samples.extend(gate._objects(report["samples"], "report samples"))
-    return samples
-
-
-def _proven_no_scroll(samples: Sequence[gate.JsonObject]) -> bool:
-    return all(gate._is_proven_zero_scroll_full_y(
-        sample, gate._object(gate._object(sample["phases"], "phases")["full_y"], "full-Y phase"),
-    ) for sample in samples)
-
-
-def _full_y_rss_matches_re_display(samples: Sequence[gate.JsonObject]) -> bool:
-    """Require a no-op full-Y to retain the preceding display RSS exactly."""
-    return len(samples) == memory.SAMPLE_COUNT and all(
-        gate._integer(
-            gate._object(gate._object(sample["phases"], "phases")["full_y"], "full-Y phase")
-            ["peak_rss_bytes"],
-            "full-Y peak RSS",
-        )
-        == gate._integer(
-            gate._object(gate._object(sample["phases"], "phases")["re_display"], "re-display phase")
-            ["peak_rss_bytes"],
-            "re-display peak RSS",
-        )
-        for sample in samples
-    )
-
-
-def _phase_values(samples: Sequence[gate.JsonObject], phase: str, *,
-                  no_scroll: bool) -> tuple[list[float], list[float]]:
-    measured = [gate._phase_sample(sample, phase) for sample in samples]
-    times, peaks = zip(*measured, strict=True)
-    return [0.0] * len(times) if no_scroll else list(times), list(peaks)
-
-
 def evaluate_paired(
     report_paths: list[Path], expected: Mapping[str, object], retained_rss: Sequence[float], *,
     policy_version: str = memory.POLICY_VERSION,
@@ -85,29 +47,29 @@ def evaluate_paired(
     grouped = gate._group_reports(report_paths, expected_object)
     aggregate = gate._aggregate_grouped_reports(grouped, expected_object)
     gate.require(aggregate["measurement_executed"] is True, "actual measurements absent")
-    baseline = _validated_samples(grouped["baseline"])
-    candidate = _validated_samples(grouped["candidate"])
+    baseline = retained_memory_samples._validated_samples(grouped["baseline"])
+    candidate = retained_memory_samples._validated_samples(grouped["candidate"])
     no_scroll = (policy_version in memory.NO_SCROLL_TIMING_POLICY_VERSIONS
-                 and _proven_no_scroll(baseline) and _proven_no_scroll(candidate))
+                 and retained_memory_samples._proven_no_scroll(baseline) and retained_memory_samples._proven_no_scroll(candidate))
     phases: dict[str, object] = {}
     for phase in gate.PHASES:
         no_scroll_phase = no_scroll and phase == "full_y"
-        base_time, base_rss = _phase_values(baseline, phase, no_scroll=no_scroll_phase)
-        candidate_time, candidate_rss = _phase_values(candidate, phase, no_scroll=no_scroll_phase)
+        base_time, base_rss = retained_memory_samples._phase_values(baseline, phase, no_scroll=no_scroll_phase)
+        candidate_time, candidate_rss = retained_memory_samples._phase_values(candidate, phase, no_scroll=no_scroll_phase)
         result = memory.evaluate_peak_phase(base_rss, candidate_rss, base_time, candidate_time,
                                             policy_version=policy_version)
         phases[phase] = asdict(result)
     if policy_version == memory.INCREMENTAL_RSS_POLICY_VERSION:
         cold = gate._object(phases["cold_open"], "cold open result")
-        _, base_cold = _phase_values(baseline, "cold_open", no_scroll=False)
-        _, candidate_cold = _phase_values(candidate, "cold_open", no_scroll=False)
+        _, base_cold = retained_memory_samples._phase_values(baseline, "cold_open", no_scroll=False)
+        _, candidate_cold = retained_memory_samples._phase_values(candidate, "cold_open", no_scroll=False)
         base_previous, candidate_previous = base_cold, candidate_cold
         for phase in gate.PHASES:
             if phase == "cold_open":
                 continue
             phase_result = gate._object(phases[phase], "phase result")
-            _, base_peaks = _phase_values(baseline, phase, no_scroll=False)
-            _, candidate_peaks = _phase_values(candidate, phase, no_scroll=False)
+            _, base_peaks = retained_memory_samples._phase_values(baseline, phase, no_scroll=False)
+            _, candidate_peaks = retained_memory_samples._phase_values(candidate, phase, no_scroll=False)
             differences = [
                 (candidate_peak - candidate_initial) - (base_peak - base_initial)
                 for base_peak, base_initial, candidate_peak, candidate_initial in zip(
@@ -140,8 +102,8 @@ def evaluate_paired(
     cumulative_noop = (
         policy_version in (memory.CUMULATIVE_RSS_POLICY_VERSION, memory.INCREMENTAL_RSS_POLICY_VERSION)
         and no_scroll
-        and _full_y_rss_matches_re_display(baseline)
-        and _full_y_rss_matches_re_display(candidate)
+        and retained_memory_samples._full_y_rss_matches_re_display(baseline)
+        and retained_memory_samples._full_y_rss_matches_re_display(candidate)
     )
     if cumulative_noop:
         re_display = gate._object(phases.get("re_display"), "re-display result")

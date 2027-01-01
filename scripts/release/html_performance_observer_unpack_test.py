@@ -1,5 +1,6 @@
 """Isolated observer archive validation and extraction tests."""
 from __future__ import annotations
+import observer_archive_members
 
 import hashlib
 import gzip
@@ -117,7 +118,7 @@ class ObserverUnpackTest(unittest.TestCase):
             if name == "resources/data.pak":
                 (self.output / "headless_shell").write_bytes(b"changed")
             return result
-        with patch.object(unpacker, "_write_member", side_effect=mutate):
+        with patch.object(observer_archive_members, "_write_member", side_effect=mutate):
             with self.assertRaisesRegex(ValueError, "extracted member changed"):
                 unpacker.unpack(self.archive, *pins, self.output)
         self.assertTrue(self.output.is_dir())
@@ -139,7 +140,7 @@ class ObserverUnpackTest(unittest.TestCase):
                             self.output.mkdir()
                             (self.output / "keep").write_bytes(b"foreign")
                     return result
-                with patch.object(unpacker, "_write_member", side_effect=mutate):
+                with patch.object(observer_archive_members, "_write_member", side_effect=mutate):
                     with self.assertRaises((ValueError, OSError)):
                         unpacker.unpack(self.archive, *pins, self.output)
                 if operation == "replace":

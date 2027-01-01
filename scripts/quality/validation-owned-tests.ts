@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import fs from "node:fs";
 import path from "node:path";
 import { inspectOwnedValidationContract } from "./owned-validation-contract";
 import { recipeBodies, sources } from "./validation-fixture-commands";
@@ -7,6 +8,17 @@ import { track } from "./validation-git-track";
 import { codes } from "./validation-inventory-issues";
 import { recipes } from "./validation-recipe-headers";
 import { fixture } from "./validation-template-copy";
+
+const releaseReuseSources = [
+  "scripts/release/run_html_performance.py",
+  "scripts/release/automation_release_test_cache.py",
+  "scripts/release/release_cache_lock.py",
+  "scripts/release/automation_release_test_cases.py",
+  "scripts/release/release_test_roster.py",
+  "scripts/release/automation_release_test_identity.py",
+  "scripts/release/runtime_script_fingerprint_files.py",
+  "scripts/release/runtime_script_fingerprint_git.py",
+] as const;
 
 export function validationOwnedTests(): void {
   test.each(["relative", "absolute"] as const)(
@@ -107,6 +119,12 @@ export function validationOwnedTests(): void {
       unit,
       "import unittest\nclass TestScope(unittest.TestCase):\n    def test_scope(self):\n        self.assertTrue(True)\n",
     );
+    for (const source of releaseReuseSources)
+      write(
+        root,
+        source,
+        fs.readFileSync(path.resolve(import.meta.dir, "..", "..", source), "utf8"),
+      );
     recipes(root, {
       unit: "bun test ./",
       "check-standard": `${recipeBodies["check-standard"]}\njust automation-contract-test`,

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import reuse_program_inputs
 
 import hashlib
 import subprocess
@@ -134,8 +135,8 @@ class SourceMembershipTest(unittest.TestCase):
                                              lambda _args: tree, allow_test_changes=allow)
             anchor_paths = (set(sources) - {parent, test, "scripts/release/worker.py"})
             anchors = {path: record(sources[path])[0] for path in anchor_paths}
-            with patch.object(reuse, "TEST_ANCHOR_SHA", anchors), \
-                 patch.object(reuse, "TEST_PARENT_SHA", {record(sources[parent])[0]}):
+            with patch.object(reuse_program_inputs, "TEST_ANCHOR_SHA", anchors), \
+                 patch.object(reuse_program_inputs, "TEST_PARENT_SHA", {record(sources[parent])[0]}):
                 self.assertTrue(validate(current_records, True).artifact_equivalence)
                 with self.assertRaises(ValueError):
                     validate(current_records, False)

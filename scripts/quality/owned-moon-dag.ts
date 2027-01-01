@@ -11,10 +11,10 @@ import { runtimeAssetRecipeBody } from "./owned-asset-recipes";
 import { add, type ContractContext } from "./owned-context";
 import {
   MOON_CACHE_FIXTURE,
-  MOON_CACHE_OWNER,
   MOON_CACHE_OWNER_AST,
   MOON_CACHE_OWNER_COMMAND,
   MOON_CACHE_RECIPE,
+  MOON_OWNER_PARTS,
 } from "./owned-input-paths";
 import {
   moonCoverageSharesRootRun,
@@ -27,7 +27,7 @@ export function moonCacheFixtureInputsRegistered(context: ContractContext): bool
   let valid = true;
   for (const name of [
     MOON_CACHE_FIXTURE,
-    MOON_CACHE_OWNER,
+    ...MOON_OWNER_PARTS,
     MOON_CACHE_OWNER_AST,
     context.policy.moon?.config ?? "moon.yml",
   ]) {

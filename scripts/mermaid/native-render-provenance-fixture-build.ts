@@ -1,0 +1,132 @@
+import fs from "node:fs";
+import path from "node:path";
+import { digestStringRecord } from "./native-build-receipt";
+import { capacityReport } from "./native-render-provenance-fixture-capacity-report";
+import { buildRepository } from "./render-provenance-build-repository";
+import { cargoMetadataFiles } from "./render-provenance-cargo-metadata-files";
+import { observerReceipts } from "./render-provenance-observer-receipts";
+export function createBuildFixture(fresh = true, metadataLabel = "probe-3-cargo-metadata") {
+  const context1 = buildRepository();
+  const context2 = cargoMetadataFiles(context1, fresh, metadataLabel);
+  const context3 = observerReceipts(context2);
+  const {
+    root,
+    pins,
+    reviewedCodeManifest,
+    observationPins,
+    rtkRecord,
+    justRecord,
+    repository,
+    attemptToken,
+    stdout,
+    stderr,
+    environment,
+    binary,
+    cargoLock,
+    toolchain,
+    manifestPath,
+    manifestSha256,
+    sourceDigest,
+    sourceRecords,
+    binaryStats,
+    rawGuard,
+    observerReceipt,
+    request,
+    rawJson,
+    rawStderr,
+    cargo,
+    metadata,
+    metadataObservationFile,
+    expectedPackage,
+    expectedTarget,
+    ownedCargo,
+    artifact,
+    buildFinished,
+    runtime,
+    binaryPath,
+    runtimePath,
+  } = context3;
+
+  const receiptPath = path.join(root, "build-receipt.json");
+  fs.writeFileSync(
+    receiptPath,
+    JSON.stringify({
+      schema: "krr-native-build-receipt-v1",
+      status: "completed",
+      diagnosticOnly: true,
+      accepted: false,
+      formalAccepted: false,
+      childIssued: true,
+      errors: [],
+      codePins: pins.codePins,
+      reviewedCodeManifest,
+      observationPins,
+      scope: "Synthetic filesystem contract fixture only; no native build or render evidence",
+      atomicSourceFreezeObserved: false,
+      registryContentAttested: false,
+      build: {
+        argv: [rtkRecord.path, "proxy", justRecord.path, "krr-build"],
+        cwd: repository,
+        pid: 27182,
+        attemptToken,
+        actualExit: 0,
+        label: "build",
+        reaped: true,
+        errors: [],
+        startedNs: "100",
+        endedNs: "150",
+        stdout,
+        stderr,
+        flags: ["build", "-p", "katana-render-runtime-cli"],
+        environment,
+        environmentSha256: digestStringRecord(environment),
+      },
+      binary,
+      cargoLock,
+      toolchain,
+      source: {
+        manifestPath,
+        manifestSha256,
+        sourceDigest,
+        filesBefore: sourceRecords,
+        filesAfter: sourceRecords,
+      },
+      capacityPreflight: capacityReport(repository),
+      capacityPost: capacityReport(repository),
+      binaryProvenance: {
+        binaryBefore: null,
+        binaryAfter: {
+          ...binary,
+          device: Number(binaryStats.dev),
+          inode: Number(binaryStats.ino),
+          mtimeNs: binaryStats.mtimeNs.toString(),
+          ctimeNs: binaryStats.ctimeNs.toString(),
+        },
+        guard: rawGuard,
+        rawGuard,
+      },
+      compilerArtifact: {
+        schema: "krr-native-cargo-artifact-v1",
+        attemptToken,
+        observerReceipt,
+        request,
+        rawJson,
+        rawStderr,
+        cargo,
+        metadata,
+        metadataObservation: metadataObservationFile,
+        sourceManifestSha256: manifestSha256,
+        sourceDigest,
+        expectedPackage,
+        expectedTarget,
+        ownedCargo,
+        artifact,
+        buildFinished,
+        pinsBefore: pins,
+        pinsAfter: pins,
+      },
+      runtimeAssetPins: [runtime],
+    }),
+  );
+  return { root, repository, receiptPath, binaryPath, runtimePath, binary, runtime };
+}

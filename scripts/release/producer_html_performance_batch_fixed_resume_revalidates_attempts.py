@@ -1,4 +1,6 @@
 from __future__ import annotations
+import producer_resume_builds
+import producer_seal
 
 from contextlib import nullcontext
 from typing import cast
@@ -20,12 +22,12 @@ class HtmlPerformanceBatchUnitTestsFixedResumeRevalidatesAttemptsCases(HtmlPerfo
             "artifact_path": "artifact", "artifact_sha256": "2" * 64,
             "head": "a" * 40, "workers": {},
         }
-        with patch.object(producer, "_resume_fixed_source_pins") as select, \
+        with patch.object(producer_resume_builds, "_resume_fixed_source_pins") as select, \
              patch_evidence(gate, "committed_records", return_value={}), \
              patch_evidence(gate, "current_source", side_effect=AssertionError("current source")), \
              patch_evidence(gate, "validate_expected_builds", return_value={}) as builds, \
              patch_evidence(gate, "validate_attempt") as attempt, \
-             patch.object(producer, "_verify_completed_host_load") as host:
+             patch.object(producer_seal, "_verify_completed_host_load") as host:
             producer.load_closed_batch(batch, self.root, fixed_epoch=origin)
             select.assert_called_once()
             builds.assert_called_once()
@@ -62,7 +64,7 @@ class HtmlPerformanceBatchUnitTestsFixedResumeRevalidatesAttemptsCases(HtmlPerfo
             "directory": directory, "manifest_sha256": "1" * 64, "artifact_path": "candidate",
             "artifact_sha256": "2" * 64, "head": "a" * 40, "workers": {},
         }
-        with patch.object(producer, "_resume_fixed_source_pins") as authenticate:
+        with patch.object(producer_resume_builds, "_resume_fixed_source_pins") as authenticate:
             receipt, _, attempts = producer.load_closed_batch(directory, self.root, fixed_epoch=origin)
             self.assertEqual(receipt["epochContextRef"], epoch_context)
             self.assertEqual(attempts, [])
