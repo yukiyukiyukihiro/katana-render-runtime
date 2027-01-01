@@ -6,8 +6,6 @@ import hashlib
 from collections.abc import Mapping
 from pathlib import Path
 
-SELF_MODULE_CANONICAL_SHA256 = "01fcecc562be1ca9d707ec44c0ed17fa58a198173805703a86f608470084a75e"
-
 from reuse_binary_migration import (
     _SAME_BINARY_REVIEWED_FILES as _SAME_BINARY_REVIEWED_FILES,
     SAME_BINARY_REVIEWED_ADDITIONS as SAME_BINARY_REVIEWED_ADDITIONS,
@@ -61,6 +59,8 @@ from reuse_validation_changes import (
     VALIDATION_COHORT_CHANGES as VALIDATION_COHORT_CHANGES,
 )
 from reuse_validation_cohort import validation_cohort_change as validation_cohort_change
+
+SELF_MODULE_CANONICAL_SHA256 = "3bbc5b4e3e155a98bf99c46de210a41bc4b35804b6376cb4e6a0bace1c8edc65"
 
 
 def validate_reuse_source(root: Path, measured_head: str, current: Records,
