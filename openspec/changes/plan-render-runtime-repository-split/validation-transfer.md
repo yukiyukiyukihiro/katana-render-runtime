@@ -74,9 +74,11 @@ v0.4.31 の採用前には CI が[失敗](https://github.com/yukiyukiyukihiro/ka
 | 旧検査の対象 | 移管・維持の確認 |
 |---|---|
 | Mermaid → PlantUML → Mermaid | [KRR の結合試験](../../../crates/katana-render-runtime/tests/mixed_renderer.rs)で前後の出力を比較（`49d92351`）。所有元の単独試験では検出できないため維持 |
-| マスク合成の独立した Skia 対照 | SVG 0.4.55 の `svg_rasterize_composite_mask_formula_tests.rs` と `svg_rasterize_composite_mask_tests.rs` で全被覆値・寸法・境界を検査。旧 Skia 対照との同等性は未確認 |
+| マスク合成の独立した Skia 対照 | [HTML 0.4.28 の `composite_mask_boundary_tests.rs`](https://github.com/yukiyukiyukihiro/katana-render-html/blob/b7c13841d1c080ca4715593bdad571489c79ed59/src/renderer/backends/html_browser/composite_mask_boundary_tests.rs#L42-L127) に移管。SVG 0.4.55 の全被覆値・寸法・境界の検査とは別に、実際の HTML フレームを Skia の対照と比較する |
 | HTML の最終グリフ | HTML 0.4.28 の `html_browser/font_frame_css_equivalence_tests.rs` で `actual_html_session_records_final_glyph_fonts` を確認 |
 | html5ever と markup5ever の同時更新 | 依存と更新ツールの KRR 所有を終了。HTML 0.4.28 が両依存を所有する。パーサー回帰と旧更新ツールの5件は別の責務 |
+
+`fractional_aa_only_matches_independent_skia_src_over_control` は、[旧対照](https://github.com/yukiyukiyukihiro/katana-render-runtime/blob/805d199265c015b515af11f3e5db640a59203d04/crates/katana-render-runtime/src/markdown/svg_rasterize_composite_mask_aa_control_tests.rs) と親モジュールの計7関数・4定数を、HTML 配布物の対応箇所と比較した。配布物の SHA-256 は `Cargo.lock` と一致した。型名の修飾と1か所の改行を除き一致する。48×48、背景 `#1e1e1e`、原点 4.296875、辺長32の矩形で、アンチエイリアスを有効にした `SrcOver` の全 RGBA 9,216 バイトを比較する。配布元の [Linux](https://github.com/yukiyukiyukihiro/katana-render-html/actions/runs/52515251541/job/162470898869) と [Windows](https://github.com/yukiyukiyukihiro/katana-render-html/actions/runs/52515251541/job/162470898915) の実行ログで当該テストの成功を確認した。Skia の版は 0.158.0 から 0.159.0 に変わっており、旧版と現在の画像を同じ Mac で採点した結果は含まない。
 
 ### 200行検査の分母
 
