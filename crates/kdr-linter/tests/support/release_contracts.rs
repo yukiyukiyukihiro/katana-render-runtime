@@ -82,31 +82,87 @@ fn assert_contains_none(source: &str, forbidden: &[&str]) {
     }
 }
 
-fn assert_moon_quality_dag(moon: &str, scheduler: &str, moon_workspace: &str) {
-    assert!(scheduler.contains("\"krr:coverage\""));
-    assert!(moon_workspace.contains("krr: '.'"));
-    assert_contains_all(
-        moon,
-        &[
-            "  performance-coverage:\n    command: ['just', 'performance-harness-coverage']\n    deps: ['heavy-native', 'check']",
-            "  coverage:\n    command: ['just', 'coverage-result-check']\n    deps: ['unit-test']",
-            "  unit-test:\n    command: ['just', 'root-test-and-coverage']\n    deps: ['performance-coverage']",
-            "  check:\n    command: noop\n    inputs: *quality-inputs\n    deps:\n      - heavy-native\n      - runtime-asset-script-test\n      - automation-contract-test\n      - build-capacity-check",
-            "  automation-performance-bootstrap-test:\n    command: ['just', 'automation-performance-bootstrap-test']\n    deps: ['static', 'runtime-asset-script-preflight']",
-        ],
+fn read_moon_tasks(root: &Path) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let output = Command::new("bun")
+        .args(["-e", "process.stdout.write(JSON.stringify(Bun.YAML.parse(await Bun.file('moon.yml').text()).tasks))"])
+        .current_dir(root)
+        .output()?;
+    if !output.status.success() {
+        return Err(format!("moon.yml: {}", String::from_utf8_lossy(&output.stderr)).into());
+    }
+    Ok(serde_json::from_slice(&output.stdout)?)
+}
+
+fn assert_task(moon: &serde_json::Value, name: &str, command: serde_json::Value, deps: &[&str]) {
+    assert_eq!(moon[name]["command"], command, "{name} command");
+    assert_eq!(
+        moon[name]["deps"],
+        serde_json::json!(deps),
+        "{name} dependencies"
     );
-    assert!(moon.contains(
-        "  automation-contract-test:\n    command: noop\n    deps:\n      - automation-hooks-test\n      - automation-performance-bootstrap-test\n      - automation-quality-test\n      - automation-mermaid-test\n      - automation-validation-timing-test"
-    ));
-    for task in [
+    assert_eq!(
+        moon[name]["inputs"], moon["fmt-check"]["inputs"],
+        "{name} quality inputs"
+    );
+}
+
+fn assert_coverage_tasks(moon: &serde_json::Value) {
+    use serde_json::json;
+    assert_task(
+        moon,
+        "performance-coverage",
+        json!(["just", "performance-harness-coverage"]),
+        &["heavy-native", "check"],
+    );
+    assert_task(
+        moon,
+        "coverage",
+        json!(["just", "coverage-result-check"]),
+        &["unit-test"],
+    );
+    assert_task(
+        moon,
+        "unit-test",
+        json!(["just", "root-test-and-coverage"]),
+        &["performance-coverage"],
+    );
+}
+
+fn assert_automation_tasks(moon: &serde_json::Value) {
+    use serde_json::json;
+    let tests = [
         "automation-hooks-test",
+        "automation-performance-bootstrap-test",
         "automation-quality-test",
         "automation-mermaid-test",
         "automation-validation-timing-test",
-        "build-capacity-check",
-    ] {
-        assert!(moon.contains(&format!(
-            "  {task}:\n    command: ['just', '{task}']\n    deps: ['static']"
-        )));
+    ];
+    assert_task(moon, "automation-contract-test", json!("noop"), &tests);
+    for task in tests.into_iter().chain(["build-capacity-check"]) {
+        let dependencies: &[&str] = if task == "automation-performance-bootstrap-test" {
+            &["static", "runtime-asset-script-preflight"]
+        } else {
+            &["static"]
+        };
+        assert_task(moon, task, json!(["just", task]), dependencies);
     }
+}
+
+fn assert_moon_quality_dag(moon: &serde_json::Value, scheduler: &str, moon_workspace: &str) {
+    assert!(scheduler.contains("\"krr:coverage\""));
+    assert!(moon_workspace.contains("krr: '.'"));
+    assert!(moon["fmt-check"]["inputs"].is_array());
+    assert_task(
+        moon,
+        "check",
+        serde_json::json!("noop"),
+        &[
+            "heavy-native",
+            "runtime-asset-script-test",
+            "automation-contract-test",
+            "build-capacity-check",
+        ],
+    );
+    assert_coverage_tasks(moon);
+    assert_automation_tasks(moon);
 }

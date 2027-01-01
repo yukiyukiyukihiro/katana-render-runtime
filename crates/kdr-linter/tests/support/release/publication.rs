@@ -38,13 +38,32 @@ fn release_verify_tests_the_packaged_library_sources() -> Result<(), Box<dyn std
         std::fs::read_to_string(root.join("scripts/release/test_packaged_runtime.py"))?;
 
     assert!(recipe.contains("python3 scripts/release/test_packaged_runtime.py"));
-    for required_option in ["\"--lib\"", "\"--locked\"", "\"--offline\""] {
+    assert!(packaged_runtime_test.contains("runner(packaged_test_command("));
+    let argv = packaged_test_argv(root)?;
+    for required_option in ["--lib", "--locked", "--offline"] {
         assert!(
-            packaged_runtime_test.contains(required_option),
+            argv.iter().any(|arg| arg == required_option),
             "packaged runtime test must retain {required_option}"
         );
     }
     Ok(())
+}
+
+fn packaged_test_argv(root: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let probe = r#"import json
+from pathlib import Path
+from test_packaged_runtime import packaged_test_command
+print(json.dumps(packaged_test_command(["cargo"], Path("Cargo.toml"), Path("vendor"), 1, Path("target"))))"#;
+    let output = std::process::Command::new("python3")
+        .args(["-B", "-c", probe])
+        .current_dir(root.join("scripts/release"))
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(serde_json::from_slice(&output.stdout)?)
 }
 
 #[test]
