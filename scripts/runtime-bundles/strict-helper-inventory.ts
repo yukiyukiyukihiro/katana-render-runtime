@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { parseSync } from "@swc/core";
 import { astObject, browserAstNodes } from "./runtime-unused-origin";
-import { strictCaptureSource } from "./strict-page-contract";
+import { strictCaptureSources, strictImageSource } from "./strict-page-contract";
 import { strictPageApi, strictPageMember, strictPageUse } from "./strict-page-selectors";
 
 export function strictSemanticSha256(node: Record<string, unknown>) {
@@ -18,21 +18,27 @@ export function strictSemanticSha256(node: Record<string, unknown>) {
     .digest("hex");
 }
 
-export function strictHelperInventory(sourcePath: string, code: string) {
-  const module = parseSync(code, { syntax: "typescript" });
-  if (module.span.start !== 1)
-    throw new Error(`official strict parser source position changed: ${sourcePath}`);
-  const expected =
-    sourcePath === strictCaptureSource
+function expectedCalls(sourcePath: string) {
+  return sourcePath === strictCaptureSources[0]
+    ? ["resizeSvgCapture.evaluate"]
+    : sourcePath === strictCaptureSources[1]
       ? [
-          "resizeSvgCapture.evaluate",
           "prepareStrictSvgCapture.setViewportSize.read",
           "prepareStrictSvgCapture.evaluate",
           "prepareStrictSvgCapture.setViewportSize.call",
           "assignStrictSvg.evaluate",
           "observeCaptureSnapshot.evaluate",
         ]
-      : ["waitForStrictSvgExternalImages.evaluate", "waitForStrictSvgExternalImages.evaluate"];
+      : sourcePath === strictImageSource
+        ? ["waitForStrictSvgExternalImages.evaluate", "waitForStrictSvgExternalImages.evaluate"]
+        : [];
+}
+
+export function strictHelperInventory(sourcePath: string, code: string) {
+  const module = parseSync(code, { syntax: "typescript" });
+  if (module.span.start !== 1)
+    throw new Error(`official strict parser source position changed: ${sourcePath}`);
+  const expected = expectedCalls(sourcePath);
   const found: {
     method: string;
     api: string;

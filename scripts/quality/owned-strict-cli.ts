@@ -4,7 +4,7 @@ import {
   pageIdentifier,
 } from "../runtime-bundles/runtime-unused-origin";
 import { strictInputOsImport } from "./owned-strict-bindings";
-import { strictCliEntryVerified, strictCliHelpReceiver } from "./owned-strict-entry";
+import { strictCliHelpReceiver, strictCliParserExportVerified } from "./owned-strict-entry";
 import { strictCliArgvBindingVerified } from "./owned-strict-options";
 import { strictCliResultOwnershipVerified } from "./owned-strict-result";
 import { strictInputGlobalUsesVerified } from "./owned-strict-uses";
@@ -47,14 +47,10 @@ export function strictCliInputReceiversVerified(
   )
     return false;
   const helpProcess = strictCliHelpReceiver(methods);
-  const entry = strictCliEntryVerified(module, parser[0].node);
-  if (!helpProcess || !entry) return false;
+  if (!helpProcess || !strictCliParserExportVerified(module, parser[0].node)) return false;
   return strictInputGlobalUsesVerified(nodes, [
     imported,
     ...receivers.map(({ node }) => node),
     helpProcess,
-    ...browserAstNodes(entry)
-      .filter(({ node }) => node.type === "Identifier" && node.value === "process")
-      .map(({ node }) => node),
   ]);
 }

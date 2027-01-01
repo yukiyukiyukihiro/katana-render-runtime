@@ -1,4 +1,6 @@
 from __future__ import annotations
+import measurement_limits
+import worker_sample_collection
 
 from pathlib import Path
 from unittest.mock import patch
@@ -18,7 +20,7 @@ class WorkerAttemptContractTestSelectedCatalogRowCollectsCases(WorkerAttemptCont
         selected = producer._select_batch_rows(rows, set(), None, ["case-b"])
         payload = self._worker_report_sample(expected)
         collections: list[typed_producer.ConditionWorkerCollection] = []
-        with patch.object(producer, "collect_worker_sample", return_value=(
+        with patch.object(worker_sample_collection, "collect_worker_sample", return_value=(
             payload, {"before": 0.0, "after": 0.0}, [],
         )) as collect:
             for item in selected:
@@ -69,7 +71,7 @@ class WorkerAttemptContractTestSelectedCatalogRowCollectsCases(WorkerAttemptCont
                 {"sample": sample, "attemptRecord": pin},
             ]
 
-        with patch.object(producer, "collect_worker_sample", side_effect=collect_sample):
+        with patch.object(worker_sample_collection, "collect_worker_sample", side_effect=collect_sample):
             collection = self._collect_condition(
                 folder=self.root / "known-condition", candidate=candidate_build,
                 candidate_binary=candidate_binary, snapshot=snapshot, arms=arms,
@@ -100,8 +102,8 @@ class WorkerAttemptContractTestSelectedCatalogRowCollectsCases(WorkerAttemptCont
             calls += 1
             raise producer.BatchBudgetExhausted("expired")
 
-        with patch.object(producer, "_require_batch_budget", return_value=None), \
-             patch.object(producer, "collect_worker_sample", side_effect=collect_sample):
+        with patch.object(measurement_limits, "_require_batch_budget", return_value=None), \
+             patch.object(worker_sample_collection, "collect_worker_sample", side_effect=collect_sample):
             self._assert_collection_raises(
                 producer.BatchBudgetExhausted, folder=self.root / "condition",
                 candidate=candidate_build, candidate_binary=candidate_binary,
@@ -113,8 +115,8 @@ class WorkerAttemptContractTestSelectedCatalogRowCollectsCases(WorkerAttemptCont
     def test_fixed_epoch_worker_collection_requests_runtime_execution_evidence(self) -> None:
         candidate, binary, snapshot, arms, expected, row = self._condition_case()
         marker = producer.BatchBudgetExhausted("stop after observing worker configuration")
-        with patch.object(producer, "_require_batch_budget"), \
-             patch.object(producer, "collect_worker_sample", side_effect=marker) as collect:
+        with patch.object(measurement_limits, "_require_batch_budget"), \
+             patch.object(worker_sample_collection, "collect_worker_sample", side_effect=marker) as collect:
             with self.assertRaises(producer.BatchBudgetExhausted):
                 producer._collect_condition_worker_pairs(
                     folder=self.root / "condition", row=row, expected=expected,

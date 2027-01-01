@@ -1,4 +1,6 @@
 from __future__ import annotations
+import html_performance_python_identity
+import local_html_payload
 
 from html_performance_memory_policy import CURRENT_ACCEPTANCE_POLICY_VERSION
 from unittest.mock import patch
@@ -28,7 +30,7 @@ class HtmlProofCollectionTests(LocalHtmlProofCase):
                                             "b" * 40 if args[0] == "merge-base" else "c" * 40))
             api = stack.enter_context(patch.object(mac, "api_request", return_value={"login": "owner"}))
             stack.enter_context(patch.object(gate, "sha256", return_value="d" * 64))
-            stack.enter_context(patch.object(proof, "installed_identity", return_value="f" * 64))
+            stack.enter_context(patch.object(html_performance_python_identity, "installed_identity", return_value="f" * 64))
             verifier = stack.enter_context(patch.object(gate, "verify", side_effect=ValueError("failed")))
             with self.assertRaisesRegex(ValueError, "failed"):
                 proof.collect("owner/repo", 3, Path("/unused"))
@@ -62,8 +64,8 @@ class HtmlProofCollectionTests(LocalHtmlProofCase):
                                             "b" * 40 if args[0] == "merge-base" else "c" * 40))
             stack.enter_context(patch.object(mac, "api_request", return_value={"login": "owner"}))
             stack.enter_context(patch.object(gate, "sha256", return_value="d" * 64))
-            stack.enter_context(patch.object(proof, "installed_identity", return_value="f" * 64))
-            stack.enter_context(patch.object(proof, "require_measurement_host"))
+            stack.enter_context(patch.object(html_performance_python_identity, "installed_identity", return_value="f" * 64))
+            stack.enter_context(patch.object(local_html_payload, "require_measurement_host"))
             stack.enter_context(patch.object(importlib.metadata, "version", return_value="1.18.1"))
             verify = stack.enter_context(patch.object(gate, "verify", return_value=formal))
             require_current = stack.enter_context(patch.object(

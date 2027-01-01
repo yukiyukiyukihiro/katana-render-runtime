@@ -1,4 +1,5 @@
 from __future__ import annotations
+import producer_receipts
 
 import json
 from typing import cast
@@ -83,7 +84,7 @@ class HtmlPerformanceBatchUnitTestsFailedBatchSealsAttemptCases(HtmlPerformanceB
         attempts = cast(list[dict[str, typed_producer.FilePin]], receipt["attempts"])
         seal = Mock()
         with patch.object(gate.Bundle, "json", return_value={"sourcePair": {}}), \
-             patch.object(producer, "_attempt_condition_id", return_value="case-a"), \
+             patch.object(producer_receipts, "_attempt_condition_id", return_value="case-a"), \
              patch_evidence(gate, "validate_attempt") as validate:
             with self.assertRaisesRegex(ValueError, "legacy epoch attempt"):
                 producer._verify_and_seal_catalog_batch(

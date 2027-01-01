@@ -1,4 +1,6 @@
 from __future__ import annotations
+import producer_blobs
+import producer_files
 
 import hashlib
 import subprocess
@@ -23,7 +25,7 @@ class TransportBundleUnitTestsStagedTransportPublishesOnlyCases(TransportBundleU
             staging = root / "staging"
             staging.mkdir()
             bundle = root / "bundle"
-            with patch.object(producer, "write", side_effect=OSError("manifest write failed")):
+            with patch.object(producer_files, "write", side_effect=OSError("manifest write failed")):
                 with self.assertRaisesRegex(OSError, "manifest write failed"):
                     producer.write_transport_bundle(bundle, "a" * 40, [pin], [], staging=staging)
             self.assertFalse(bundle.exists())
@@ -42,7 +44,7 @@ class TransportBundleUnitTestsStagedTransportPublishesOnlyCases(TransportBundleU
             source.write_bytes(b"original process evidence")
             pin: typed_producer.FilePin = {"path": str(source), "sha256": gate.sha256(source)}
             bundle = root / "bundle"
-            with patch.object(producer, "write", side_effect=OSError("manifest write failed")):
+            with patch.object(producer_files, "write", side_effect=OSError("manifest write failed")):
                 with self.assertRaisesRegex(OSError, "manifest write failed"):
                     producer.write_transport_bundle(bundle, "a" * 40, [pin], [])
             self.assertFalse(bundle.exists())
@@ -73,7 +75,7 @@ class TransportBundleUnitTestsStagedTransportPublishesOnlyCases(TransportBundleU
 
                 expected_error = self.assertRaisesRegex(RuntimeError, "transport failure") if fail else nullcontext()
                 blobs = [({name: content}, {name: "100644"}) for content in (old, current)]
-                with patch.object(producer, "_program_transport_blobs", side_effect=blobs), expected_error:
+                with patch.object(producer_blobs, "_program_transport_blobs", side_effect=blobs), expected_error:
                     with producer._program_transport_sources(output, root, checkouts, fixed, refs,
                                                              git_query=None) as sources:
                         old_logical = str(root / name)

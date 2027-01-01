@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { MOON_OWNER_PARTS } from "./owned-input-paths";
 import { write } from "./validation-fixture-writer";
 import { codes } from "./validation-inventory-issues";
 import { recipes } from "./validation-recipe-headers";
@@ -13,13 +14,16 @@ export function validationRunnerInputs(): void {
       'parser.add_argument("--moon", nargs="+", required=True)',
       'parser.add_argument("--moon", required=True)',
     ],
-    ['"env": {**common_env, "CONTRACT_PHASE": "unit"}', '"env": common_env'],
+    ['"env": {**ctx.common_env, "CONTRACT_PHASE": "unit"}', '"env": common_env'],
     ["moon_command: list[str] = args.moon", 'moon_command: list[str] = ["moon"]'],
     ['["devDependencies"]["@moonrepo/cli"]', '["devDependencies"]["other-moon"]'],
     ['re.fullmatch(r"\\d+\\.\\d+\\.\\d+", moon_version)', "True"],
   ])("Moon fixture owner binding rejects changed source contract %s", (before, after) => {
     const root = fixture();
-    const owner = "scripts/quality/moon_cache_contract_test.py";
+    const owner = MOON_OWNER_PARTS.find((name) =>
+      fs.readFileSync(path.join(root, name), "utf8").includes(before),
+    );
+    if (!owner) throw new Error("Mutation target missing");
     const source = fs.readFileSync(path.join(root, owner), "utf8");
     expect(source).toContain(before);
     write(root, owner, source.replace(before, after));
@@ -30,7 +34,7 @@ export function validationRunnerInputs(): void {
 
   test("Moon fixture owner binding rejects removal of the scheduler failure-barrier assertion", () => {
     const root = fixture();
-    const owner = "scripts/quality/moon_cache_contract_test.py";
+    const owner = "scripts/quality/moon_scheduler_barriers.py";
     const source = fs.readFileSync(path.join(root, owner), "utf8");
     const barrierAssertion = "assert scheduler_failure_barrier_is_closed(failure_phases)";
     expect(source.split(barrierAssertion)).toHaveLength(2);

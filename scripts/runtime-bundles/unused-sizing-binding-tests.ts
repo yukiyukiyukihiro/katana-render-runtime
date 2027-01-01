@@ -33,7 +33,7 @@ export function unusedSizingBindingTests(): void {
     ]);
     expect(sizingProgram.captureCallers?.map((caller) => caller.strictSource)).toEqual([
       "strict",
-      'this.options.referenceMode === "strictVendorOriginal"',
+      'ctxOptions.referenceMode === "strictVendorOriginal"',
     ]);
     expect(sizingProgram.data).toBe("{ strict, mode, rawSvg: null }");
     expect(sizingProgram.mode).toBe("shared-svg-capture");

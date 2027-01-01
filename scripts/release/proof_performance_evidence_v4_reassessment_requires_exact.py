@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import reuse_policy_transitions
 from typing import cast
 from unittest.mock import patch
 from performance_gate_fixture import JsonObject
@@ -17,7 +18,7 @@ class PerformanceEvidenceTestV4ReassessmentRequiresExactCases(PerformanceEvidenc
         def record(value: bytes) -> tuple[str, int]:
             return hashlib.sha256(value).hexdigest(), len(value)
         pairs = {path: frozenset({(record(old), record(current))})}
-        with patch.object(reuse, "V4_REASSESSMENT_PROGRAM_PAIRS", pairs):
+        with patch.object(reuse_policy_transitions, "V4_REASSESSMENT_PROGRAM_PAIRS", pairs):
             self.assertTrue(reuse.v4_reassessment_program_change(
                 path, old, current, old_mode="100644", new_mode="100644"))
             for changed_path, before, after, mode in (
@@ -36,7 +37,7 @@ class PerformanceEvidenceTestV4ReassessmentRequiresExactCases(PerformanceEvidenc
         new = b"def measure():\n    return 1\ndef produce():\n    return 2\n"
         def record(value: bytes) -> tuple[str, int]:
             return hashlib.sha256(value).hexdigest(), len(value)
-        with patch.object(reuse, "V3_REASSESSMENT_PROGRAM_PAIRS", {path: (record(old), record(new))}):
+        with patch.object(reuse_policy_transitions, "V3_REASSESSMENT_PROGRAM_PAIRS", {path: (record(old), record(new))}):
             self.assertTrue(reuse.v3_reassessment_program_change(
                 path, old, new, old_mode="100644", new_mode="100644"))
             self.assertFalse(reuse.v3_reassessment_program_change(
@@ -46,7 +47,7 @@ class PerformanceEvidenceTestV4ReassessmentRequiresExactCases(PerformanceEvidenc
             self.assertFalse(reuse.v3_reassessment_program_change(
                 path, old, new, old_mode="100644", new_mode="100755"))
         changed_measurement = new.replace(b"return 1", b"return 3")
-        with patch.object(reuse, "V3_REASSESSMENT_PROGRAM_PAIRS", {path: (record(old), record(changed_measurement))}):
+        with patch.object(reuse_policy_transitions, "V3_REASSESSMENT_PROGRAM_PAIRS", {path: (record(old), record(changed_measurement))}):
             self.assertFalse(reuse.v3_reassessment_program_change(
                 path, old, changed_measurement, old_mode="100644", new_mode="100644"))
 

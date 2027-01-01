@@ -14,7 +14,7 @@ import {
   officialStrictCallerMethods,
   officialStrictConsumerRoute,
   officialStrictProgramSchema,
-  strictCaptureSource,
+  strictCaptureSources,
   strictImageSource,
 } from "./strict-page-contract";
 
@@ -38,20 +38,24 @@ export function inspectOfficialStrictPrograms(
   raw: ReadonlyMap<string, RawUnusedSource>,
 ): BrowserUnusedProgram[] {
   inspectSharedSvgCaptureProgram(raw);
-  const consumerRoute = officialStrictConsumerRoute.map((binding, index) => {
+  const consumerRoute = officialStrictConsumerRoute.map((binding) => {
     const source = raw.get(binding.sourcePath);
     if (
       !source ||
       physicalUnusedSource(Buffer.from(source.code)).sha256 !== source.sha256 ||
-      (index >= sharedSvgCaptureRoute.length && source.sha256 !== binding.sourceSha256)
+      (!sharedSvgCaptureRoute.some(({ sourcePath }) => sourcePath === binding.sourcePath) &&
+        source.sha256 !== binding.sourceSha256)
     )
       throw new Error(`missing/stale official strict physical source: ${binding.sourcePath}`);
     return { sourcePath: binding.sourcePath, sourceSha256: source.sha256 };
   });
   const renderer = raw.get(rendererSource),
-    capture = raw.get(strictCaptureSource),
+    captures = strictCaptureSources.map((sourcePath) => ({
+      sourcePath,
+      source: raw.get(sourcePath),
+    })),
     images = raw.get(strictImageSource);
-  if (!renderer || !capture || !images)
+  if (!renderer || captures.some(({ source }) => !source) || !images)
     throw new Error("missing official strict callback producers");
   const vendor = inspectOfficialUnusedCallbacks(rendererSource, renderer.code).filter(
     (callback) => callback.method === "renderVendorOriginalSvg",
@@ -65,7 +69,9 @@ export function inspectOfficialStrictPrograms(
       role: "callback",
       consumerRoute,
     },
-    ...strictHelperCallbacks(strictCaptureSource, capture, consumerRoute),
+    ...captures.flatMap(({ sourcePath, source }) =>
+      source ? strictHelperCallbacks(sourcePath, source, consumerRoute) : [],
+    ),
     ...strictHelperCallbacks(strictImageSource, images, consumerRoute),
   ];
   verifyOfficialStrictCallers(raw);

@@ -4,14 +4,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
-import re
 import shlex
 import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "build"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 import cargo_capacity_guard_native_cli_observation as guard
@@ -26,148 +23,17 @@ from cargo_capacity_guard import (
     load_state,
 )
 from cargo_capacity_guard_state import REFERENCE_STATE_PATH
-
-SCHEMA = "krr-native-cli-managed-build-v3"
-CONTROL_MANIFEST_SCHEMA = "krr-native-cli-managed-control-inputs-v1"
-CONTROL_MANIFEST_NAME = "scripts/mermaid/native-cli-managed-control-inputs.json"
-CONTROL_MANIFEST = Path(__file__).with_name("native-cli-managed-control-inputs.json")
-BUILD_RECIPE = "unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-runtime-cli"
-
-
-def parse_control_manifest(value: object) -> tuple[str, ...]:
-    manifest = guard.exact(value, {"schema", "control"}, "managed control inventory")
-    guard.require(manifest["schema"] == CONTROL_MANIFEST_SCHEMA,
-                  "managed control inventory schema differs")
-    values = tuple(_text(item, "managed control path")
-                   for item in _array(manifest["control"], "managed control paths"))
-    guard.require(len(values) == 27 and len(set(values)) == len(values),
-                  "managed control inventory is empty or duplicated")
-    for name in values:
-        parts = name.split("/")
-        guard.require(re.fullmatch(r"[A-Za-z0-9_./-]+", name) is not None
-                      and not Path(name).is_absolute()
-                      and all(part not in {"", ".", ".."} for part in parts),
-                      "managed control path is not canonical relative ASCII")
-    guard.require(CONTROL_MANIFEST_NAME in values, "managed control inventory omits itself")
-    return values
-
-
-CONTROL = parse_control_manifest(guard.parse_json(CONTROL_MANIFEST.read_bytes()))
-
-
-def current_source(root: Path, query: owner.NativeCliCommandEvidence,
-                   untracked: owner.NativeCliCommandEvidence) -> list[JsonObject]:
-    names: set[str] = set()
-    for result in (query, untracked):
-        pin = guard.validate_record(result.observation["stdout"])
-        for name in Path(_text(pin["path"], "Git raw")).read_bytes().decode("utf-8").split("\0"):
-            if name:
-                candidate = root / name
-                guard.require(candidate.is_relative_to(root) and not candidate.is_relative_to(root / "tmp")
-                              and not candidate.is_relative_to(root / "target"), "Git input outside source")
-                names.add(str(guard.canonical(str(candidate), regular=True)))
-    return [guard.file_record(Path(name)) for name in sorted(names, key=lambda name: name.encode())]
-
-
-def admit_source(expected: JsonObject, records: list[JsonObject]) -> None:
-    guard.exact(expected, {"schema", "digest", "files"}, "independent expected source")
-    guard.require(expected["schema"] == "krr-native-build-source-manifest-v1"
-                  and expected["files"] == records and expected["digest"] == guard.source_digest(records),
-                  "independent expected source differs from current Git-visible bytes")
-
-
-def base_environment(protected: list[str]) -> dict[str, str]:
-    allowed = guard.ENVIRONMENT_KEYS - {"PWD", "SHLVL", "_", "CARGO", "CARGO_BUILD_JOBS", "TEST_THREADS"} - guard.EMPTY_JUST_ENVIRONMENT_KEYS
-    environment = {key: value for key, value in os.environ.items() if key in allowed}
-    guard.require(not any(os.environ.get(key) for key in guard.EMPTY_JUST_ENVIRONMENT_KEYS)
-                  and os.environ.get("RUSTFLAGS", "-D warnings") == "-D warnings",
-                  "nonempty Just selector or different RUSTFLAGS")
-    guard.require(bool(environment.get("PATH")) and bool(environment.get("HOME")), "PATH/HOME required")
-    environment.update({key: "" for key in guard.EMPTY_JUST_ENVIRONMENT_KEYS})
-    environment.update({"RUSTFLAGS": "-D warnings", "SHLVL": "0", "LC_ALL": "C.UTF-8",
-                        "LC_CTYPE": "C.UTF-8",
-                        "CARGO_CAPACITY_PROTECTED_REFS": json.dumps(protected, separators=(",", ":"))})
-    environment.update({"CARGO": " ".join(guard.cargo_proxy_command(environment)),
-                        "CARGO_BUILD_JOBS": guard.JUST_DEFAULT_CONCURRENCY,
-                        "TEST_THREADS": guard.JUST_DEFAULT_CONCURRENCY})
-    guard.require(not environment.get("CARGO_TARGET_DIR"), "alternate Cargo target is unsupported")
-    return environment
-
-
-def guard_environment(base: dict[str, str], root: Path) -> dict[str, str]:
-    python = shutil.which("python3", path=base["PATH"])
-    guard.require(python is not None and Path(python).is_absolute(), "PATH python3 unavailable")
-    return {**base, "PWD": str(root), "_": str(python)}
-
-
-def _just_launcher(environment: dict[str, str]) -> JsonObject:
-    selected = shutil.which("just", path=environment["PATH"])
-    if selected is None:
-        raise RuntimeError("required tool unavailable: just")
-    launcher = Path(selected)
-    guard.require(launcher.is_absolute() and launcher.name == "just",
-                  "Just launcher path differs")
-    target = launcher.resolve(strict=True)
-    pin = guard.file_record(target)
-    guard.require(bool(target.stat().st_mode & 0o111), "Just target is not executable")
-    return {"path": str(launcher), "resolvedPath": str(target), "sha256": pin["sha256"],
-            "resolutionArgv": [str(launcher), "--evaluate", "NATIVE_JUST_EXECUTABLE"]}
-
-
-def _query_just(root: Path, attempt: Path, environment: dict[str, str], rtk: str,
-                launcher: JsonObject, queries: list[JsonObject]) -> JsonObject:
-    argv = [_text(item, "Just resolution argv")
-            for item in _array(launcher["resolutionArgv"], "Just resolution argv")]
-    result = owner.observe_native_cli_command([rtk, "proxy", *argv], role="tool-query",
-        cwd=root, env=environment, log_directory=attempt / "lifecycle",
-        attempt_token=attempt.name, label="probe-just-resolution")
-    queries.append({"observation": result.observation, "lifecycle": result.lifecycle})
-    output = guard.validate_record(result.observation["stdout"])
-    lines = Path(_text(output["path"], "Just resolution output")).read_bytes().decode("utf-8").splitlines()
-    guard.require(len(lines) == 1, "Just resolution output differs")
-    selected = Path(lines[0])
-    guard.require(selected.is_absolute() and str(selected) == lines[0] and ".." not in selected.parts,
-                  "Just executable path differs")
-    executable = selected.resolve(strict=True)
-    pin = guard.file_record(executable)
-    guard.require(bool(executable.stat().st_mode & 0o111), "Just executable is not executable")
-    return pin
-
-
-def validate_just(root: Path) -> None:
-    text = (root / "Justfile").read_text()
-    required = ['set shell := ["bash", "-uc"]',
-                'NATIVE_JUST_EXECUTABLE := just_executable()',
-                'export CARGO := env_var_or_default("CARGO", RTK_PROXY_CMD + "cargo")',
-                'JOBS := env_var_or_default("JOBS", "2")',
-                'export CARGO_BUILD_JOBS := JOBS',
-                'export TEST_THREADS := env_var_or_default("TEST_THREADS", "2")',
-                'CARGO_BUILD := "python3 " + quote(REPO_ROOT + "/scripts/build/cargo_capacity_guard.py") + " --retain-build-profile debug -- " + CARGO',
-                'export RUSTFLAGS := env_var_or_default("RUSTFLAGS", "-D warnings")',
-                'rust-facts-host-prebuild:\n    bun scripts/runtime-bundles/runtime-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} {{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}\n',
-                f"krr-build:\n    {BUILD_RECIPE}\n",
-                'protected-capacity-admission protected_registry:\n'
-                '    python3 scripts/mermaid/native_cli_build_bindings.py --repo {{quote(REPO_ROOT)}} '
-                '--protected-registry {{quote(protected_registry)}}\n']
-    required += [f'export {key} := env_var_or_default("{key}", "")'
-                 for key in guard.EMPTY_JUST_ENVIRONMENT_KEYS]
-    guard.require(all(text.count(line) == 1 for line in required), "fixed Just route differs")
-    guard.require(len(re.findall(r"(?m)^\s*NATIVE_JUST_EXECUTABLE\s*[:+?]?=", text)) == 1,
-                  "fixed Just executable declaration differs")
-    host_prebuild = re.search(r"^rust-facts-host-prebuild:\n((?:[ \t]+.*\n|\n)*)", text, re.MULTILINE)
-    guard.require(host_prebuild is not None and host_prebuild[1].strip()
-                  == 'bun scripts/runtime-bundles/runtime-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} '
-                     '{{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}',
-                  "fixed Rust facts host prebuild route differs")
-    recipe = re.search(r"^krr-build:\n((?:[ \t]+.*\n|\n)*)", text, re.MULTILINE)
-    guard.require(recipe is not None and recipe[1].strip()
-                  == BUILD_RECIPE, "extra Just build command")
-    admission = re.search(r"^protected-capacity-admission protected_registry:\n((?:[ \t]+.*\n|\n)*)",
-                          text, re.MULTILINE)
-    guard.require(admission is not None and admission[1].strip()
-                  == "python3 scripts/mermaid/native_cli_build_bindings.py --repo {{quote(REPO_ROOT)}} "
-                     "--protected-registry {{quote(protected_registry)}}",
-                  "protected capacity admission Just route differs")
+from native_cli_control_files import current_source
+from native_cli_control_files import (
+    CONTROL as CONTROL,
+    CONTROL_MANIFEST_NAME as CONTROL_MANIFEST_NAME,
+    admit_source as admit_source,
+    base_environment as base_environment,
+    guard_environment as guard_environment,
+    parse_control_manifest as parse_control_manifest,
+)
+from native_cli_just import _just_launcher, _query_just
+from native_cli_just import validate_just as validate_just
 
 
 @dataclass(frozen=True)

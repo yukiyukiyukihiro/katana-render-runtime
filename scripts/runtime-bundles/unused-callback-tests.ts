@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { z } from "zod";
+import { rendererSources } from "./official-browser-callbacks";
 import { inspectOfficialUnusedCallbacks } from "./runtime-unused-contexts";
 import { BrowserUnusedOrigin } from "./runtime-unused-origin";
 import { browserContext, browserRaw } from "./unused-browser-fixture";
@@ -10,46 +11,50 @@ export function unusedCallbackTests(): void {
     ["unknown producer", "scripts/mermaid/not-the-producer.ts", (code: string) => code],
     [
       "missing callback",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) => code.replace("page.evaluate", "page.other"),
     ],
     [
       "computed API",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) => code.replace("page.evaluate", 'page["evaluate"]'),
     ],
     [
       "escaped API",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) =>
         code.replace(
-          "await page.evaluate(() => {",
-          "const escaped=page.evaluate; await escaped(() => {",
+          "await page.evaluate(() => (document as FontReadyDocument).fonts.ready);",
+          "const escaped = page.evaluate; await escaped(() => (document as FontReadyDocument).fonts.ready);",
         ),
     ],
     [
       "spread callback",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) => code.replace("page.evaluate(() =>", "page.evaluate(...() =>"),
     ],
     [
       "unknown standalone page evaluate",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) =>
         `${code}\nexport function unexpectedPageCall(page: PageHandle) {\n  return page.evaluate(() => document.title);\n}\n`,
     ],
     [
       "callback order drift",
-      "scripts/mermaid/official-renderer.ts",
+      rendererSources[1],
       (code: string) =>
         code
-          .replace("private installStorage(", "private __temporaryInstallStorage(")
-          .replace("private capture(", "private installStorage(")
-          .replace("private __temporaryInstallStorage(", "private capture("),
+          .replace("export async function capture(", "export async function __temporaryCapture(")
+          .replace("export async function setPrimarySvg(", "export async function capture(")
+          .replace(
+            "export async function __temporaryCapture(",
+            "export async function setPrimarySvg(",
+          ),
     ],
   ])("browser callback boundary rejects %s", (label, sourcePath, change) => {
     expect(label.length).toBeGreaterThan(0);
-    const code = browserRaw.get("scripts/mermaid/official-renderer.ts")?.code;
+    const rawPath = label === "unknown producer" ? rendererSources[1] : sourcePath;
+    const code = browserRaw.get(rawPath)?.code;
     if (!code) throw new Error("missing actual producer");
     expect(() => inspectOfficialUnusedCallbacks(sourcePath, change(code))).toThrow();
   });

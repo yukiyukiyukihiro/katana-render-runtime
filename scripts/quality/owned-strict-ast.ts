@@ -37,7 +37,7 @@ export function strictInputExpression(code: string) {
 
 export const STRICT_INPUT_CALLS = [
   [
-    "scripts/mermaid/diagram-update.ts",
+    "scripts/mermaid/diagram-update-cli-options.ts",
     "resolveOfficialRendererAssetInputs(argv, { ...process.env }, process.cwd(), os.homedir())",
   ],
   [

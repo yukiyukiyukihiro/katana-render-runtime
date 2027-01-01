@@ -1,6 +1,7 @@
 """Local preparation precedes collection but cannot repair evidence during validation."""
 
 from __future__ import annotations
+import coverage_local_identity
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -98,7 +99,7 @@ class NativeCoveragePreparationTests(unittest.TestCase):
                 events.append("unlock")
 
         with (
-            patch.object(local_result, "_ensure_report_directory"),
+            patch.object(coverage_local_identity, "_ensure_report_directory"),
             patch.object(producer_state, "_root_lock", side_effect=lock),
             patch.object(preparation, "prepare_cargo_inputs", side_effect=lambda _: events.append("prepare")),
             patch.object(root_coverage, "_begin", side_effect=RuntimeError("begin")) as begin,
@@ -110,7 +111,7 @@ class NativeCoveragePreparationTests(unittest.TestCase):
 
     def test_root_preparation_failure_stops_before_begin(self) -> None:
         with (
-            patch.object(local_result, "_ensure_report_directory"),
+            patch.object(coverage_local_identity, "_ensure_report_directory"),
             patch.object(producer_state, "_root_lock"),
             patch.object(preparation, "prepare_cargo_inputs", side_effect=local_result.LocalCoverageError("failed")),
             patch.object(root_coverage, "_begin") as begin,

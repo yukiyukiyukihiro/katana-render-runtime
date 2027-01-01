@@ -1,4 +1,10 @@
 from __future__ import annotations
+import html_performance_epoch_reuse
+import measurement_command
+import measurement_native
+import producer_context
+import producer_pins
+import producer_source
 
 import json
 import os
@@ -10,7 +16,6 @@ from unittest.mock import Mock
 from unittest.mock import patch
 from collections.abc import Sequence
 import produce_html_performance_evidence as typed_producer
-import html_performance_epoch_reuse as epoch_reuse
 import html_performance_remote_evidence as remote_evidence
 import verify_html_performance_evidence as gate
 from performance_test_bindings import patch_evidence
@@ -56,12 +61,12 @@ class EpochContextTest(unittest.TestCase):
                           return_value=self.fixed), \
              patch_evidence(gate, "Bundle", return_value=bundle), \
              patch_evidence(gate, "sha256", return_value=self.fixed.lock_sha256), \
-             patch.object(producer, "_pinned_file"), \
-             patch.object(producer, "source", side_effect=AssertionError("legacy source called")), \
-             patch.object(producer, "_live_checkout", side_effect=[self.live, live_end]), \
-             patch.object(producer, "inventory", return_value={"files": []}), \
-             patch.object(producer, "command", side_effect=tool), \
-             patch.object(epoch_reuse, "observe_system_only_worker",
+             patch.object(producer_pins, "_pinned_file"), \
+             patch.object(producer_source, "source", side_effect=AssertionError("legacy source called")), \
+             patch.object(producer_context, "_live_checkout", side_effect=[self.live, live_end]), \
+             patch.object(producer_context, "inventory", return_value={"files": []}), \
+             patch.object(measurement_native, "command", side_effect=tool), \
+             patch.object(html_performance_epoch_reuse, "observe_system_only_worker",
                           side_effect=ValueError("worker invalid") if invalid_worker else None,
                           return_value={"schema": "krr-html-system-only-worker-observation-v1"}):
             return producer.context(self.root, self.root / "target", [], self.root / "logs",
@@ -92,11 +97,11 @@ class EpochContextTest(unittest.TestCase):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         output = {"schema": "krr-html-performance-live-source-observation-v1", "root": str(self.root)}
         result = subprocess.CompletedProcess([], 0, json.dumps(output).encode(), b"")
-        with patch.object(producer, "_measurement_command", return_value=result) as execute:
+        with patch.object(measurement_command, "_measurement_command", return_value=result) as execute:
             self.assertEqual(producer._live_checkout(self.root, self.root / "logs"), output)
         self.assertEqual(execute.call_args.args[0], ["bun", "run",
             "scripts/mermaid/native-live-source-observation.ts", "--root", str(self.root)])
         result.stdout = json.dumps({**output, "root": "/other"}).encode()
-        with patch.object(producer, "_measurement_command", return_value=result), \
+        with patch.object(measurement_command, "_measurement_command", return_value=result), \
              self.assertRaisesRegex(ValueError, "identity differs"):
             producer._live_checkout(self.root, self.root / "logs")

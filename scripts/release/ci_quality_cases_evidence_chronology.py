@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 from ci_quality_cases_evidence_base import MODULE, REPOSITORY, BASE, HEAD, RUN_ID, WORKFLOW_RUNS_PATH, object_mapping, mapping_field, sequence_field, mapping_item, immutable_base_evidence_archive, payloads
 from ci_quality_cases_evidence_support import EvidenceVerificationBase
+from ci_evidence_jobs import _verify_runs
 
 
 class RunChronologyTests(EvidenceVerificationBase):
@@ -123,10 +124,10 @@ class RunChronologyTests(EvidenceVerificationBase):
                 )
                 args = ([rerun, successful], REPOSITORY, 90, BASE, HEAD, MODULE.WORKFLOW_PATH)
                 if error_type is None:
-                    self.assertEqual(MODULE._verify_runs(*args), rerun)
+                    self.assertEqual(_verify_runs(*args), rerun)
                 else:
                     with self.assertRaises(error_type):
-                        MODULE._verify_runs(*args)
+                        _verify_runs(*args)
 
     def test_run_chronology_rejects_invalid_or_missing_start_time(self) -> None:
         for started_at in (None, 1, "", "2026-02-30T12:00:00Z", "2026-10-01T12:00:00+00:00"):
@@ -134,14 +135,14 @@ class RunChronologyTests(EvidenceVerificationBase):
                 run = mapping_item(sequence_field(payloads()[WORKFLOW_RUNS_PATH], "workflow_runs"), 0)
                 run["run_started_at"] = started_at
                 with self.assertRaisesRegex(MODULE.EvidenceError, "start time is invalid"):
-                    MODULE._verify_runs([run], REPOSITORY, 90, BASE, HEAD, MODULE.WORKFLOW_PATH)
+                    _verify_runs([run], REPOSITORY, 90, BASE, HEAD, MODULE.WORKFLOW_PATH)
 
     def test_same_second_generations_do_not_select_a_successful_run(self) -> None:
         successful = mapping_item(sequence_field(payloads()[WORKFLOW_RUNS_PATH], "workflow_runs"), 0)
         rerun = copy.deepcopy(successful)
         rerun.update(id=RUN_ID - 1, run_attempt=2, status="in_progress", conclusion=None)
         with self.assertRaisesRegex(MODULE.EvidencePendingError, "start times are ambiguous"):
-            MODULE._verify_runs([successful, rerun], REPOSITORY, 90, BASE, HEAD, MODULE.WORKFLOW_PATH)
+            _verify_runs([successful, rerun], REPOSITORY, 90, BASE, HEAD, MODULE.WORKFLOW_PATH)
 
     def test_rejects_malformed_binding_among_current_head_runs(self) -> None:
         responses = payloads()

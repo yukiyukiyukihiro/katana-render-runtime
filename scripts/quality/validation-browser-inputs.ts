@@ -22,8 +22,8 @@ export function validationBrowserInputs(): void {
       '"dom_text_metrics.js",\n  "svg_transform_bounds.js",\n  "svg_bounds_attrs.js",',
     ],
     [
-      "scripts/mermaid/official-renderer.ts",
-      "await page.addScriptTag({ path: this.options.mermaidZenumlJs });",
+      "scripts/mermaid/official-renderer-install-svg-transform-bounds.ts",
+      "await page.addScriptTag({ path: ctxOptions.mermaidZenumlJs });",
       "await page.addScriptTag({ path: MermaidRuntimeScripts.zenumlBridgePath() });",
     ],
     [

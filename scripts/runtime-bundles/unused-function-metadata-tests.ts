@@ -77,7 +77,7 @@ export function unusedFunctionMetadataTests(): void {
     "node Function Origin rejects %s even with stale source SHA/metadata",
     (kind) => {
       const raw = new Map(functionRaw);
-      const name = functionRoute[kind === "resource-code" ? 1 : 0] ?? "";
+      const name = functionRoute[kind === "resource-code" ? 6 : 0] ?? "";
       const source = raw.get(name);
       if (!source) throw new Error("missing Function source");
       const changed =

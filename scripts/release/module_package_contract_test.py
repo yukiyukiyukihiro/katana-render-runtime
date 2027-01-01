@@ -10,7 +10,7 @@ from pathlib import Path
 
 from module_package_contract import (
     BOOTSTRAP, GENERATED, MERMAID_JS, PROBES, RAW_IMAGES, RESOURCES, RUNTIME, join_bootstrap, verify_archive,
-    verify_bundles, verify_owner, verify_runtime,
+    repository_html_bootstrap, verify_bundles, verify_owner, verify_runtime,
 )
 
 MERMAID = "katana-render-mermaid"
@@ -83,14 +83,18 @@ class ModulePackageContractTest(unittest.TestCase):
 
     def test_html_uses_verified_archive_members(self) -> None:
         path = RESOURCES[HTML]
-        self.resource(path, b"bootstrap")
+        repository = Path(__file__).resolve().parents[2]
+        directory = repository / RUNTIME / BOOTSTRAP
+        for part in directory.iterdir():
+            self.resource(BOOTSTRAP + part.name, part.read_bytes())
+        self.files[path] = repository_html_bootstrap(repository)
         self.html_archive([path])
-        for members in [[], [path, path], [path, "../elsewhere"]]:
-            with self.assertRaises(ValueError):
-                self.html_archive(members)
         self.files[path] = b"modified"
         with self.assertRaisesRegex(ValueError, "differs"):
             self.html_archive([path])
+        for members in [[], [path, path], [path, "../elsewhere"]]:
+            with self.assertRaises(ValueError):
+                self.html_archive(members)
 
     def test_split_dom_is_owned_only_by_the_html_package(self) -> None:
         for path in ("sources.list", "01.js"):

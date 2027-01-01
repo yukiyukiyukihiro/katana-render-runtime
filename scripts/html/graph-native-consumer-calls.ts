@@ -99,7 +99,7 @@ export function nativeConsumerCall(
             functions[index],
             call,
             descriptor.selector,
-            functionNames.length > 1,
+            descriptor.argvClass === "html-feature-lib-test",
             functionNames[index] === "captureKrrCatalogCondition",
           ),
         )

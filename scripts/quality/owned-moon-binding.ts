@@ -4,6 +4,7 @@ import {
   MOON_CACHE_OWNER,
   MOON_CACHE_OWNER_AST,
   MOON_CACHE_RECIPE,
+  MOON_OWNER_PARTS,
 } from "./owned-input-paths";
 import {
   moonCacheFixtureInputsRegistered,
@@ -21,7 +22,9 @@ export function moonCacheFixtureBinding(
 ): OwnedValidationReport["moonCacheFixture"] {
   const inputsRegistered = moonCacheFixtureInputsRegistered(context);
   const fixtureSource = context.read(MOON_CACHE_FIXTURE);
-  const ownerSource = context.read(MOON_CACHE_OWNER);
+  const ownerSource = MOON_OWNER_PARTS.map((name) => context.read(name)).join(
+    "\n# --- moon owner module ---\n",
+  );
   const ownerAstSource = context.read(MOON_CACHE_OWNER_AST);
   const rootConfig = context.policy.moon?.config ?? "moon.yml";
   const rootSource = context.read(rootConfig);

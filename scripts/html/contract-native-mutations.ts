@@ -3,7 +3,7 @@ import { nativeConsumerMutations, nativeHtmlSourceFixture } from "./contract-nat
 
 export function contractNativeMutations(): void {
   test.each(["=", "*", "0.0.0"])("native Cargo rejects an invalid HTML requirement %s", (value) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     const file = "crates/katana-render-runtime/Cargo.toml";
     const original = actual.files.get(file) ?? "";
     const changed = original.replace(
@@ -23,7 +23,7 @@ export function contractNativeMutations(): void {
     ["a missing default feature", 'default = ["embedded-v8"]', "default = []"],
     ["a missing HTML feature", '"dep:katana-render-html",', ""],
   ])("native Cargo rejects %s", (_name, needle, replacement) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     const file = "crates/katana-render-runtime/Cargo.toml";
     const original = actual.files.get(file) ?? "";
     const changed = original
@@ -41,7 +41,7 @@ export function contractNativeMutations(): void {
   });
 
   test.each(nativeConsumerMutations)("native consumer rejects %j", (mutation) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     if (mutation.needle) expect(actual.source).toContain(mutation.needle);
     const changed = mutation.needle
       ? actual.source.replace(mutation.needle, mutation.replacement)
@@ -70,7 +70,9 @@ export function contractNativeMutations(): void {
     ],
     ["function moved", "function captureKrrCatalogCondition(", "function movedCatalogCondition("],
   ])("dynamic native consumer rejects changed %s binding", (_name, needle, replacement) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture(
+      "scripts/html/dynamic-fidelity-capture-krr-catalog-condition.ts",
+    );
     expect(actual.source).toContain(needle);
     expect(actual.inspect(actual.source.replace(needle, replacement))).toContain(
       "!unresolved-executable",
@@ -78,8 +80,18 @@ export function contractNativeMutations(): void {
     expect(actual.records).toEqual([]);
   });
 
+  test.each(["state", "catalog-condition"])("native %s always checks the environment", (part) => {
+    const actual = nativeHtmlSourceFixture(`scripts/html/dynamic-fidelity-capture-krr-${part}.ts`);
+    const changed = actual.source.replace("...process.env", "...process.argv");
+    expect(changed).not.toBe(actual.source);
+    expect(actual.inspect(changed)).toContain("!unresolved-executable");
+    expect(actual.records).toEqual([]);
+  });
+
   test("dynamic native consumer rejects a missing named spawn", () => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture(
+      "scripts/html/dynamic-fidelity-capture-krr-catalog-condition.ts",
+    );
     const call = "Bun.spawnSync";
     const offset = actual.source.lastIndexOf(call);
     expect(offset).toBeGreaterThan(0);
@@ -93,7 +105,9 @@ export function contractNativeMutations(): void {
   });
 
   test("dynamic native consumer rejects a wrong catalog selector", () => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture(
+      "scripts/html/dynamic-fidelity-capture-krr-catalog-condition.ts",
+    );
     const selector = "writes_fixture_feature_state_interactive";
     const offset = actual.source.lastIndexOf(selector);
     expect(offset).toBeGreaterThan(0);
@@ -117,7 +131,7 @@ export function contractNativeMutations(): void {
     ["wrong scroll flag", '"--scroll-y", String(requested)', '"--hidden", String(requested)'],
     ["unknown scroll data", "String(requested)", "String(unbound)"],
   ])("native fidelity argv rejects %s", (_name, needle, replacement) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/fidelity-suite.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/fidelity-suite-run-probe.ts");
     expect(actual.source).toContain(needle);
     expect(actual.inspect(actual.source.replace(needle, replacement))).toContain(
       "!unresolved-executable",
@@ -142,7 +156,7 @@ export function contractNativeMutations(): void {
     ["entrypoint missing", "crates/katana-render-runtime/src/lib.rs", undefined],
     ["producer missing", "scripts/release/html_diagnostic_sources.py", undefined],
   ])("native Cargo registration rejects %s", (_name, path, text) => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     if (text === undefined) actual.files.delete(path);
     else actual.files.set(path, text);
     expect(actual.inspect()).toContain("!unresolved-executable");

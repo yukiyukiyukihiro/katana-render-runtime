@@ -1,0 +1,91 @@
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s23">
+    <div class="section-heading">
+      <span class="sec-icon ic-navy">2.3</span>
+      パフォーマンス・スループット要件
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">資料一覧の表示件数</td>
+          <td>分類と保管場所を指定した検索では、一覧を一ページ<strong>40件まで表示</strong>する。ページ移動後も現在の分類条件と公開範囲を保持する。</td>
+          <td class="req-status"><span class="confirmed">確定</span><br><small style="color:#64748b; font-size:0.85em;">一覧表示を基準とする</small></td>
+        </tr>
+        <tr>
+          <td class="req-cat">検索応答時間</td>
+          <td>分類・保管場所・識別prefixを組み合わせた検索結果は、通常時に</td>
+          <td class="req-status"><span class="confirmed">2秒以内</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">で表示する。</td>
+          <td>同時利用者数<strong>最大3名程度</strong>が同時に登録、編集、確認を行う場合でも、一覧更新の競合と待ち時間を管理する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">月間処理件数と運用費</td>
+          <td>月間の資料登録と更新は<strong>250件程度</strong>を想定する。ローカル運用に必要な初期費用と保守費用の試算は、月額</td>
+          <td class="req-status"><span class="confirmed">約6,400円</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">を目安とする。</td>
+          <td>TBD</td>
+          <td class="req-status"><span class="tbd">運用量の増加時に必要な保管容量と費用の見直し条件は未定。設計フェーズで確定する。</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbd-block">
+      <div class="tbd-block-title">TBD — 確認中の事項</div>
+      <ul class="tbd-list">
+        <li>検索応答時間の測定条件と保管容量の上限</li>
+        <li>利用者数や資料件数が増えた場合の費用見直し条件</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s24">
+    <div class="section-heading">
+      <span class="sec-icon ic-slate">2.4</span>
+      ログ・データ保存要件
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">登録・変更ログの保存期間</td>
+          <td>資料の登録、分類変更、保管場所変更、公開範囲変更の履歴を保存する。保存期間は運用監査の方針を確認した上で決定する。</td>
+          <td class="req-status"><span class="tbd">TBD</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">過去履歴の参照</td>
+          <td>確認画面から資料の変更履歴と公開状態の推移を参照できる。差分には変更者の役割と変更理由を表示する。</td>
+          <td class="req-status"><span class="tbd">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">判定結果の閲覧範囲</td>
+          <td>分類候補と保管場所の<strong>整合性確認結果を役割に応じて閲覧可能</strong>とする。確認者は公開前の警告を確認し、閲覧者は確定した情報だけを参照する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbd-block">
+      <div class="tbd-block-title">TBD — 確認中の事項</div>
+      <ul class="tbd-list">
+        <li>変更履歴の保存期間と監査用出力形式</li>
+      </ul>
+    </div>
+  </div>

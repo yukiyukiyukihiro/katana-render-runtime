@@ -92,7 +92,7 @@ class ArchiveBase(LibraryAliasTestBase):
         }
         logs = root / "logs"
         logs.mkdir()
-        parser_path = Path(__file__).resolve().parents[1] / "release/produce_html_performance_evidence.py"
+        parser_path = Path(__file__).resolve().parents[1] / "release/measurement_native.py"
         parser_module = ModuleType("produce_html_performance_evidence")
         flags_factory = Mock(return_value=DifferentFlagsOwnership(target, {}, frozenset(), lambda: None))
 
@@ -116,8 +116,8 @@ class ArchiveBase(LibraryAliasTestBase):
                      str(parser_path), "exec"), parser_module.__dict__)
         with (
             patch.dict(os.environ, {"RUSTFLAGS": "-D warnings"}, clear=False),
-            patch("cargo_capacity_guard.selected_namespace_supported", return_value=True),
-            patch("cargo_capacity_guard._selected_input_check", return_value=lambda: None),
+            patch('cargo_capacity_guard.selected_namespace_supported', return_value=True),
+            patch('cargo_capacity_guard._selected_input_check', return_value=lambda: None),
             patch.object(shutil, "which",
                   side_effect=lambda name: str(cargo if name == "cargo" else rustc if name == "rustc" else sweep)),
             patch.dict("sys.modules", {"produce_html_performance_evidence": parser_module}),

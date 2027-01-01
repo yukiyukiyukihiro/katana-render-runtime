@@ -89,7 +89,7 @@ export const strictBoundaryMutations = [
   },
   {
     kind: "strict caller branch",
-    pathIndex: 0,
+    pathIndex: 10,
     change: (code: string) =>
       code.replace(
         "if (strict) {\n      const capturePage",
@@ -99,7 +99,7 @@ export const strictBoundaryMutations = [
   },
   {
     kind: "strict caller helper",
-    pathIndex: 0,
+    pathIndex: 10,
     change: (code: string) =>
       code.replace(
         "const loadedSvg = await assignStrictSvg(capturePage, primarySvg)",
@@ -109,32 +109,32 @@ export const strictBoundaryMutations = [
   },
   {
     kind: "strict asset loading",
-    pathIndex: 0,
+    pathIndex: 10,
     change: (code: string) =>
-      code.replace("path: this.options.mermaidJs", "path: this.options.mermaidZenumlJs"),
+      code.replace("        this.options.mermaidJs,\n", "        this.options.mermaidZenumlJs,\n"),
     error: "caller call/branch changed",
   },
   {
     kind: "raster snapshot caller",
-    pathIndex: 1,
+    pathIndex: 6,
     change: (code: string) =>
       code.replace(
         "strict ? await observeCaptureSnapshot(page) : null",
-        "!strict ? await observeCaptureSnapshot(page) : null",
+        'strict ? await resizeSvgCapture(page, strict, "strictViewBox") : null',
       ),
-    error: "caller call/branch changed",
+    error: "unknown shared SVG caller/facade",
   },
   {
     kind: "global helper reassignment",
-    pathIndex: 0,
+    pathIndex: 10,
     change: (code: string) => `${code}\nassignStrictSvg = null;`,
     error: "owned source pin changed",
   },
   {
     kind: "caller import alias",
-    pathIndex: 0,
+    pathIndex: 10,
     change: (code: string) =>
-      code.replace("  assignStrictSvg,", "  assignStrictSvg as hiddenAssign,"),
+      code.replace("import { assignStrictSvg,", "import { assignStrictSvg as hiddenAssign,"),
     error: "owned source pin changed",
   },
   {

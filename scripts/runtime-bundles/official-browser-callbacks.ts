@@ -11,7 +11,14 @@ import {
   validatePageReceiver,
 } from "./runtime-unused-origin";
 
-export const rendererSource = "scripts/mermaid/official-renderer.ts";
+export const rendererSources = [
+  "scripts/mermaid/official-renderer-install-svg-transform-bounds.ts",
+  "scripts/mermaid/official-renderer-capture.ts",
+  "scripts/mermaid/official-renderer-render-svg.ts",
+  "scripts/mermaid/official-renderer-render-vendor-original-svg.ts",
+] as const;
+// strict-page検査が使うvendor-original生成元を分割後の登録項目へ固定する。
+export const rendererSource = rendererSources[3];
 export const determinismSource = "scripts/mermaid/official-renderer-determinism.ts";
 const callbackModes = {
   installRuntime: "owned-reference",
@@ -22,6 +29,13 @@ const callbackModes = {
   setPrimarySvg: "owned-reference",
   install: "both",
 } as const;
+const callbackMethods: Record<string, readonly string[]> = {
+  [rendererSources[0]]: ["installRuntime", "installStorage"],
+  [rendererSources[1]]: ["capture", "setPrimarySvg"],
+  [rendererSources[2]]: ["renderSvg"],
+  [rendererSources[3]]: ["renderVendorOriginalSvg"],
+  [determinismSource]: ["install"],
+};
 export interface OfficialUnusedCallback {
   readonly method: string;
   readonly mode: (typeof callbackModes)[keyof typeof callbackModes];
@@ -37,14 +51,14 @@ export function inspectOfficialUnusedCallbacks(
   sourcePath: string,
   code: string,
 ): OfficialUnusedCallback[] {
-  if (sourcePath !== rendererSource && sourcePath !== determinismSource)
-    throw new Error("unknown browser callback producer");
+  const expected = callbackMethods[sourcePath];
+  if (!expected) throw new Error("unknown browser callback producer");
   const module = parseSync(code, { syntax: "typescript" });
   const bytes = Buffer.from(code);
   const offset = (at: number) =>
     new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, at - module.span.start))
       .length;
-  const nodes = browserAstNodes(module);
+  const nodes = browserAstNodes(module, "", null, true);
   const standaloneBridgeSpans = new Set(
     module.body
       .map((statement) =>
@@ -57,7 +71,7 @@ export function inspectOfficialUnusedCallbacks(
           statement.identifier.value === "installSvgTransformBoundsBridge",
       )
       .flatMap((statement) =>
-        browserAstNodes(statement).flatMap(({ node }) => {
+        browserAstNodes(statement, "", null, true).flatMap(({ node }) => {
           const span = astSpan.safeParse(node.span);
           return span.success ? [`${span.data.start}:${span.data.end}`] : [];
         }),
@@ -75,10 +89,6 @@ export function inspectOfficialUnusedCallbacks(
     return property.type === "Identifier" && property.value === "evaluate";
   });
   const calls = nodes.filter(({ node }) => node.type === "CallExpression");
-  const expected =
-    sourcePath === rendererSource
-      ? Object.keys(callbackModes).filter((name) => name !== "install")
-      : ["install"];
   if (found.map((item) => item.method).join("\0") !== expected.join("\0"))
     throw new Error("missing/unknown browser callback site/order");
   const imported = importedPageHandle(nodes);

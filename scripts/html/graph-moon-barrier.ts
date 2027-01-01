@@ -129,6 +129,21 @@ export function ciCommands(job: Record<string, unknown> | undefined): string[] {
 export const CI_ADMISSION_PREFLIGHT =
   "python3 scripts/hooks/full_check_admission.py --run-preflight";
 
+export const CI_ADMISSION_SOURCES = {
+  "scripts/hooks/full_check_admission.py":
+    "4ff39411be19b812c61ee993f915cd590e2d457898edcedab4a87bfa7d058200",
+  "scripts/hooks/check_preflight.py":
+    "d0de6f8f745cc955b846a65d91e670367bcd5ed9b9cd0146ed8b6baabb8eeef6",
+  "scripts/hooks/check_receipt.py":
+    "e8efc7ba4b35a120d85d6e7b93f1711fe6f5e5dd8b8b91003654e5919fe2634a",
+  "scripts/hooks/check_ci_receipt.py":
+    "a3b3a3fe4e48695ec9eb9a32c8d8382c3e7b75e8aecfa103b4de82255381e3d1",
+  "scripts/hooks/check_review_pages.py":
+    "5a4a85197c31d74ce0ef8a6cd67c187279c560f9f4d3c2553ae2164e3604121f",
+  "scripts/hooks/check_review_decisions.py":
+    "c70581beaad31a7486ea48b6700ec7d7956217015535ee46ec823568d3a0ac95",
+} as const;
+
 export const CI_ADMISSION_ENTRY =
   "python3 scripts/hooks/full_check_admission.py --run-source-static";
 
@@ -138,13 +153,14 @@ export function ciStaticCommands(
   read: SourceCodeContext["read"],
 ): string[] {
   if (target !== "krr:source-static" || !commands.includes(CI_ADMISSION_ENTRY)) return commands;
-  const source = read("scripts/hooks/full_check_admission.py");
-  if (
-    source === undefined ||
-    createHash("sha256").update(source.replaceAll("\r\n", "\n")).digest("hex") !==
-      "16bf232ff29f4c8bf5e4bc90fa733a9c9829581f4000808a35ec4c3e259481ff"
-  )
-    throw new Error("CI admission wrapper binding differs");
+  for (const [name, digest] of Object.entries(CI_ADMISSION_SOURCES)) {
+    const source = read(name);
+    if (
+      source === undefined ||
+      createHash("sha256").update(source.replaceAll("\r\n", "\n")).digest("hex") !== digest
+    )
+      throw new Error("CI admission wrapper binding differs");
+  }
   const equivalent = new Map([
     [CI_ADMISSION_PREFLIGHT, "bun scripts/html/harness-contract-cli.ts"],
     [

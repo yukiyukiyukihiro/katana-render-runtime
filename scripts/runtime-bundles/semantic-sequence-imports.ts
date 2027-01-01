@@ -20,8 +20,11 @@ export function verifySequenceVmPins(
   pins: NonNullable<z.infer<typeof requestSchema>["vmOwner"]>["pins"],
 ) {
   const names = [
-    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes.js",
+    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes_preamble.js",
     "scripts/mermaid/svg_sequence_activation_fixes_test.ts",
+    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_user_app_layout.js",
+    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_ja_layout.js",
+    "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes.js",
   ];
   if (pins.map((pin) => pin.sourcePath).join("\0") !== names.join("\0"))
     throw new Error("unknown sequence VM owner inventory");
@@ -80,10 +83,13 @@ export function verifySequenceVmImport(
 export function verifySequenceVmUrl(
   root: string,
   caller: string,
-  at: number,
+  starts: readonly number[],
   project: SemanticProject,
 ) {
-  const symbol = project.checker.getSymbolAtPosition(caller, at);
+  const start = starts[0];
+  if (start === undefined || new Set(starts).size !== starts.length)
+    throw new Error("invalid sequence VM input positions");
+  const symbol = project.checker.getSymbolAtPosition(caller, start);
   const paths = [
     path.join(
       root,
@@ -105,12 +111,12 @@ export function verifySequenceVmUrl(
     throw new Error("sequence VM URL constructor is not current builtin");
   const refs = project.checker.getReferencesToSymbolInFile(caller, symbol);
   if (
-    refs.length !== 1 ||
+    refs.length !== starts.length ||
     refs.some((handle) => {
       const node = handle.resolve();
       return (
         !node ||
-        node.getStart() !== at ||
+        !starts.includes(node.getStart()) ||
         !node.parent ||
         !isNewExpression(node.parent) ||
         node.parent.expression !== node ||

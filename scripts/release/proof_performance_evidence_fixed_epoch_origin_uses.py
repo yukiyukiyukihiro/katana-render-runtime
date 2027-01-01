@@ -1,4 +1,5 @@
 from __future__ import annotations
+import performance_remote_candidate
 
 import hashlib
 import json
@@ -38,7 +39,7 @@ class PerformanceEvidenceTestFixedEpochOriginUsesCases(PerformanceEvidenceTestFi
         expected: JsonObject = {"binarySha256": "b" * 64, "sourceSnapshotSha256": "d" * 64,
             "lockSha256": "e" * 64, "buildArtifactSha256": artifact["sha256"],
             "cargoExecutableSha256": "c" * 64, "rustcExecutableSha256": "a" * 64}
-        with patch.object(remote_evidence, "_validate_transported_candidate_body", return_value=expected) as body:
+        with patch.object(performance_remote_candidate, "_validate_transported_candidate_body", return_value=expected) as body:
             result = remote_evidence.validate_fixed_epoch_candidate_origin(
                 self.bundle, self.root, manifest_sha, "fixed/build.json",
                 str(artifact["sha256"]), self.head,
@@ -96,7 +97,7 @@ class PerformanceEvidenceTestFixedEpochOriginUsesCases(PerformanceEvidenceTestFi
         expected: JsonObject = {"binarySha256": "b" * 64, "sourceSnapshotSha256": "d" * 64,
             "lockSha256": "e" * 64, "buildArtifactSha256": artifact_ref["sha256"],
             "cargoExecutableSha256": "c" * 64, "rustcExecutableSha256": "a" * 64}
-        with patch.object(remote_evidence, "_validate_transported_candidate_body", return_value=expected):
+        with patch.object(performance_remote_candidate, "_validate_transported_candidate_body", return_value=expected):
             result = remote_evidence.validate_fixed_epoch_candidate_origin_reader(
                 mixed, self.root, manifest_ref, artifact_ref, self.head)
             self.assertEqual(result.binary_sha256, "b" * 64)

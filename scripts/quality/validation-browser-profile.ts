@@ -29,6 +29,11 @@ export function browserReferenceFixture(): string {
     "scripts/quality/tsconfig-owned-native-pure-utilities.json",
     "scripts/mermaid/official-renderer-i18n.ts",
     "scripts/mermaid/official-renderer.ts",
+    "scripts/mermaid/official-renderer-install-svg-transform-bounds.ts",
+    "scripts/mermaid/official-renderer-capture.ts",
+    "scripts/mermaid/official-renderer-render-svg.ts",
+    "scripts/mermaid/official-renderer-render-vendor-original-svg.ts",
+    "scripts/mermaid/official-renderer-determinism.ts",
     `${browserReferenceDirectory}/dom_text_metrics.js`,
   ])
     write(root, name, fs.readFileSync(path.join(actual, name), "utf8"));

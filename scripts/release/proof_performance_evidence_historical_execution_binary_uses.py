@@ -1,4 +1,5 @@
 from __future__ import annotations
+import verify_html_performance_evidence
 
 import hashlib
 import json
@@ -79,9 +80,9 @@ class PerformanceEvidenceTestHistoricalExecutionBinaryUsesCases(PerformanceEvide
         ref = self.add_file("/remote/old-build", "remote/old-build", proof)
         self.save_transport()
         bundle = gate.Bundle(self.bundle)
-        with patch.object(remote_evidence, "LOCK_SHA", gate.sha256(current_lock)), \
-             patch.object(remote_evidence, "_historical_reference_source", return_value=records), \
-             patch.object(remote_evidence, "current_source", return_value=records), \
+        with patch.object(verify_html_performance_evidence, "LOCK_SHA", gate.sha256(current_lock)), \
+             patch.object(verify_html_performance_evidence, "_historical_reference_source", return_value=records), \
+             patch.object(verify_html_performance_evidence, "current_source", return_value=records), \
              patch_evidence(canonical_gate, "git", return_value=old.decode()):
             with self.assertRaisesRegex(ValueError, "remote tool launcher"):
                 remote_evidence.validate_remote_candidate_build(bundle, self.root, ref, self.head, historical=selection)

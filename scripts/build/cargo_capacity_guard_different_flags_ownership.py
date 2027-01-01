@@ -1,35 +1,19 @@
 """標準flagsで再利用しないCargo/Sweep陽性cacheの有限所有根拠。"""
 from __future__ import annotations
+import cargo_capacity_guard_build_script_ownership
 
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable
 import json
 import os
 from pathlib import Path
 import re
-
-from cargo_capacity_guard_build_script_ownership import SourcePin, file_stamp, source_pin
-
-FileRows = tuple[tuple[Path, os.stat_result], ...]
-FlagGroup = tuple[FileRows, tuple[Path, ...]]
-
-
-@dataclass(frozen=True)
-class DifferentFlagsAnchor:
-    fingerprint: Path
-    crate: str
-    role: str
-
-
-@dataclass(frozen=True)
-class DifferentFlagsOwnership:
-    target: Path
-    anchors: Mapping[Path, DifferentFlagsAnchor]
-    cargo_selected: frozenset[Path]
-    verify: Callable[[], None]
-    standalone_objects: Mapping[Path, DifferentFlagsAnchor] = field(default_factory=dict)
-    absent_paths: tuple[Path, ...] = ()
+from cargo_capacity_guard_build_script_ownership import SourcePin, file_stamp
+from cargo_capacity_guard_different_flags_groups import (
+    DifferentFlagsAnchor as DifferentFlagsAnchor,
+    DifferentFlagsOwnership as DifferentFlagsOwnership, FileRows as FileRows,
+    FlagGroup as FlagGroup, different_flags_groups as different_flags_groups,
+)
 
 
 def create_different_flags_ownership(
@@ -68,7 +52,7 @@ def create_different_flags_ownership(
         library = re.fullmatch(r"lib-([A-Za-z0-9_]+)\.json", parts[3])
         if match is None or library is None or (match[1], library[1]) not in bindings:
             continue
-        pin = source_pin(path)
+        pin = cargo_capacity_guard_build_script_ownership.source_pin(path)
         raw = _object(json.loads(path.read_text()), "different flags fingerprint")
         if file_stamp(path.lstat()) != pin.stamp:
             raise RuntimeError("different flags fingerprint changed while reading")
@@ -103,8 +87,8 @@ def create_different_flags_ownership(
         if len(macro_modes) != 1:
             continue
         for manifest, source, _ in definitions:
-            pins[manifest] = source_pin(manifest)
-            pins[source] = source_pin(source)
+            pins[manifest] = cargo_capacity_guard_build_script_ownership.source_pin(manifest)
+            pins[source] = cargo_capacity_guard_build_script_ownership.source_pin(source)
         digest = fingerprint.parent.name.rsplit("-", 1)[1]
         library_pattern = re.compile(r"lib" + re.escape(crate + "-" + digest) + r"\.(rlib|rmeta|dylib)")
         object_pattern = re.compile(re.escape(crate + "-" + digest)
@@ -172,45 +156,3 @@ def create_different_flags_ownership(
     return DifferentFlagsOwnership(
         target, anchors, cargo_selected, verify, standalone_objects, tuple(sorted(absent_paths))
     )
-
-
-def different_flags_groups(
-    proof: DifferentFlagsOwnership, files: Sequence[tuple[Path, os.stat_result]],
-    protected: set[tuple[int, int]], references: Sequence[Path],
-) -> tuple[FlagGroup, ...]:
-    from cargo_capacity_guard_lock import _rust_session_parts
-
-    proof.verify()
-    aliases: defaultdict[tuple[int, int], list[tuple[Path, os.stat_result]]] = defaultdict(list)
-    for path, value in files:
-        aliases[value.st_dev, value.st_ino].append((path, value))
-    groups: list[FlagGroup] = []
-    for identity, rows in aliases.items():
-        anchors = [proof.anchors[path] for path, _ in rows if path in proof.anchors]
-        if (not anchors or identity in protected or len(rows) != rows[0][1].st_nlink
-                or len({(anchor.fingerprint, anchor.role) for anchor in anchors}) != 1):
-            continue
-        anchor = anchors[0]
-        sessions: set[Path] = set()
-        valid = True
-        for path, value in rows:
-            if (getattr(value, "st_flags", 0) != 0
-                    or any(path == ref or path.is_relative_to(ref) for ref in references)):
-                valid = False
-                break
-            if path in proof.anchors:
-                continue
-            parts = path.relative_to(proof.target).parts
-            if (len(parts) != 5 or parts[:2] != ("debug", "incremental")
-                    or re.fullmatch(re.escape(anchor.crate) + r"-[0-9a-z]{13}", parts[2]) is None
-                    or path not in proof.cargo_selected or _rust_session_parts(parts[3]) is None
-                    or parts[3].endswith("-working")
-                    or not (anchor.role == "rmeta" and path.name == "metadata.rmeta"
-                            or anchor.role == "object" and path.suffix == ".o")):
-                valid = False
-                break
-            sessions.add(path.parent)
-        if valid:
-            groups.append((tuple(rows), tuple(sorted(sessions))))
-    proof.verify()
-    return tuple(groups)

@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { unusedProgramMetadata } from "./runtime-unused-check";
 import { nodeFunctionUnusedContext, verifyUnusedSources } from "./runtime-unused-contexts";
-import { BrowserUnusedOrigin, physicalUnusedSource } from "./runtime-unused-origin";
 import {
   functionContext,
   functionOrigin,
@@ -34,31 +33,19 @@ export function unusedFunctionInvocationTests(): void {
       expect(program.callerRange?.sourceSha256).toBe(
         functionRaw.get(functionRoute[0] ?? "")?.sha256,
       );
-      expect(program.consumerRoute).toHaveLength(2);
+      expect(program.consumerRoute).toHaveLength(functionRoute.length);
     }
     verifyUnusedSources(functionRoot, functionRaw);
   });
 
   test.each(functionRoute)(
-    "node Function accepts unrelated suffix changes while retaining the live %s hash",
+    "node Function rejects unrelated suffix changes in pinned input %s",
     (name) => {
       const file = path.join(functionRoot, name);
       const before = fs.readFileSync(file);
       try {
         fs.writeFileSync(file, Buffer.concat([before, Buffer.from("\n// unrelated suffix\n")]));
-        const current = physicalUnusedSource(fs.readFileSync(file));
-        const raw = new Map<string, ReturnType<typeof physicalUnusedSource>>();
-        const context = nodeFunctionUnusedContext(functionRoot, raw);
-        const origin = context.origin;
-        if (!(origin instanceof BrowserUnusedOrigin)) throw new Error("missing Function origin");
-        expect(raw.get(name)?.sha256).toBe(current.sha256);
-        for (const program of origin.programs) {
-          expect(
-            program.consumerRoute?.find((entry) => entry.sourcePath === name)?.sourceSha256,
-          ).toBe(current.sha256);
-          if (name === functionRoute[0])
-            expect(program.callerRange?.sourceSha256).toBe(current.sha256);
-        }
+        expect(() => nodeFunctionUnusedContext(functionRoot, new Map())).toThrow();
       } finally {
         fs.writeFileSync(file, before);
       }
@@ -75,7 +62,9 @@ export function unusedFunctionInvocationTests(): void {
     const code = functionOrigin.assembled;
     const start = site === "return" ? code.lastIndexOf(marker) : code.indexOf(marker);
     const origin = functionOrigin.resolve(diagnosticAt(code, start, marker.length), "assembled");
-    expect(origin.sourcePath).toBe(functionRoute[site === "body" ? 1 : 0] ?? "");
+    expect(origin.sourcePath).toBe(
+      site === "body" ? (functionOrigin.programs[1]?.sourcePath ?? "") : (functionRoute[0] ?? ""),
+    );
     expect(functionRaw.get(origin.sourcePath)?.code.slice(origin.start, origin.end)).toBe(marker);
     expect(() =>
       functionOrigin.resolve(diagnosticAt(code, start, marker.length), "normalized"),

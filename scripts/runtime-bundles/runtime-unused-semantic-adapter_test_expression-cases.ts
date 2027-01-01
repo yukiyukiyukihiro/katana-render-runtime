@@ -15,8 +15,16 @@ test("self-recursion does not prove external use", () => {
 });
 
 const expressionCases: readonly [string, string, string][] = [
+  ["const table spread", "const selected = [...candidate];", "const candidate = [];"],
+  [
+    "nested const table spread",
+    "const selected = [{values: [...candidate]}];",
+    "const candidate = [];",
+  ],
   ["typeof direct operand", "typeof candidate;", "const candidate = 1;"],
   ["const array direct element", "const selected = [candidate];", "const candidate = 1;"],
+  ["base class", "class Derived extends candidate {}", "class candidate {}"],
+  ["map entry value", 'const table = new Map([["top", candidate]]);', "function candidate() {}"],
   ["class constructor", "new candidate();", "class candidate {}"],
   ["conditional condition", "const selected = candidate ? 1 : 2;", "const candidate = true;"],
   ["conditional branch", "const selected = true ? candidate : null;", "const candidate = 1;"],
@@ -83,6 +91,10 @@ test("unregistered void expression remains a strict semantic failure", () => {
 });
 
 for (const [name, consumer] of [
+  ["map key", 'const table = new Map([[candidate, "value"]]);'],
+  ["unbound map", 'let table = new Map([["top", candidate]]);'],
+  ["other constructor", 'const table = new Other([["top", candidate]]);'],
+  ["nested array target", '[[other, candidate]] = [["top", 1]];'],
   ["array assignment target", "[candidate] = [1];"],
   ["for-of array target", "for ([candidate] of [[1]]) {}"],
   ["spread element", "const selected = [...candidate];"],
@@ -91,4 +103,15 @@ for (const [name, consumer] of [
 ] as const)
   test(`unbounded browser read fails closed: ${name}`, () => {
     expect(() => fixture(consumer, "let candidate = 0;").run()).toThrow();
+  });
+
+for (const consumer of [
+  "let selected = [...candidate];",
+  "function later(){const values=[...candidate];}",
+  "const selected = pick(...candidate);",
+  "let output; [...candidate] = output;",
+  "const selected = { values: [...candidate] };",
+])
+  test(`array spread outside a constant table rejects ${consumer}`, () => {
+    expect(() => fixture(consumer, "const candidate = [];").run()).toThrow();
   });

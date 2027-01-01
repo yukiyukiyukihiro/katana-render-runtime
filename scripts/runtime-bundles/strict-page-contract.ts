@@ -1,14 +1,43 @@
 import { z } from "zod";
-import { rendererSource } from "./official-browser-callbacks";
 import { sharedSvgCaptureRoute } from "./runtime-unused-origin";
 
-export const strictCaptureSource = "scripts/mermaid/raster-capture-observation.ts";
+export const strictCaptureSources = [
+  "scripts/mermaid/raster-capture-observation-snapshot.ts",
+  "scripts/mermaid/raster-capture-observation-assign-strict-svg.ts",
+] as const;
+export const strictCaptureSource = strictCaptureSources[0];
 export const strictImageSource = "scripts/mermaid/strict-svg-external-images.ts";
 export const officialStrictConsumerRoute = [
-  ...sharedSvgCaptureRoute,
+  {
+    sourcePath: "scripts/mermaid/official-renderer-render-vendor-original-svg.ts",
+    sourceSha256: "dea0daba919360424ba2fb4e5fd7381d10d8f3c11335f3e2fab038fa60a5d112",
+  },
+  {
+    sourcePath: "scripts/mermaid/rasterize-svg-dir.ts",
+    sourceSha256: "78b99742590e057fb5aa66cbf40c1ed8d59492971671b7a4f4f4e59f3f658f02",
+  },
+  {
+    sourcePath: "scripts/mermaid/raster-capture-observation-assign-strict-svg.ts",
+    sourceSha256: "582f85a816d6fa7a41336d53d15b527e6e214c5124e11b691ca084cd43abb0ab",
+  },
+  {
+    sourcePath: "scripts/mermaid/raster-capture-observation-snapshot.ts",
+    sourceSha256: "7f1e10bde13b1279444b80509608bfc96d1c4fa09cdfb87653663ad879948d06",
+  },
   {
     sourcePath: strictImageSource,
     sourceSha256: "fce80ffe2c30649308fcabe1f47ac65250bfb03085506e7d3bc9f58fcefe9515",
+  },
+  ...sharedSvgCaptureRoute.filter(
+    ({ sourcePath }) =>
+      ![
+        "scripts/mermaid/raster-capture-observation-snapshot.ts",
+        "scripts/mermaid/rasterize-svg-dir.ts",
+      ].includes(sourcePath),
+  ),
+  {
+    sourcePath: "scripts/mermaid/official-renderer-mermaid.ts",
+    sourceSha256: "82dc73050eac4696ce989cb9f566daefa536797f527a1d531818437883fda7cb",
   },
   {
     sourcePath: "scripts/mermaid/official-renderer-asset-inputs.ts",
@@ -16,7 +45,7 @@ export const officialStrictConsumerRoute = [
   },
   {
     sourcePath: "scripts/mermaid/diagram-update.ts",
-    sourceSha256: "697d79751ef214cc68ff13efee2da4764b932608fb740d3697bdac78fdd4820c",
+    sourceSha256: "1bdbe5e73f85d5492baccaacb2effc2df71414592821816ab38a4a34ab21f6d2",
   },
 ] as const;
 
@@ -64,19 +93,17 @@ export const officialStrictProgramSchema = strictSourceBindingSchema
 
 // 全sourceの再構成ではなく、既存の正規caller/branchを有限のAST registryで照合する。
 export const officialStrictCallerMethods = {
-  [rendererSource]: {
-    renderPage: "a79336ff2fa62ffdab55b35e3a05f3f76c0943a06cece2fb0243dbe259ef00c5",
-    installModeRuntime: "6bc1b915ac208e68f94619c42daa935adb438d87187b51f8cc6f9abb330c5de8",
-    isStrictMode: "e39e8e91a3f433430ed395504ed991cc8345e13722a8191002200cb105b8e89c",
-    capture: "b5f80f0c3517f7c57ba2e6ca6d5fb34da43e2f97066be15809a60c12ffab5bc9",
-    renderSvg: "752c43d5ca595bb6659d0396b54691f7bd96b5beae145ae36ba490ccf669a176",
-    renderVendorOriginalSvg: "92b9b0ee782111a5c2f84d27b3a950f8eeddaa288a66e3e6b023fab9e7916995",
-    resizeCapture: "14e5a286e27378bd59229322c046e991c43ad1bb6050b18543f46e177ea8c694",
-    waitForSvgImages: "612669970b33f1cb5fd8df340700576e328ab09c0bbcad7cff19da21f2505877",
+  "scripts/mermaid/official-renderer-mermaid.ts": {
+    start: "669c04ac0ad5836ce654e62c9400ae9865ed0b0aa651581d25837d1c20e63612",
+    stop: "98031f1b5e3c0fc3fbb6d8be7934f49f7f365cbf2a27eb4ef3c6cdd29f875c6f",
+    render: "89c85b56880ccf1b276578db760b9835a8fe125a5d8d07780f0c75802a7d77ce",
+    renderPage: "b96b9d6b0af0aaddda93bc32ea14b01c74fa79b66095bf88d642812b32da5d66",
   },
   "scripts/mermaid/rasterize-svg-dir.ts": {
-    capture: "d3ef7901531d28f2af2701c142faf5641e38a44fbff6b0eb9b740975b772530f",
-    waitUntilReady: "8471a9070aa4a4b931e36999cca0c5af88fe63c773fa78d236f2320269cd98c4",
+    run: "b2a0f03dd35026512b55b55b3a46c5d97f6f204b272a0a97132a2f243090a8de",
+    start: "8fe99caaea6e26702abee8794c73d4c8f508a2b1ca9daafb821d8ec3ad218f71",
+    stop: "55b81608646816ac9bb690a3b9877feb3c15623e5a2ecdcbedf21cd446c1c102",
+    rasterizeAll: "93c8221486b24d814843bd0dac629bd19086f897c939c0d7995634ac9c93ec1f",
   },
 } as const;
 export const officialStrictHelperFunctions = {

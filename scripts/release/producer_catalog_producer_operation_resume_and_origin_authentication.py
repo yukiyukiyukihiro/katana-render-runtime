@@ -1,4 +1,9 @@
 from __future__ import annotations
+import producer_batch
+import producer_catalog
+import producer_resume
+import producer_resume_roles
+import producer_source
 
 import os
 import platform
@@ -34,10 +39,10 @@ class CatalogProducerOperationTestResumeAndOriginAuthenticationCases(CatalogProd
                   patch.object(platform, "system", return_value="Darwin"),
                   patch.object(platform, "machine", return_value="arm64"),
                   patch.object(load_validation, "require_current_cpu_observer_sources"),
-                  patch.object(producer, "_make_git_query", return_value=query) as make_query,
-                  patch.object(producer, "load_closed_batch", return_value=({}, Mock(), [])) as load,
-                  patch.object(producer, "_require_cpu_busy_resume"),
-                  patch.object(producer, "load_catalog_conditions", return_value=([], None, None, None)),
+                  patch.object(producer_source, "_make_git_query", return_value=query) as make_query,
+                  patch.object(producer_resume, "load_closed_batch", return_value=({}, Mock(), [])) as load,
+                  patch.object(producer_resume_roles, "_require_cpu_busy_resume"),
+                  patch.object(producer_catalog, "load_catalog_conditions", return_value=([], None, None, None)),
                   patch.object(remote_evidence, "validate_fixed_epoch_candidate_origin", side_effect=marker) as verify):
                 def authenticate(*_args: object, **_kwargs: object) -> tuple[dict[str, object], Mock, list[object]]:
                     self.assertEqual(os.environ["GIT_OPTIONAL_LOCKS"], initial_lock_value)
@@ -88,12 +93,12 @@ class CatalogProducerOperationTestResumeAndOriginAuthenticationCases(CatalogProd
             with (patch.object(platform, "system", return_value="Darwin"),
                   patch.object(platform, "machine", return_value="arm64"),
                   patch.object(load_validation, "require_current_cpu_observer_sources"),
-                  patch.object(producer, "_make_git_query", return_value=Mock()),
+                  patch.object(producer_source, "_make_git_query", return_value=Mock()),
                   patch.object(time, "monotonic", side_effect=lambda: clock[0]),
-                  patch.object(producer, "load_closed_batch", side_effect=load),
-                  patch.object(producer, "_require_cpu_busy_resume", side_effect=cpu),
-                  patch.object(producer, "_batch_deadline", side_effect=start_budget) as start,
-                  patch.object(producer, "load_catalog_conditions", side_effect=catalog),
+                  patch.object(producer_resume, "load_closed_batch", side_effect=load),
+                  patch.object(producer_resume_roles, "_require_cpu_busy_resume", side_effect=cpu),
+                  patch.object(producer_batch, "_batch_deadline", side_effect=start_budget) as start,
+                  patch.object(producer_catalog, "load_catalog_conditions", side_effect=catalog),
                   patch.object(remote_evidence, "validate_fixed_epoch_candidate_origin", side_effect=marker)):
                 with self.assertRaises(ValueError) as caught:
                     producer.produce(root, root / "tmp/output", catalog_manifest_path=root / "catalog",

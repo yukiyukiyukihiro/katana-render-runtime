@@ -55,7 +55,7 @@ class LibraryAliasTests(ArchiveBase):
                 with self.subTest(content=content):
                     config.write_text(content)
                     self.assertFalse(selected_namespace_supported(self.root))
-                    with patch("cargo_capacity_guard._selected_input_check") as check:
+                    with patch('capacity_input_identity._selected_input_check') as check:
                         with self.assertRaisesRegex(RuntimeError, "compiler overrides"):
                             create_library_alias_ownership(self.root, self.target,
                                 {"target_directory": str(self.target)}, "unused", self.root / "logs")

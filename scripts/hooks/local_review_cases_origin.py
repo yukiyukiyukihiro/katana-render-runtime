@@ -31,5 +31,5 @@ class OriginFixture(unittest.TestCase):
                     return "{}"
                 return command(arguments, cwd, input_bytes)
 
-            with patch("local_review_state.command", side_effect=record_gh_calls):
+            with patch("review_command_io.command", side_effect=record_gh_calls):
                 yield root, gh_calls

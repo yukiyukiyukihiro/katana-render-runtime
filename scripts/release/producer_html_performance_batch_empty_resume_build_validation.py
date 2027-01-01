@@ -1,12 +1,14 @@
 from __future__ import annotations
+import html_performance_reference
 
 import ast
+import produce_execution
+import produce_expectations
 import inspect
 from typing import cast
 from pathlib import Path
 from unittest.mock import patch
 import produce_html_performance_evidence as typed_producer
-import html_performance_reference as reference
 import verify_html_performance_evidence as gate
 from performance_test_bindings import patch_evidence
 from producer_html_performance_batch_unit_tests_fixture import HtmlPerformanceBatchUnitTestsFixture
@@ -36,7 +38,7 @@ class HtmlPerformanceBatchUnitTestsEmptyResumeBuildValidationCases(HtmlPerforman
             gate.require(ref == artifacts[role], "build role differs")
             return {"binarySha256": role, "sourceSnapshotSha256": "snapshot", "lockSha256": "lock"}
 
-        with patch.object(reference, "active_reference_at_commit", return_value=None), \
+        with patch.object(html_performance_reference, "active_reference_at_commit", return_value=None), \
              patch_evidence(gate, "_validate_build_proof", side_effect=validate_proof):
             producer._validate_empty_resume_builds(bundle, self.root, receipt, arms, None, git_query=None)
             baseline = arms[gate.DEFAULT_BASELINE_ARM_ID]
@@ -108,23 +110,33 @@ class HtmlPerformanceBatchUnitTestsEmptyResumeBuildValidationCases(HtmlPerforman
         if not isinstance(function, ast.FunctionDef):
             raise AssertionError("expected producer function")
 
-        def calls(node: ast.AST, name: str) -> bool:
-            return any(isinstance(item, ast.Call) and isinstance(item.func, ast.Name)
-                       and item.func.id == name for item in ast.walk(node))
+        body: list[ast.stmt] = []
+        phases = {"_expectations": produce_expectations._expectations, "_execution": produce_execution._execution}
+        for step in function.body:
+            if (isinstance(step, ast.Expr) and isinstance(step.value, ast.Call)
+                    and isinstance(step.value.func, ast.Name) and step.value.func.id in phases):
+                self.assertEqual([ast.unparse(arg) for arg in step.value.args], ["job"])
+                part = ast.parse(inspect.getsource(phases[step.value.func.id])).body[0]
+                if not isinstance(part, ast.FunctionDef):
+                    raise AssertionError("expected unconditional production step")
+                body.extend(part.body)
+            else:
+                body.append(step)
 
-        assembly = [index for index, node in enumerate(function.body)
-                    if isinstance(node, ast.For) and isinstance(node.iter, ast.Name)
-                    and node.iter.id == "all_measurement_rows"
+        def calls(node: ast.AST, name: str) -> bool:
+            return any(isinstance(item, ast.Call) and ast.unparse(item.func) in (name, "producer_worker_pairs." + name) for item in ast.walk(node))
+
+        assembly = [index for index, node in enumerate(body)
+                    if isinstance(node, ast.For) and ast.unparse(node.iter) == "job.all_measurement_rows"
                     and calls(node, "planned_expected")]
-        validation = [index for index, node in enumerate(function.body)
+        validation = [index for index, node in enumerate(body)
                       if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
                       and isinstance(node.value.func, ast.Name)
                       and node.value.func.id == "_validate_planned_inputs"
                       and any(isinstance(arg, ast.Name) and arg.id == "planned_inputs"
                               for arg in node.value.args)]
-        worker = [index for index, node in enumerate(function.body)
-                  if isinstance(node, ast.For) and isinstance(node.iter, ast.Name)
-                  and node.iter.id == "measurement_rows"
+        worker = [index for index, node in enumerate(body)
+                  if isinstance(node, ast.For) and ast.unparse(node.iter) == "job.measurement_rows"
                   and calls(node, "_collect_condition_worker_pairs")]
         self.assertEqual(len(assembly), 1)
         self.assertEqual(len(validation), 1)
@@ -132,8 +144,8 @@ class HtmlPerformanceBatchUnitTestsEmptyResumeBuildValidationCases(HtmlPerforman
         self.assertLess(assembly[0], validation[0])
         self.assertLess(validation[0], worker[0])
         self.assertTrue(all(not calls(node, "_collect_condition_worker_pairs")
-                            for node in function.body[:validation[0]]))
-        row_loop = function.body[assembly[0]]
+                            for node in body[:validation[0]]))
+        row_loop = body[assembly[0]]
         self.assertIsInstance(row_loop, ast.For)
         if not isinstance(row_loop, ast.For):
             raise AssertionError("expected planned row loop")

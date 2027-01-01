@@ -2,9 +2,21 @@ import { expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import { inspectStandardUnusedRawReport } from "./runtime-unused-check";
+import { verifyBootstrapLint } from "./unused-bootstrap-mutations";
+import { directory, repositoryRoot } from "./unused-source-fixture";
 import { standardGateFixture } from "./unused-standard-fixture";
 
 export function unusedStandardDiagnosticsTests(): void {
+  test("the assembled bootstrap must pass real Biome with all cross-file assignments", () => {
+    const inspect = (code: string) =>
+      verifyBootstrapLint(repositoryRoot, fs.mkdtempSync(path.join(directory, "assembled-")), code);
+    const variable = "let state = false;\n";
+    inspect(`${variable}state = true;\nconsole.log(state);\n`);
+    expect(() => inspect(`${variable}console.log(state);\n`)).toThrow("assembled bootstrap Biome");
+    expect(() =>
+      inspect(`${variable}let other = false;\nother = true;\nconsole.log(state, other);\n`),
+    ).toThrow("assembled bootstrap Biome");
+  });
   for (const kind of [
     "clone execution",
     "missing raw",

@@ -1,4 +1,6 @@
 from __future__ import annotations
+import html_performance_source_materialization
+import measurement_command
 
 import copy
 import os
@@ -9,7 +11,6 @@ from unittest.mock import patch
 from collections.abc import Sequence
 import produce_html_performance_evidence as typed_producer
 import html_performance_reference as reference
-import html_performance_source_materialization as source_materialization
 import verify_html_performance_evidence as gate
 from performance_test_bindings import patch_evidence
 from producer_capacity_binding_unit_tests_fixture import CapacityBindingUnitTestsFixture
@@ -38,8 +39,8 @@ class CapacityBindingUnitTestsHistoricalBuildChecksSelectedCases(CapacityBinding
         with patch.dict(os.environ, self.environment, clear=True), \
              patch.object(shutil, "which", return_value=str(self.cargo)), \
              patch_evidence(gate, "LOCK_SHA", self.lock_sha), \
-             patch.object(source_materialization, "verify_selected_source", return_value=records), \
-             patch.object(typed_producer, "_measurement_command", side_effect=RuntimeError("metadata reached")) as command:
+             patch.object(html_performance_source_materialization, "verify_selected_source", return_value=records), \
+             patch.object(measurement_command, "_measurement_command", side_effect=RuntimeError("metadata reached")) as command:
             def build(selected: reference.ActiveReference) -> None:
                 typed_producer.guarded_arm_build(self.root, history / gate.HARNESS_ROOT, "candidate", self.binding(),
                     self.source_records, self.root / "tmp/builds/baseline", historical_source=(history, selected), git_query=query)

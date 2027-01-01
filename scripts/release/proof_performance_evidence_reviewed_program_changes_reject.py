@@ -21,6 +21,7 @@ class PerformanceEvidenceTestReviewedProgramChangesRejectCases(PerformanceEviden
                  "scripts/release/verify_html_performance_evidence.py",
                  "scripts/release/verify_html_performance_evidence_test.py")
         historical_targets = {
+            "scripts/release/html_performance_epoch_reuse.py": "87518771d1feae002714fdb198d31ac766fae15d",
             "scripts/release/html_performance_source_reuse.py": "7d8c4c0ed9bb6ea4fb0efe3f0ab232db40a9976c",
             "scripts/release/html_performance_host_load_validation.py": "ea4f8e2a21432be76e0e8821756a7bfd3a6226e3",
             "scripts/release/html_performance_host_load_validation_test.py": "189281be",

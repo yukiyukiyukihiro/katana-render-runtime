@@ -17,6 +17,8 @@ class CurrentHostLoadPreflightTest(unittest.TestCase):
         adapter = root / host.ADAPTER
         freeze_helper = root / host.FREEZE_HELPER
         producer.parent.mkdir(parents=True)
+        for name in host.PRODUCER_PARTS:
+            (root / name).write_bytes((Path(__file__).resolve().parents[2] / name).read_bytes())
         producer.write_bytes(producer_content)
         adapter.write_bytes(b"reviewed-adapter")
         freeze_helper.write_bytes(b"reviewed-freeze")
@@ -80,6 +82,25 @@ class CurrentHostLoadPreflightTest(unittest.TestCase):
                                 CPU_ADAPTER_SHA256=gate.sha256(adapter)):
                 with self.assertRaisesRegex(ValueError, "not the CPU observer"):
                     host.require_current_cpu_observer_sources(root)
+
+    def test_current_observer_requires_every_producer_module(self) -> None:
+        records = {
+            **host.PRODUCER_PARTS,
+            host.PRODUCER: (host.CPU_PRODUCER_SHA256, 1),
+            host.ADAPTER: (host.CPU_ADAPTER_SHA256, 1),
+            host.FREEZE_HELPER: (host.FREEZE_HELPER_SHA256, 1),
+        }
+        self.assertEqual(host._method(records), "cpu-busy")
+        self.assertIn("scripts/release/measurement_spawn.py", host.PRODUCER_PARTS)
+        for name in host.PRODUCER_PARTS:
+            with self.subTest(module=name):
+                changed = dict(records)
+                del changed[name]
+                with self.assertRaisesRegex(ValueError, "unreviewed"):
+                    host._method(changed)
+                changed[name] = ("0" * 64, 1)
+                with self.assertRaisesRegex(ValueError, "unreviewed"):
+                    host._method(changed)
 
     def test_cpu_ratio_excludes_idle_iowait_and_duplicate_guest(self) -> None:
         self.assertAlmostEqual(observer.ratio_from_times({"user": 30.0, "system": 10.0,

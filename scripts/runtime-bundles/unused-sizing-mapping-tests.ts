@@ -13,7 +13,7 @@ import {
 import { diagnosticAt } from "./unused-source-fixture";
 
 export function unusedSizingMappingTests(): void {
-  test.each([0, 1, 2, 3])(
+  test.each([0, 1, 2, 3, 4, 5, 6])(
     "shared sizing ignores forged extra raw path on route %s",
     (routeIndex) => {
       const binding = sharedSvgCaptureRoute[routeIndex];
@@ -62,15 +62,18 @@ export function unusedSizingMappingTests(): void {
     },
   );
 
-  test.each([0, 1, 2, 3])("shared sizing rejects forged raw SHA on route %s", (routeIndex) => {
-    const binding = sharedSvgCaptureRoute[routeIndex];
-    if (!binding) throw new Error("missing shared sizing route");
-    const source = sizingRaw.get(binding.sourcePath);
-    if (!source) throw new Error("missing shared sizing raw source");
-    const raw = new Map(sizingRaw);
-    raw.set(binding.sourcePath, { ...source, sha256: "f".repeat(64) });
-    expect(() => inspectSharedSvgCaptureProgram(raw)).toThrow();
-  });
+  test.each([0, 1, 2, 3, 4, 5, 6])(
+    "shared sizing rejects forged raw SHA on route %s",
+    (routeIndex) => {
+      const binding = sharedSvgCaptureRoute[routeIndex];
+      if (!binding) throw new Error("missing shared sizing route");
+      const source = sizingRaw.get(binding.sourcePath);
+      if (!source) throw new Error("missing shared sizing raw source");
+      const raw = new Map(sizingRaw);
+      raw.set(binding.sourcePath, { ...source, sha256: "f".repeat(64) });
+      expect(() => inspectSharedSvgCaptureProgram(raw)).toThrow();
+    },
+  );
 
   test("shared sizing explicitly selects canonical code/hash despite unknown raw properties", () => {
     const binding = sharedSvgCaptureRoute[2];

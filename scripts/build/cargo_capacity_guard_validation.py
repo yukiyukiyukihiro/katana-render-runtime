@@ -1,79 +1,20 @@
 """KRR capacity guardの物理保持と有限候補の検証。削除の許可は行わない。"""
 from __future__ import annotations
+import cargo_capacity_guard_build_script_ownership
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 import os
 from pathlib import Path
 import stat
 from typing import Literal, NoReturn
-
 from cargo_capacity_guard import DEFAULT_FACTOR, _integer, _number, inspect
-from cargo_capacity_guard_build_script_ownership import FileStamp, SourcePin, file_stamp, source_pin
-
-
-@dataclass(frozen=True)
-class CapacityInputs:
-    root: Path
-    target: Path
-    code: tuple[Path, ...]
-    protected: tuple[Path, ...]
-    retained_trees: tuple[Path, ...]
-    state: Path
-    lock: Path
-
-
-@dataclass(frozen=True)
-class PhysicalPin:
-    source: SourcePin
-    allocated_bytes: int
-
-
-@dataclass(frozen=True)
-class DirectoryPin:
-    path: Path
-    stamp: FileStamp
-
-
-@dataclass(frozen=True)
-class TreePin:
-    directories: tuple[DirectoryPin, ...]
-    files: tuple[PhysicalPin, ...]
-
-
-@dataclass(frozen=True)
-class CapacityPins:
-    code: tuple[PhysicalPin, ...]
-    protected: tuple[PhysicalPin, ...]
-    retained_trees: tuple[TreePin, ...]
-    state: PhysicalPin
-    lock: PhysicalPin
-
-
-@dataclass(frozen=True)
-class CapacitySnapshot:
-    inputs: CapacityInputs
-    pins: CapacityPins
-    current_bytes: int
-    threshold_bytes: int | float
-
-
-@dataclass(frozen=True)
-class PinChange:
-    path: Path
-    classification: Literal["unexpected", "declared-build-output-metadata", "declared-build-output-content"]
-
-
-@dataclass(frozen=True)
-class PreservationComparison:
-    strict_unchanged: bool
-    changes: tuple[PinChange, ...]
-
-
-@dataclass(frozen=True)
-class CandidatePins:
-    snapshot: CapacitySnapshot
-    files: tuple[PhysicalPin, ...]
+from cargo_capacity_guard_build_script_ownership import file_stamp
+from cargo_capacity_guard_validation_types import (
+    CandidatePins as CandidatePins, CapacityInputs as CapacityInputs,
+    CapacityPins as CapacityPins, CapacitySnapshot as CapacitySnapshot,
+    DirectoryPin as DirectoryPin, PhysicalPin as PhysicalPin, PinChange as PinChange,
+    PreservationComparison as PreservationComparison, TreePin as TreePin,
+)
 
 
 def _canonical(path: Path, root: Path) -> None:
@@ -99,7 +40,7 @@ def _physical(path: Path, root: Path) -> PhysicalPin:
     before = path.lstat()
     if not stat.S_ISREG(before.st_mode) or not hasattr(before, "st_blocks"):
         raise RuntimeError("capacity validation file kind or allocation metric is unsupported")
-    pin = source_pin(path)
+    pin = cargo_capacity_guard_build_script_ownership.source_pin(path)
     after = path.lstat()
     if (file_stamp(before) != pin.stamp or file_stamp(after) != pin.stamp
             or before.st_blocks != after.st_blocks):

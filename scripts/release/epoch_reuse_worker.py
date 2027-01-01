@@ -1,4 +1,5 @@
 from __future__ import annotations
+import coverage_host_files
 
 import json
 import os
@@ -22,7 +23,7 @@ class EpochWorkerCases(EpochFixture):
                                  "environmentSha256": epoch._inventory_digest(dict(os.environ))}
         with patch.object(platform, "system", return_value="Darwin"), \
              patch.object(platform, "platform", return_value="test-host"), \
-             patch.object(native_context, "_run", side_effect=[f"{path}:", "", ""] * 2):
+             patch.object(coverage_host_files, "_run", side_effect=[f"{path}:", "", ""] * 2):
             result = epoch.observe_system_only_worker(pin, tool, os.environ)
             saved_path = path.parent / "worker-observation.json"
             saved_path.write_text(json.dumps(result))
@@ -74,6 +75,6 @@ class EpochWorkerCases(EpochFixture):
                 epoch.observe_system_only_worker(pin, tool, os.environ)
             path.write_bytes(header(0, 0))
             pin["sha256"] = gate.sha256(path)
-            with patch.object(native_context, "_run", side_effect=native_context.LocalCoverageContextError("macho_dependency_unresolved")):
+            with patch.object(coverage_host_files, "_run", side_effect=native_context.LocalCoverageContextError("macho_dependency_unresolved")):
                 with self.assertRaises(native_context.LocalCoverageContextError):
                     epoch.observe_system_only_worker(pin, tool, os.environ)

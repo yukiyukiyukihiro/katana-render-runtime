@@ -3,6 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnNativeCli } from "./native-cli-process";
+import { assertStreamFailure } from "./native-cli-process-cases-missing-binary-closes";
+import { assertTemporaryEnvironment } from "./native-cli-process-cases-two-isolated-temporary";
+import {
+  onlyStreamDescriptor,
+  streamDescriptors,
+} from "./native-cli-process-fixture-stream-descriptors";
 
 function streamFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "katana-native-stream-fd-"));
@@ -12,28 +18,6 @@ function streamFixture() {
     stderr: path.join(root, "stderr.log"),
     missingBinary: path.join(root, "missing-binary"),
   };
-}
-
-function streamDescriptors(filePath: string): number[] {
-  const expected = fs.statSync(filePath);
-  const descriptors: number[] = [];
-  for (let fd = 0; fd < 1024; fd += 1) {
-    try {
-      const actual = fs.fstatSync(fd);
-      if (actual.dev === expected.dev && actual.ino === expected.ino) descriptors.push(fd);
-    } catch (error) {
-      if (!(error instanceof Error) || !("code" in error) || error.code !== "EBADF") throw error;
-    }
-  }
-  return descriptors;
-}
-
-function onlyStreamDescriptor(filePath: string): number {
-  const descriptors = streamDescriptors(filePath);
-  expect(descriptors).toHaveLength(1);
-  const descriptor = descriptors[0];
-  if (descriptor === undefined) throw new Error("Expected an owned stream descriptor");
-  return descriptor;
 }
 
 test("native CLI closes stdout when exclusive stderr acquisition fails", async () => {
@@ -137,24 +121,7 @@ test("native CLI uses two isolated temporary directories without changing the pa
       expect(fs.readFileSync(stderrPath, "utf8")).toBe("");
       expect(streamDescriptors(stdoutPath)).toEqual([]);
       expect(streamDescriptors(stderrPath)).toEqual([]);
-      const childEnvironment = JSON.parse(fs.readFileSync(stdoutPath, "utf8")) as {
-        tempDir: string;
-        TMPDIR: string | null;
-        TMP: string | null;
-        TEMP: string | null;
-        PATH: string | null;
-      };
-      expect(childEnvironment.tempDir).toBe(tempRoot);
-      expect(childEnvironment.PATH).toBe(parentTempEnvironment.PATH ?? null);
-      if (process.platform === "win32") {
-        expect(childEnvironment.TMP).toBe(tempRoot);
-        expect(childEnvironment.TEMP).toBe(tempRoot);
-        expect(childEnvironment.TMPDIR).toBe(parentTempEnvironment.TMPDIR ?? null);
-      } else {
-        expect(childEnvironment.TMPDIR).toBe(tempRoot);
-        expect(childEnvironment.TMP).toBe(parentTempEnvironment.TMP ?? null);
-        expect(childEnvironment.TEMP).toBe(parentTempEnvironment.TEMP ?? null);
-      }
+      assertTemporaryEnvironment(stdoutPath, tempRoot, parentTempEnvironment);
     }
     expect(tempRoots[0]).not.toBe(tempRoots[1]);
     expect({
@@ -193,22 +160,7 @@ for (const missingBinary of [false, true]) {
       for (const fd of remaining) fs.closeSync(fd);
       expect(remaining).toEqual([]);
       expect(() => fs.fstatSync(stderrFd)).toThrow("EBADF");
-      expect(failure).toBeInstanceOf(AggregateError);
-      if (!(failure instanceof AggregateError)) throw new Error("Expected stream cleanup failure");
-      expect(failure.message).toContain("EBADF");
-      expect(failure.cause instanceof Error ? failure.cause.message : "").toContain(
-        missingBinary ? "ENOENT" : "EBADF",
-      );
-      if (missingBinary) {
-        expect(
-          failure.errors.some(
-            (error: unknown) => error instanceof Error && error.message.includes("ENOENT"),
-          ),
-        ).toBe(true);
-        expect(failure.cause).toBeInstanceOf(Error);
-      } else {
-        expect(fs.readFileSync(fixture.stdout, "utf8").trim()).toMatch(/^\d+\.\d+\.\d+/);
-      }
+      assertStreamFailure(failure, missingBinary, fixture.stdout);
     } finally {
       fs.rmSync(fixture.root, { recursive: true, force: true });
     }

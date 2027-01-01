@@ -1,0 +1,120 @@
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s25">
+    <div class="section-heading">
+      <span class="sec-icon ic-amber">2.5</span>
+      ファイル入力・UX要件
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">対応一覧ファイル形式</td>
+          <td>資料一覧として対応する形式は<strong>CSV / JSON（UTF-8）</strong>。項目名、分類、保管場所、公開範囲を読み取り、空欄がある場合は登録前に不足項目を案内する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">一覧項目と入力案内</td>
+          <td>分類、保管場所、公開範囲、説明欄を入力項目とする。必須欄の空欄は該当行と項目名を示し、修正後に再検証できるようにする。</td>
+          <td class="req-status"><span class="tbd">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">分類選択の必須化</td>
+          <td>資料分類の選択は登録時の必須項目とする。候補が未登録の場合は仮分類として保存せず、管理者へ候補追加を案内する。</td>
+          <td class="req-status"><span class="tbd">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">識別prefixの自動付与</td>
+          <td>分類ごとに定めた識別prefixをrecord_idへ付与する。prefixの重複と分類不一致を登録時に検出し、利用者へ修正内容を案内する。</td>
+          <td class="req-status"><span class="tbd">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">写真資料の入力</td>
+          <td>写真を伴う資料は一覧テンプレートの写真列と保管場所列を追加して登録する。画像ファイル名は分類prefixと資料識別子を含む統一形式にし、参照先を追跡できるようにする。</td>
+          <td class="req-status"><span class="buffer">確定</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbd-block">
+      <div class="tbd-block-title">TBD — 確認中の事項</div>
+      <ul class="tbd-list">
+        <li>写真列の必須条件と、保管場所ごとのファイル名規則</li>
+        <li>分類候補を追加する管理画面と、候補不一致時の案内文</li>
+        <li>CSV / JSONテンプレートの配布方法と更新手順</li>
+        <li class="buf">写真資料の参照権限と保管場所移動時の扱い</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s26">
+    <div class="section-heading">
+      <span class="sec-icon ic-purple">2.6</span>
+      処理方式要件
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:22%">項目</th>
+          <th style="width:65%">要件内容</th>
+          <th style="width:13%">ステータス</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="req-cat">採用方式</td>
+          <td><strong>ローカル索引 Local Index v2</strong>を採用する。分類、保管場所、識別prefix、公開範囲を索引化し、AI・推論処理・外部APIに依存せず検索候補を生成する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">索引更新の競合対策<br>（登録 / 編集）</td>
+          <td>同時に複数の利用者が登録や編集を行う場合に備え、索引更新の順序を記録し、<strong>ローカルキューと再試行機構</strong>一時的な競合は自動再試行せず、担当者確認後に対象データを手動で再受付する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">索引更新のタイムアウト値</td>
+          <td>一つの索引更新に対するタイムアウト値は設計フェーズで決定する。資料件数と保管場所の構成を踏まえて適切な値を設定する。</td>
+          <td class="req-status"><span class="tbd">TBD</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">索引容量管理・アラート</td>
+          <td>索引の容量と更新失敗を監視し、運用アラートを設定する。<strong>環境変数（設定ファイル）として定義</strong>し、運用開始後の利用状況に応じて調整する。初期値は開発チームが設定する。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">写真のない資料の取り扱い</td>
+          <td>写真が必須の分類で画像が存在しない場合、<strong>不足情報として処理対象外</strong>にする。利用者へ写真列の追加とファイル名の確認を促す。</td>
+          <td class="req-status"><span class="confirmed">確定</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">写真のみ入力時の登録</td>
+          <td>一覧に説明が付いていない資料も仮登録できるようにします。公開前には編集担当が分類と概要を追加し、確認済みの資料だけを検索対象に含めます。この機能は後続の改善枠で扱います。</td>
+          <td class="req-status"><span class="buffer">後続の改善枠</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">登録項目の入力規則</td>
+          <td>資料名、分類、公開範囲の組合せごとに登録可否を整理します。入力例とエラー時の案内をまとめた手引きを作成し、架空サービスの試用担当が確認します。</td>
+          <td class="req-status"><span class="tbd">確認中</span></td>
+        </tr>
+        <tr>
+          <td class="req-cat">同名資料の版管理</td>
+          <td>同じ資料名でも改訂番号が異なる場合は、それぞれを<strong>別の版として保存</strong>します。2025-02-14に検証用方針を整理しました。複数の版をまとめて比較する画面は、次の改善候補として管理します。</td>
+          <td class="req-status"><span class="confirmed">整理済み</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tbd-block">
+      <div class="tbd-block-title">TBD — 確認中の事項</div>
+      <ul class="tbd-list">
+        <li>一覧取得の応答上限を、検証用データの件数を変えて測定する</li>
+        <li class="buf">説明のない資料を仮登録する際の表示と確認手順を整理する（担当: 登録担当・運用担当）</li>
+        <li>登録項目の組合せごとの入力例をまとめる（担当: 登録担当・編集担当）</li>
+      </ul>
+    </div>
+  </div>

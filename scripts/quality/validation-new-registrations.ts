@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { RUNTIME_QUALITY_LEAVES } from "../html/harness-contract-graph";
 import { readOwnedRepositoryIndex } from "./owned-source-inventory";
 import { inspectOwnedValidationContract } from "./owned-validation-contract";
-import { actualRuntimeAssetUnitPaths } from "./validation-asset-invocations";
+import { actualRuntimeAssetUnitPaths, fixtureBunModules } from "./validation-asset-invocations";
 import { fixtureRecipeBodies } from "./validation-asset-recipes";
 import { recipeBodies, sources } from "./validation-fixture-commands";
 import { playwrightMacosTestPath, playwrightUnitPaths } from "./validation-fixture-playwright";
@@ -122,6 +122,7 @@ export function validationNewRegistrations(): void {
     expect(report.units.bun).toEqual(
       [
         ...actualRuntimeAssetUnitPaths(),
+        ...fixtureBunModules,
         newlyRegisteredUnits[0],
         newlyRegisteredUnits[1],
         "scripts/tool_test.ts",

@@ -13,7 +13,7 @@ export function contractRoutes(): void {
     ],
     [
       "protocol",
-      "runtime-rust-facts-host-protocol.ts",
+      "runtime-rust-facts-host-protocol-publish-binary.ts",
       '    "macho-noso": ["--macho-noso"],\n',
       "",
     ],
@@ -72,19 +72,19 @@ export function contractRoutes(): void {
     ["Just evaluation timeout", "runtime-rust-facts-host-inputs.ts", "    timeout: 120_000,\n", ""],
     [
       "Just metadata invocation",
-      "runtime-rust-facts-host.ts",
+      "runtime-rust-facts-host-prepare.ts",
       '    just.invocationPath,\n    "rust-facts-host-metadata",',
       '    process.env.UNTRUSTED_JUST ?? just.invocationPath,\n    "rust-facts-host-metadata",',
     ],
     [
       "Just build invocation",
-      "runtime-rust-facts-host.ts",
+      "runtime-rust-facts-host-prepare.ts",
       '    before.tools.just.invocationPath ?? before.tools.just.executable.path,\n    "rust-facts-host-build",',
       '    process.env.UNTRUSTED_JUST ?? before.tools.just.executable.path,\n    "rust-facts-host-build",',
     ],
     [
       "Just canonical target validation",
-      "runtime-rust-facts-host-protocol.ts",
+      "runtime-rust-facts-host-protocol-publish-binary.ts",
       'canonicalRegularFile(fs.realpathSync(just), "Rust facts host Just")',
       'canonicalRegularFile(just, "Rust facts host Just")',
     ],

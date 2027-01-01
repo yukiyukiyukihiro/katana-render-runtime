@@ -4,9 +4,18 @@ import fs from "node:fs";
 import { type NativeConsumerBinding, sourceCode } from "./harness-contract-graph";
 
 export const nativeHtmlCallers = [
-  ["scripts/html/dynamic-fidelity.ts", "src/lib.rs", "html-feature-lib-test"],
+  ["scripts/html/dynamic-fidelity-capture-krr-state.ts", "src/lib.rs", "html-feature-lib-test"],
+  [
+    "scripts/html/dynamic-fidelity-capture-krr-catalog-condition.ts",
+    "src/lib.rs",
+    "html-feature-lib-test",
+  ],
   ["scripts/html/toc-fidelity.ts", "src/lib.rs", "html-toc-lib-test"],
-  ["scripts/html/fidelity-suite.ts", "examples/html_fidelity_probe.rs", "html-fidelity-example"],
+  [
+    "scripts/html/fidelity-suite-run-probe.ts",
+    "examples/html_fidelity_probe.rs",
+    "html-fidelity-example",
+  ],
 ] as const;
 
 export function nativeHtmlSourceFixture(caller: string) {

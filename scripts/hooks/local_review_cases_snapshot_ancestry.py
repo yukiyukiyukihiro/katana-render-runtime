@@ -1,4 +1,6 @@
 from __future__ import annotations
+import local_review_state
+import review_repository
 
 import json
 import os
@@ -90,8 +92,8 @@ class SnapshotAncestryTest(RepositoryFixture):
     def test_input_change_during_review_prevents_receipt_creation(self) -> None:
         args = Namespace(base=self.base, requirements=None)
         path = self.root / "tmp" / "receipt.json"
-        with patch.object(local_review, "issue_context", return_value=inputs()["issues"]), \
-                patch.object(local_review, "gate_configuration", return_value={}):
+        with patch.object(review_repository, "issue_context", return_value=inputs()["issues"]), \
+                patch.object(local_review_state, "gate_configuration", return_value={}):
             value = local_review.build_inputs(self.root, args, [89])
 
             def edit_source_during_review(*_arguments: object) -> dict[str, Any]:

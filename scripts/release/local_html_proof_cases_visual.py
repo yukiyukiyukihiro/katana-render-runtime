@@ -1,4 +1,5 @@
 from __future__ import annotations
+import local_html_scope
 
 from pathlib import Path
 from unittest.mock import patch
@@ -95,7 +96,7 @@ class HtmlProofVisualTests(LocalHtmlProofCase):
               patch.object(mac, "workflow_digest", return_value=self.workflow),
               patch.object(mac, "read_comments_api", return_value=[comment]),
               patch.object(time, "time", return_value=self.now),
-              patch.object(proof, "workspace_version", return_value="0.4.26"),
+              patch.object(local_html_scope, "workspace_version", return_value="0.4.26"),
               patch.object(subprocess, "run", return_value=subprocess.CompletedProcess(
                   ["bash"], 0, "deferred-to-issue-106\n", "")) as mode):
             args = ("owner/repo", 3, "b" * 40, "c" * 40)
@@ -104,7 +105,7 @@ class HtmlProofVisualTests(LocalHtmlProofCase):
             mode.return_value = subprocess.CompletedProcess(["bash"], 0, "required\n", "")
             self.assertFalse(proof.verify_from_api(*args, visual=True))
             mode.return_value = subprocess.CompletedProcess(["bash"], 0, "deferred-to-issue-106\n", "")
-            with patch.object(proof, "workspace_version", return_value="0.4.25"):
+            with patch.object(local_html_scope, "workspace_version", return_value="0.4.25"):
                 self.assertFalse(proof.verify_from_api(*args, visual=True))
             for key, bad in (("base_sha", "0" * 40), ("head_sha", "0" * 40),
                              ("workflow_sha256", "0" * 64), ("source_digest", "invalid"),
@@ -135,7 +136,7 @@ class HtmlProofVisualTests(LocalHtmlProofCase):
                          "conditions": [{}] * 84, "manifestSha256": gate.sha256(manifest),
                          "planSha256": gate.sha256(plan)}
             completed = subprocess.CompletedProcess(["bun"], 0, json.dumps(validated))
-            with (patch.object(proof, "_current_source_digest", return_value=source) as current_source,
+            with (patch.object(local_html_scope, "_current_source_digest", return_value=source) as current_source,
                   patch.object(subprocess, "run", return_value=completed) as check):
                 self.assertEqual(proof.validate_visual(manifest, plan)["accepted_conditions"], 84)
                 self.assertIn(proof.VISUAL_COMMAND, check.call_args.args[0])

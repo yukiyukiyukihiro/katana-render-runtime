@@ -1,4 +1,10 @@
 from __future__ import annotations
+import measurement_command
+import producer_arm_build
+import producer_catalog
+import producer_flow
+import producer_resume
+import producer_source
 
 import io
 import platform
@@ -20,7 +26,7 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
             root, output, capacity, manifest = self._catalog_cli_fixture(temporary)
             argv = self._catalog_cli_argv(root, output, capacity, manifest, "f" * 64,
                                          "--condition-id", "c", "--condition-id", "a")
-            with patch.object(sys, "argv", argv), patch.object(producer, "produce") as run:
+            with patch.object(sys, "argv", argv), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(root, output, capacity, "f" * 64, manifest,
                                         condition_ids=["c", "a"])
@@ -36,7 +42,7 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
             ):
                 argv = self._catalog_cli_argv(root, output, capacity, manifest, "f" * 64, *extra)
                 with (self.subTest(extra=extra), patch.object(sys, "argv", argv),
-                      patch.object(sys, "stderr", io.StringIO()), patch.object(producer, "produce") as run):
+                      patch.object(sys, "stderr", io.StringIO()), patch.object(producer_flow, "produce") as run):
                     with self.assertRaises(SystemExit):
                         producer.main()
                     run.assert_not_called()
@@ -48,9 +54,9 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
             with (patch.object(platform, "system", return_value="Darwin"),
                   patch.object(platform, "machine", return_value="arm64"),
                   patch.object(load_validation, "require_current_cpu_observer_sources"),
-                  patch.object(producer, "load_catalog_conditions", return_value=([row], None, None, None)),
-                  patch.object(producer, "source") as source,
-                  patch.object(producer, "guarded_arm_build") as build):
+                  patch.object(producer_catalog, "load_catalog_conditions", return_value=([row], None, None, None)),
+                  patch.object(producer_source, "source") as source,
+                  patch.object(producer_arm_build, "guarded_arm_build") as build):
                 with self.assertRaisesRegex(ValueError, "not in the catalog"):
                     producer.produce(root, root / "tmp/evidence", catalog_manifest_path=root / "catalog",
                                      condition_ids=["missing"])
@@ -69,7 +75,7 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
                 "--output", str(output), "--capacity-binding", str(capacity),
                 "--capacity-binding-sha256", "f" * 64, "--catalog-plan", str(manifest),
                 "--max-conditions", "12",
-            ]), patch.object(producer, "produce") as run:
+            ]), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(root, output, capacity, "f" * 64, manifest,
                                         max_conditions=12)
@@ -86,7 +92,7 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
                 "--output", str(output), "--capacity-binding", str(capacity),
                 "--capacity-binding-sha256", "g" * 64, "--catalog-plan", str(manifest),
                 "--resume-batch", str(batch),
-            ]), patch.object(producer, "produce") as run:
+            ]), patch.object(producer_flow, "produce") as run:
                 producer.main()
             run.assert_called_once_with(root, output, capacity, "g" * 64, manifest,
                                         resume_batch=batch)
@@ -105,9 +111,9 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
             with patch.object(platform, "system", return_value="Darwin"), \
                  patch.object(platform, "machine", return_value="arm64"), \
                  patch.object(load_validation, "require_current_cpu_observer_sources"), \
-                 patch.object(producer, "load_catalog_conditions", return_value=([], *pins, None)), \
+                 patch.object(producer_catalog, "load_catalog_conditions", return_value=([], *pins, None)), \
                  patch.object(remote_evidence, "validate_fixed_epoch_candidate_origin", side_effect=marker) as verify, \
-                 patch.object(producer, "load_closed_batch") as resume:
+                 patch.object(producer_resume, "load_closed_batch") as resume:
                 with self.assertRaises(ValueError) as caught:
                     producer.produce(root, root / "tmp/output", catalog_manifest_path=root / "catalog",
                         reference_parent_wrapper=root / "baseline", reference_parent_wrapper_sha256="f" * 64,
@@ -128,7 +134,7 @@ class CatalogProducerOperationTestConditionCliForwardsRepeatableCases(CatalogPro
             with patch.object(platform, "system", return_value="Darwin"), \
                  patch.object(platform, "machine", return_value="arm64"), \
                  patch.object(load_validation, "require_current_cpu_observer_sources"), \
-                 patch.object(producer, "_measurement_command") as command:
+                 patch.object(measurement_command, "_measurement_command") as command:
                 with self.assertRaisesRegex(ValueError, "verified baseline wrapper"):
                     producer.produce(root, root / "tmp/output", catalog_manifest_path=root / "catalog",
                                      fixed_epoch=origin)

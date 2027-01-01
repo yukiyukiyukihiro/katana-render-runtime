@@ -1,4 +1,9 @@
 from __future__ import annotations
+import review_command_io
+import review_history
+import review_process
+import review_repository
+import review_snapshot
 
 import json
 import os
@@ -29,10 +34,10 @@ class ReviewRetryTest(unittest.TestCase):
             def returned(arguments: list[str], *_options: object) -> int:
                 Path(arguments[arguments.index("--output-last-message") + 1]).write_text(json.dumps(result))
                 return 0
-            with patch.object(local_review, "branch_identity", return_value="release/retry"), \
-                    patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                    patch.object(local_review, "compact_input", return_value={}), \
-                    patch.object(local_review, "run_review_process", side_effect=returned):
+            with patch.object(review_history, "branch_identity", return_value="release/retry"), \
+                    patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                    patch.object(review_process, "compact_input", return_value={}), \
+                    patch.object(review_process, "run_review_process", side_effect=returned):
                 with self.assertRaisesRegex(ReviewError, "findings retained"):
                     local_review.invoke_review(root, child, value)
             receipt = root / "receipt.json"
@@ -50,21 +55,21 @@ class ReviewRetryTest(unittest.TestCase):
                         if arguments[:2] == ["git", "merge-base"] and "--is-ancestor" not in arguments:
                             return sha
                         return ""
-                    with patch.object(local_review, "branch_identity", return_value="release/retry"), \
-                            patch.object(local_review, "command", side_effect=invalid_base_merge):
+                    with patch.object(review_history, "branch_identity", return_value="release/retry"), \
+                            patch.object(review_command_io, "command", side_effect=invalid_base_merge):
                         self.assertIsNone(local_review.retained_inputs(receipt, root=root, base="origin/master"))
-            with patch.object(local_review, "branch_identity", return_value="release/retry"), \
-                    patch.object(local_review, "command", side_effect=base_does_not_contain_reviewed_head):
+            with patch.object(review_history, "branch_identity", return_value="release/retry"), \
+                    patch.object(review_command_io, "command", side_effect=base_does_not_contain_reviewed_head):
                 self.assertEqual(local_review.requirements_path(root, args, receipt, [89]), "requirements.md")
-            with patch.object(local_review, "branch_identity", return_value="release/retry"), \
-                    patch.object(local_review, "command", side_effect=base_does_not_contain_reviewed_head):
+            with patch.object(review_history, "branch_identity", return_value="release/retry"), \
+                    patch.object(review_command_io, "command", side_effect=base_does_not_contain_reviewed_head):
                 self.assertEqual(local_review.issue_numbers(root, args, receipt), [89])
-            with patch.object(local_review, "command", return_value="Refs #120"):
+            with patch.object(review_command_io, "command", return_value="Refs #120"):
                 self.assertEqual(local_review.issue_numbers(root, args, receipt), [120])
             self.assertIsNone(local_review.requirements_path(root, args, receipt, [120]))
             requirement.unlink()
-            with patch.object(local_review, "branch_identity", return_value="release/retry"), \
-                    patch.object(local_review, "command", side_effect=base_does_not_contain_reviewed_head):
+            with patch.object(review_history, "branch_identity", return_value="release/retry"), \
+                    patch.object(review_command_io, "command", side_effect=base_does_not_contain_reviewed_head):
                 with self.assertRaisesRegex(ReviewError, "requirements"):
                     local_review.requirements_path(root, args, receipt, [89])
             value["requirements"]["path"] = "different.md"
@@ -80,16 +85,16 @@ class ReviewRetryTest(unittest.TestCase):
             receipt = root / "tmp" / "receipt.json"
             args = Namespace(issue=[89], base="origin/master", requirements=None,
                                    receipt="tmp/receipt.json", print_input=False, check_receipt=False)
-            with patch.object(local_review, "repository_root", return_value=root), \
-                    patch.object(local_review, "source_snapshot", return_value=inputs()["source"]), \
-                    patch.object(local_review, "issue_context", return_value=inputs()["issues"]), \
-                    patch.object(local_review, "gate_configuration", return_value={}):
+            with patch.object(review_command_io, "repository_root", return_value=root), \
+                    patch.object(review_snapshot, "source_snapshot", return_value=inputs()["source"]), \
+                    patch.object(review_repository, "issue_context", return_value=inputs()["issues"]), \
+                    patch.object(local_review_state, "gate_configuration", return_value={}):
                 value = local_review.build_inputs(root, args, [89])
                 child = root / "codex-test"
                 child.mkdir(parents=True)
-                with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                        patch.object(local_review, "compact_input", return_value={}), \
-                        patch.object(local_review, "run_review_process", return_value=2):
+                with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                        patch.object(review_process, "compact_input", return_value={}), \
+                        patch.object(review_process, "run_review_process", return_value=2):
                     with self.assertRaisesRegex(ReviewError, "exit 2"):
                         local_review.obtain_receipt(root, args, receipt, value, [89])
                 self.assertTrue((receipt.parent / "last-input.json").is_file())
@@ -105,9 +110,9 @@ class ReviewRetryTest(unittest.TestCase):
                     result_path.write_text(json.dumps(result))
                     return 0
 
-                with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                        patch.object(local_review, "compact_input", return_value={}), \
-                        patch.object(local_review, "run_review_process", side_effect=successful_review):
+                with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                        patch.object(review_process, "compact_input", return_value={}), \
+                        patch.object(review_process, "run_review_process", side_effect=successful_review):
                     self.assertEqual(local_review.run(args), 0)
                 self.assertTrue(receipt.is_file())
                 self.assertEqual(json.loads(receipt.read_text())["review"], result)

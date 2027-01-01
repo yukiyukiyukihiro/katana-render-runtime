@@ -1,4 +1,7 @@
 from __future__ import annotations
+import measurement_command
+import worker_attempt_files
+import worker_sample_collection
 
 import json
 import os
@@ -16,7 +19,7 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
     def test_same_binary_control_records_candidate_identity_for_both_roles(self) -> None:
         candidate, binary, snapshot, arms, expected, row = self._condition_case()
         payload = self._worker_report_sample(expected)
-        with patch.object(producer, "collect_worker_sample", return_value=(
+        with patch.object(worker_sample_collection, "collect_worker_sample", return_value=(
             payload, {"before": 0.0, "after": 0.0}, [],
         )) as collect:
             result = producer._collect_condition_worker_pairs(
@@ -35,7 +38,7 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
 
     def test_same_binary_control_rejects_different_workers_before_collection(self) -> None:
         candidate, binary, snapshot, arms, expected, row = self._condition_case()
-        with patch.object(producer, "collect_worker_sample") as collect:
+        with patch.object(worker_sample_collection, "collect_worker_sample") as collect:
             with self.assertRaisesRegex(ValueError, "same-binary diagnostic workers differ"):
                 producer._collect_condition_worker_pairs(
                     folder=self.root / "control", row=row, expected=expected,
@@ -58,9 +61,9 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
         def run_command(*args: object, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
             return next(commands)(*args, **kwargs)
 
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command", side_effect=run_command):
+             patch.object(measurement_command, "_measurement_command", side_effect=run_command):
             for sample in range(3):
                 try:
                     payload, sample_load, sample_attempts = producer.collect_worker_sample(
@@ -82,9 +85,9 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
         self.assertEqual(attempts[-1]["actualExit"], 7)
 
     def test_elapsed_time_does_not_trigger_host_load_retry(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result(elapsed_ms=90_000.0)) as run:
             sample, _loads, attempts = producer.collect_worker_sample(
                 self.build, 0, self.fixture, self.root / "reports.json", self.plan, 800, 600, 1,
@@ -95,9 +98,9 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
         self.assertIs(attempts[0]["accepted"], True)
 
     def test_worker_attempt_records_are_unique_across_arms_and_pairs(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result()) as run:
             for arm in ("baseline", "candidate"):
                 for pair in range(2):
@@ -116,8 +119,8 @@ class WorkerAttemptContractTestSameBinaryControlRecordsCases(WorkerAttemptContra
 
     def test_pre_worker_binary_mismatch_is_recorded_without_launch(self) -> None:
         self.binary.write_bytes(b"changed before worker")
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command") as run:
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+             patch.object(measurement_command, "_measurement_command") as run:
             with self.assertRaisesRegex(ValueError, "binary changed before measurement"):
                 producer.collect_worker_sample(
                     self.build, 0, self.fixture, self.root / "reports.json", self.plan,

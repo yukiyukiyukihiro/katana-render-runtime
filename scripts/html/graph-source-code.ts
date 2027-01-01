@@ -160,6 +160,6 @@ export function unresolvedDomainRoute(
     [name === NATIVE_WIDTH_HASH_CALLER, !domain.nativeWidthCall && !domain.nativeWidthConsumerCall],
     [name === CLASSIC_FACTS_CALLER, !domain.classicFactsCall],
     [name === MATHJAX_FACTS_CALLER, !domain.mathjaxFactsCall],
-    [name === "scripts/mermaid/native-frame-evidence.ts", !domain.nativeFrameCall],
+    [name === "scripts/mermaid/native-frame-evidence-capture-row.ts", !domain.nativeFrameCall],
   ].some(([matched, missing]) => matched === true && missing === true);
 }

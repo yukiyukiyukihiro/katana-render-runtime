@@ -12,6 +12,7 @@ def git(root: Path, *args: str) -> str:
 
 def historical_reuse_endpoint(root: Path, path: str) -> bytes:
     historical = {
+        "scripts/release/html_performance_epoch_reuse.py": "87518771d1feae002714fdb198d31ac766fae15d",
         "scripts/release/html_performance_source_reuse_test.py": reuse.SAME_BINARY_REVIEWED_BASE,
         "scripts/release/html_performance_epoch_reuse_test.py": "e1bc9abde2507fdbd6cee7cd66306506aa7b4399",
         "scripts/drawio/candidate-svg-rasterize.ts": "e1bc9abde2507fdbd6cee7cd66306506aa7b4399",

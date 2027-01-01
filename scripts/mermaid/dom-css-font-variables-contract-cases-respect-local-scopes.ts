@@ -1,0 +1,125 @@
+import { expect, test } from "bun:test";
+import {
+  independentCases,
+  probe,
+} from "./dom-css-font-variables-contract-fixture-independent-cases";
+export function registerRespectLocalScopes(): void {
+  test("font variables respect local scopes, priority and case-sensitive names", () => {
+    const actual = probe<string[]>(`
+    const style = document.createElement("style");
+    style.textContent = ".scope { --Family: Noto Sans !important; }";
+    document.body.appendChild(style);
+    const parent = document.createElement("div");
+    parent.setAttribute("class", "scope");
+    parent.style.cssText = "--Family: serif; font-family: var(--Family)";
+    document.body.appendChild(parent);
+    const child = document.createElement("span");
+    child.style.cssText = "--Family: sans-serif; font-family: var(--Family)";
+    parent.appendChild(child);
+    const sibling = document.createElement("span");
+    sibling.style.cssText = "font-family: var(--Family, serif)";
+    document.body.appendChild(sibling);
+    const wrongCase = document.createElement("span");
+    wrongCase.style.cssText = "font-family: var(--family, monospace)";
+    parent.appendChild(wrongCase);
+    return [parent, child, sibling, wrongCase].map((node) => getComputedStyle(node).fontFamily);
+  `);
+    expect(actual).toEqual(["Noto Sans", "sans-serif", "serif", "monospace"]);
+  });
+  test("font variable fallback supports lists, nested variables and quoted commas", () => {
+    const actual = probe<string[]>(`
+    const node = document.createElement("span");
+    document.body.appendChild(node);
+    node.style.cssText = '--other: "A,B"; font-family: var(--missing, var(--other), sans-serif)';
+    const nested = getComputedStyle(node).fontFamily;
+    node.style.fontFamily = '"var(--literal)", sans-serif';
+    const literal = getComputedStyle(node).fontFamily;
+    node.style.cssText = '--family: initial; font-family: var(--family, Noto Sans, sans-serif)';
+    return [nested, literal, getComputedStyle(node).fontFamily];
+  `);
+    expect(actual).toEqual([
+      '"A,B",sans-serif',
+      '"var(--literal)",sans-serif',
+      "Noto Sans,sans-serif",
+    ]);
+  });
+  test("cycles are invalid even in unused fallbacks and invalid font values inherit", () => {
+    const actual = probe<string[]>(`
+    const parent = document.createElement("div");
+    parent.style.fontFamily = "Noto Sans";
+    document.body.appendChild(parent);
+    const child = document.createElement("span");
+    parent.appendChild(child);
+    child.style.cssText = "--a: var(--b); --b: var(--a, serif); font-family: var(--a, sans-serif)";
+    const cycleFallback = getComputedStyle(child).fontFamily;
+    child.style.fontFamily = "var(--a)";
+    const inherited = getComputedStyle(child).fontFamily;
+    child.style.cssText = "--defined: serif; --a: var(--defined, var(--a)); font-family: var(--a, sans-serif)";
+    const unusedFallbackCycle = getComputedStyle(child).fontFamily;
+    child.style.fontFamily = "var(--missing,)";
+    return [cycleFallback, inherited, unusedFallbackCycle, getComputedStyle(child).fontFamily];
+  `);
+    expect(actual).toEqual(["sans-serif", "Noto Sans", "sans-serif", "Noto Sans"]);
+  });
+  test("escaped CSS identifiers are decoded through the declaration and value parser", () => {
+    const actual = probe<string[]>(`
+    const node = document.createElement("span");
+    document.body.appendChild(node);
+    const slash = String.fromCharCode(92);
+    node.style.cssText = '--F' + slash + '61 mily: Noto Sans; font-family: v' + slash + '61 r(--F' + slash + '61 mily)';
+    return [node.style.getPropertyValue('--Family'), getComputedStyle(node).fontFamily];
+  `);
+    expect(actual).toEqual(["Noto Sans", "Noto Sans"]);
+  });
+  test("overlapping dependency cycles invalidate every component member", () => {
+    const actual = probe<string[]>(`
+    const node = document.createElement("span");
+    document.body.appendChild(node);
+    node.style.cssText = '--a:var(--b) var(--c);--b:var(--a);--c:var(--b,serif);font-family:var(--a,var(--c,monospace))';
+    const fromA = getComputedStyle(node).fontFamily;
+    node.style.fontFamily = 'var(--c,var(--a,monospace))';
+    return [fromA, getComputedStyle(node).fontFamily];
+  `);
+    expect(actual).toEqual(["monospace", "monospace"]);
+  });
+  test("a substituted invalid font family inherits instead of using var fallback", () => {
+    const actual = probe<string[]>(`
+    const parent = document.createElement("div");
+    parent.style.fontFamily = 'Noto Sans';
+    document.body.appendChild(parent);
+    const child = document.createElement("span");
+    parent.appendChild(child);
+    child.style.cssText = '--family:16px;font-family:var(--family,Arial)';
+    const invalidDimension = getComputedStyle(child).fontFamily;
+    child.style.cssText = '--family:serif,;font-family:var(--family,Arial)';
+    return [invalidDimension, getComputedStyle(child).fontFamily];
+  `);
+    expect(actual).toEqual(["Noto Sans", "Noto Sans"]);
+  });
+  test("escaped var fallbacks preserve separate family identifiers and nested branches", () => {
+    const actual = probe<string[]>(`
+    const node = document.createElement("span");
+    document.body.appendChild(node);
+    const escapedVar = 'v' + String.fromCharCode(92) + '61 r';
+    node.style.cssText = 'font-family:' + escapedVar + '(--missing,Noto Sans,serif)';
+    const words = getComputedStyle(node).fontFamily;
+    node.style.fontFamily = escapedVar + '(--missing,' + escapedVar + '(--missing2,Noto Sans),serif)';
+    return [words, getComputedStyle(node).fontFamily];
+  `);
+    expect(actual).toEqual(["Noto Sans,serif", "Noto Sans,serif"]);
+  });
+  for (const [name, cssText, parentCss, expected] of independentCases) {
+    test(name, () => {
+      const actual = probe<string>(`
+      const parent = document.createElement("div");
+      parent.style.cssText = ${JSON.stringify(parentCss)};
+      document.body.appendChild(parent);
+      const child = document.createElement("span");
+      child.style.cssText = ${JSON.stringify(cssText)};
+      parent.appendChild(child);
+      return getComputedStyle(child).fontFamily;
+    `);
+      expect(actual).toEqual(expected);
+    });
+  }
+}

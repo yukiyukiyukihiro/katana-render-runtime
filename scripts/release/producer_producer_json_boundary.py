@@ -1,4 +1,5 @@
 from __future__ import annotations
+import measurement_command
 
 import json
 import io
@@ -60,7 +61,7 @@ class ProducerJsonBoundaryUnitTests(unittest.TestCase):
         cwd = Path("/unit/root")
         environment = {"UNIT": "value"}
         for text, output, accepted in cases:
-            with self.subTest(text=text, output=output), patch.object(typed_producer, "_measurement_command",
+            with self.subTest(text=text, output=output), patch.object(measurement_command, "_measurement_command",
                     return_value=subprocess.CompletedProcess(["unit"], 0, b"raw" if text else output)) as run, \
                     patch.object(io, "TextIOWrapper") as decoder:
                 decoder.return_value.__enter__.return_value.read.return_value = output

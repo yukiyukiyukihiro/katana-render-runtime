@@ -1,4 +1,6 @@
 from __future__ import annotations
+import measurement_command
+import worker_attempt_files
 
 import json
 import os
@@ -18,9 +20,9 @@ from producer_gate_fixture import producer
 
 class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTestFixture):
     def test_retries_only_host_load_and_records_both_attempts(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", side_effect=[(0.31, 1.0, cpu_times(31.0, 69.0)), (0.1, 1.0, cpu_times(10.0, 90.0))]), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result()) as run:
             sample, loads, attempts = producer.collect_worker_sample(
                 self.build, 0, self.fixture, self.root / "reports.json", self.plan, 800, 600, 1,
@@ -60,7 +62,7 @@ class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTes
         with (patch.object(psutil, "__version__", host_load.VERSION),
               patch.object(psutil, "cpu_times_percent", side_effect=cpu),
               patch.object(time, "monotonic", side_effect=[1.0, 1.0, 1.0, 2.0, 3.0, 3.0]),
-              patch.object(producer, "_measurement_command", side_effect=worker)):
+              patch.object(measurement_command, "_measurement_command", side_effect=worker)):
             _, _, attempts = producer.collect_worker_sample(
                 self.build, 0, self.fixture, self.root / "reports.json", self.plan, 800, 600, 1,
                 self.root, {"PATH": os.environ.get("PATH", "")}, self.logs, self.attempts,
@@ -72,9 +74,9 @@ class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTes
         self.assertEqual(tag["method"], "psutil.cpu_times_percent")
 
     def test_worker_cpu_sampling_failure_is_saved_and_rejected(self) -> None:
-        with (patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))),
+        with (patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))),
               patch.object(host_load, "finish", side_effect=OSError("unavailable")),
-              patch.object(producer, "_measurement_command", side_effect=self.command_result())):
+              patch.object(measurement_command, "_measurement_command", side_effect=self.command_result())):
             with self.assertRaises(OSError):
                 producer.collect_worker_sample(
                     self.build, 0, self.fixture, self.root / "reports.json", self.plan, 800, 600, 1,
@@ -89,11 +91,11 @@ class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTes
 
     def test_unobserved_cpu_retries_the_worker_not_only_the_sampler(self) -> None:
         probe = host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))
-        with (patch.object(producer, "await_quiet", return_value=probe) as prime,
+        with (patch.object(worker_attempt_files, "await_quiet", return_value=probe) as prime,
               patch.object(host_load, "finish", side_effect=[host_load.NoObservation(
                   "zero", cpu_times(0.0, 0.0), 1.0),
                   (0.1, 1.0, cpu_times(10.0, 90.0))]),
-              patch.object(producer, "_measurement_command", side_effect=self.command_result()) as worker):
+              patch.object(measurement_command, "_measurement_command", side_effect=self.command_result()) as worker):
             _, _, attempts = producer.collect_worker_sample(
                 self.build, 0, self.fixture, self.root / "reports.json", self.plan, 800, 600, 1,
                 self.root, {}, self.logs, self.attempts,
@@ -108,9 +110,9 @@ class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTes
         self.assertTrue(attempts[1]["accepted"])
 
     def test_persistent_host_load_stops_after_three_recorded_attempts(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.3, 1.0, cpu_times(30.0, 70.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result()) as run:
             with self.assertRaisesRegex(ValueError, "host load remained above limit"):
                 producer.collect_worker_sample(
@@ -121,9 +123,9 @@ class WorkerAttemptContractTestRetriesOnlyHostLoadCases(WorkerAttemptContractTes
         self.assertEqual(len(list(self.attempts.glob("*.json"))), 3)
 
     def test_worker_binary_change_is_distinct_and_immediate(self) -> None:
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command",
+             patch.object(measurement_command, "_measurement_command",
                           side_effect=self.command_result(mutate_binary=True)) as run:
             with self.assertRaisesRegex(ValueError, "worker binary changed during measurement"):
                 producer.collect_worker_sample(

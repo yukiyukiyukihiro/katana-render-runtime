@@ -1,0 +1,141 @@
+
+    /* ===== Overview box ===== */
+    .overview-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #1e40af;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      font-size: 0.87em;
+      color: #374151;
+    }
+    .overview-box p { margin-bottom: 7px; }
+    .overview-box p:last-child { margin-bottom: 0; }
+
+    /* ===== PoC metrics ===== */
+    .poc-label {
+      font-size: 0.78em;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .poc-lbadge {
+      background: #64748b;
+      color: #fff;
+      font-size: 0.78em;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .poc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .poc-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .poc-val { font-size: 1.3em; font-weight: 800; color: #1e40af; display: block; }
+    .poc-sub { font-size: 0.71em; color: #64748b; margin-top: 4px; line-height: 1.4; }
+
+    /* ===== Functional groups ===== */
+    .func-group {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .func-group-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+    }
+    .fg1 { background: #dbeafe; border-bottom: 1px solid #bfdbfe; }
+    .fg2 { background: #dcfce7; border-bottom: 1px solid #bbf7d0; }
+    .fg3 { background: #fef3c7; border-bottom: 1px solid #fde68a; }
+    .fg4 { background: #f3e8ff; border-bottom: 1px solid #e9d5ff; }
+    .grp-badge {
+      font-size: 0.73em;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .fg1 .grp-badge { background: #1d4ed8; }
+    .fg2 .grp-badge { background: #16a34a; }
+    .fg3 .grp-badge { background: #d97706; }
+    .fg4 .grp-badge { background: #7c3aed; }
+    .grp-title { font-size: 0.88em; font-weight: 700; color: #1e293b; }
+    .func-group-body { padding: 12px 16px; }
+    .grp-summary {
+      font-size: 0.83em;
+      color: #374151;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+
+    /* ===== Tables ===== */
+    .tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84em;
+      background: #fff;
+    }
+    .tbl th {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .tbl td {
+      padding: 9px 12px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    .tbl tr:hover td { background: #f8fafc; }
+    .fn { font-weight: 700; color: #1e40af; white-space: nowrap; }
+    .fnm { font-weight: 600; color: #1e293b; }
+    .req-cat { font-weight: 700; color: #1e293b; }
+    .req-status { white-space: nowrap; text-align: center; }
+
+    /* ===== Status badges ===== */
+    .confirmed, .tbd, .buffer {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.71em;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    .confirmed { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .tbd       { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+    .buffer    { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+    .risk-ref  {
+      display: inline-flex;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 0.69em;
+      padding: 1px 6px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }

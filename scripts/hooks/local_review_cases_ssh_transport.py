@@ -63,7 +63,7 @@ class SshTransportTest(OriginFixture):
                     return "{}"
                 return command(arguments, cwd, input_bytes)
 
-            with patch("local_review_state.command", side_effect=malformed_remote):
+            with patch("review_command_io.command", side_effect=malformed_remote):
                 with self.assertRaisesRegex(ReviewError, "GitHub repository"):
                     issue_context(root, [89])
             self.assertFalse(gh_calls)
@@ -97,7 +97,7 @@ class SshTransportTest(OriginFixture):
                     return command(arguments, cwd, input_bytes)
 
                 # NUL は Git 設定へ保存できないため、command 出力の境界で検証する。
-                with patch("local_review_state.command", side_effect=injected_git_output):
+                with patch("review_command_io.command", side_effect=injected_git_output):
                     with self.assertRaisesRegex(ReviewError, "GitHub repository|scoped"):
                         issue_context(root, [89])
                 self.assertFalse(gh_calls)

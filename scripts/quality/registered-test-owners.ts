@@ -2,14 +2,8 @@ import path from "node:path";
 import { parseSync } from "@swc/core";
 import type { ContractContext } from "./owned-context";
 import { discoverableBunTest } from "./owned-javascript";
+import { testEntries } from "./registered-test-entries";
 import { sideEffectTests } from "./registered-test-loops";
-
-const roots = [
-  "scripts/html/harness-contract_test.ts",
-  "scripts/quality/owned-validation-contract_test.ts",
-  "scripts/runtime-bundles/runtime-unused-semantic-adapter_test.ts",
-  "scripts/runtime-bundles/runtime-unused-check_test.ts",
-];
 
 type Source = Pick<ContractContext, "read" | "tracked" | "visible">;
 type Body = ReturnType<typeof parseSync>["body"];
@@ -119,7 +113,7 @@ function registeredImport(
   calls: Set<string>,
 ): boolean {
   return node.specifiers.length === 0
-    ? child.some((n) => imported(n, "bun:test", "test")) && sideEffectTests(child)
+    ? directTests(child)
     : child.some(
         (s) =>
           s.type === "ExportDeclaration" &&
@@ -132,10 +126,19 @@ function registeredImport(
       );
 }
 
+function directTests(body: Body): boolean {
+  return body.some((node) => imported(node, "bun:test", "test")) && sideEffectTests(body);
+}
+
 export function registeredModules(ctx: Source, entry: string): Set<string> {
   const result = new Set<string>();
   const body = parse(ctx, entry);
   if (!body) return result;
+  if (directTests(body)) {
+    helpers(ctx, entry, body).forEach((name) => {
+      result.add(name);
+    });
+  }
   const calls = called(
     body,
     body.some((n) => imported(n, "bun:test", "describe")),
@@ -160,7 +163,7 @@ export function bunTestEntry(ctx: Source, name: string): string {
   let owners = registrations.get(ctx);
   if (!owners) {
     owners = new Map();
-    for (const root of roots)
+    for (const root of testEntries)
       for (const child of registeredModules(ctx, root)) owners.set(child, root);
     registrations.set(ctx, owners);
   }

@@ -15,15 +15,20 @@ import {
 import { type ProcessBinding, processMethod } from "./graph-shell-process";
 
 export const DUPLICATION_CLI_FIXTURE = {
-  caller: "scripts/quality/duplication-check_test.ts",
+  caller: "scripts/quality/duplication-check-fixture-cli.ts",
   sources: [
     "scripts/quality/duplication-check.ts",
+    "scripts/quality/duplication-check-inventory-report.ts",
+    "scripts/quality/duplication-check-run-jscpd.ts",
+    "scripts/quality/duplication-check-statistics.ts",
+    "scripts/quality/duplication-check-unapproved-clones.ts",
+    "scripts/quality/duplication-check-verified-third-party-javascript.ts",
     "scripts/quality/duplication-schema.ts",
     "scripts/quality/owned-source-inventory.ts",
     "scripts/drawio/resource-common.ts",
     "scripts/drawio/resource-image-validation.ts",
   ],
-  moduleAstSha256: "197b0836c5dd319b448c01c05b64dabc8474dd97c197f5716f8ef8705692e853",
+  moduleAstSha256: "cc3122a27d595c6e7cf9ac6e5c222dcbd5f0e2807a9d7a36e1816e57bec95fa2",
 };
 
 export function duplicationFixtureExecutions(

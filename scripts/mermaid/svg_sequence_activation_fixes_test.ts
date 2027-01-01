@@ -3,13 +3,38 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 
-const SEQUENCE_FIXES = readFileSync(
-  new URL(
-    "../../crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes.js",
-    import.meta.url,
-  ),
-  "utf8",
-);
+const SEQUENCE_FIXES =
+  readFileSync(
+    new URL(
+      "../../crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes_preamble.js",
+      import.meta.url,
+    ),
+    "utf8",
+  ) +
+  "\n" +
+  readFileSync(
+    new URL(
+      "../../crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_user_app_layout.js",
+      import.meta.url,
+    ),
+    "utf8",
+  ) +
+  "\n" +
+  readFileSync(
+    new URL(
+      "../../crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_ja_layout.js",
+      import.meta.url,
+    ),
+    "utf8",
+  ) +
+  "\n" +
+  readFileSync(
+    new URL(
+      "../../crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime/svg_sequence_activation_fixes.js",
+      import.meta.url,
+    ),
+    "utf8",
+  );
 
 type SvgNormalizer = (svg: string) => string;
 

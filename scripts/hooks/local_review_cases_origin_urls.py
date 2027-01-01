@@ -78,7 +78,7 @@ class OriginUrlsTest(OriginFixture):
                 return "{}"
             self.fail(f"unexpected command: {arguments}")
 
-        with patch("local_review_state.command", side_effect=mocked_command):
+        with patch("review_command_io.command", side_effect=mocked_command):
             with self.assertRaisesRegex(ReviewError, "GitHub repository"):
                 issue_context(Path.cwd(), [89])
         self.assertFalse(gh_calls)

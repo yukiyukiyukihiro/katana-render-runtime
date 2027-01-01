@@ -1,4 +1,6 @@
 from __future__ import annotations
+import measurement_command
+import worker_attempt_files
 
 import json
 import os
@@ -19,9 +21,9 @@ class WorkerAttemptContractTestWorkerStartIsUnknownCases(WorkerAttemptContractTe
         def fail_before_spawn(*_args: object, **_kwargs: object) -> None:
             raise FileNotFoundError("worker executable unavailable")
 
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command", side_effect=fail_before_spawn):
+             patch.object(measurement_command, "_measurement_command", side_effect=fail_before_spawn):
             with self.assertRaisesRegex(FileNotFoundError, "worker executable unavailable"):
                 producer.collect_worker_sample(
                     self.build, 0, self.fixture, self.root / "reports.json", self.plan,
@@ -47,9 +49,9 @@ class WorkerAttemptContractTestWorkerStartIsUnknownCases(WorkerAttemptContractTe
                 lifecycle_sink(lifecycle)
             raise subprocess.TimeoutExpired(args, 60)
 
-        with patch.object(producer, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
+        with patch.object(worker_attempt_files, "await_quiet", return_value=host_load.Probe(0.1, 1.0, 1.0, 0, cpu_times(10.0, 90.0))), \
              patch.object(host_load, "finish", return_value=(0.1, 1.0, cpu_times(10.0, 90.0))), \
-             patch.object(producer, "_measurement_command", side_effect=timeout_after_spawn):
+             patch.object(measurement_command, "_measurement_command", side_effect=timeout_after_spawn):
             with self.assertRaises(subprocess.TimeoutExpired):
                 producer.collect_worker_sample(
                     self.build, 0, self.fixture, self.root / "reports.json", self.plan,

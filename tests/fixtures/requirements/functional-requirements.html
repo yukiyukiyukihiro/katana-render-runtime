@@ -1,0 +1,130 @@
+
+  <!-- 検証用構造コメント -->
+  <div class="section" id="s13">
+    <div class="section-heading">
+      <span class="sec-icon ic-navy">1.3</span>
+      機能要件一覧（検証対象）
+    </div>
+
+    <!-- 検証用構造コメント -->
+    <div class="func-group">
+      <div class="func-group-head fg1">
+        <span class="grp-badge">基盤</span>
+        <span class="grp-title">資料情報の登録</span>
+      </div>
+      <div class="func-group-body">
+        <div class="grp-summary"><strong>概要：</strong>資料名、分類、保管場所を登録し、確認担当が同じ一覧から内容を参照できる状態にします。</div>
+        <table class="tbl">
+          <thead><tr><th style="width:6%">No.</th><th style="width:28%">機能名</th><th>概要・要件</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="fn">①</td>
+              <td class="fnm">資料登録</td>
+              <td>資料名、分類、保管場所、担当者を入力して保存し、登録完了を表示する。</td>
+            </tr>
+            <tr>
+              <td class="fn">②</td>
+              <td class="fnm">資料検索<br><small>（一覧検索）</small></td>
+              <td>資料の分類と公開状態を組み合わせて候補を絞り込み、<strong>選択した条件を画面に保持</strong>します。一覧の件数と現在のページを示し、資料の詳細を閉じた後も同じ検索結果へ戻れるようにします。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 検証用構造コメント -->
+    <div class="func-group">
+      <div class="func-group-head fg2">
+        <span class="grp-badge">ビューア</span>
+        <span class="grp-title">資料確認画面</span>
+      </div>
+      <div class="func-group-body">
+        <div class="grp-summary"><strong>概要：</strong>登録内容を同じ順序で表示し、修正前後の値を確認できること。</div>
+        <table class="tbl">
+          <thead><tr><th style="width:6%">No.</th><th style="width:28%">機能名</th><th>概要・要件</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="fn">③</td>
+              <td class="fnm">詳細表示</td>
+              <td>選択した資料の識別情報、分類、保管場所、担当者を確認できる。</td>
+            </tr>
+            <tr>
+              <td class="fn">④</td>
+              <td class="fnm">履歴表示</td>
+              <td>更新日時と変更担当者を時系列に表示し、確認済みの状態を記録する。</td>
+            </tr>
+            <tr>
+              <td class="fn">⑤</td>
+              <td class="fnm">案内表示</td>
+              <td>入力不足や保存失敗がある場合は、原因と修正方法を画面上部に知らせる。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 検証用構造コメント -->
+    <div class="func-group">
+      <div class="func-group-head fg3">
+        <span class="grp-badge">画面改修</span>
+        <span class="grp-title">資料一覧と登録画面の改善</span>
+      </div>
+      <div class="func-group-body">
+        <div class="grp-summary"><strong>概要：</strong>登録、検索、確認の画面をつなぎ、試用担当が作業の続きから操作できる流れを整えます。</div>
+        <table class="tbl">
+          <thead><tr><th style="width:6%">No.</th><th style="width:28%">機能名</th><th>概要・要件</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="fn">⑥</td>
+              <td class="fnm">分類の選択と &amp; 保管場所の入力</td>
+              <td>資料の分類と保管場所を一つの登録画面で入力します。保存する前に確認欄を示し、入力漏れがあれば該当欄へ戻れるようにします。</td>
+            </tr>
+            <tr>
+              <td class="fn">⑦</td>
+              <td class="fnm">入力内容の再利用<br><small>（同じ分類の資料）</small></td>
+              <td>同じ分類の資料を続けて登録する場合は、分類の選択を保持します。資料名と識別番号は引き継がず、新しい値を入力して確認します。</td>
+            </tr>
+            <tr>
+              <td class="fn">⑧</td>
+              <td class="fnm">確認状態の更新<br><small>（資料ごとの確認）</small></td>
+              <td>選んだ資料だけの確認状態を更新します。一覧に同じ分類の資料が並んでいても、対象外の資料の状態は変更しないようにします。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 検証用構造コメント -->
+    <div class="func-group">
+      <div class="func-group-head fg4">
+        <span class="grp-badge">既存改善</span>
+        <span class="grp-title">試用結果を反映する改善</span>
+      </div>
+      <div class="func-group-body">
+        <div class="grp-summary"><strong>概要：</strong>試用担当が確認した案内文や入力規則を見直し、登録内容を確認しやすい画面へ改善します。</div>
+        <table class="tbl">
+          <thead><tr><th style="width:6%">No.</th><th style="width:22%">機能名</th><th style="width:18%">対象グループ</th><th>概要・要件</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="fn">⑨</td>
+              <td class="fnm">分類名の入力規則<br><small>（入力欄の改善）</small></td>
+              <td>登録担当共通</td>
+              <td>分類名の前後にある空白を取り除き、選択候補と同じ名称で保存します。未登録の分類を入力した場合は、確認担当への案内を表示します。</td>
+            </tr>
+            <tr>
+              <td class="fn">⑩</td>
+              <td class="fnm">保管場所の選択候補</td>
+              <td>編集担当</td>
+              <td>保管場所の候補を表示名の順に並べ、使用しない場所を選択対象から外します。既存資料の保管場所は、確認してから個別に更新します。</td>
+            </tr>
+            <tr>
+              <td class="fn">⑪</td>
+              <td class="fnm">更新履歴の説明文</td>
+              <td>確認担当</td>
+              <td>履歴に登録、分類変更、公開状態の更新を区別して記録します。更新理由の説明は短い文で表示し、詳細画面から確認できるようにします。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>

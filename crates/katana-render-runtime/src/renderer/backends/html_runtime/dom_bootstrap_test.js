@@ -6,7 +6,17 @@ import { readFileSync } from "node:fs";
 
 // 未使用コード検査はこの呼び出しと実行対象の二つの関数を照合する。
 // DOM の要素・イベントごとの回帰は katana-render-html 側で実行する。
-const source = readFileSync(new URL("./dom_bootstrap.js", import.meta.url), "utf8");
+const sourceNames = readFileSync(new URL("./bootstrap/sources.list", import.meta.url), "utf8")
+  .trim()
+  .split("\n");
+const source = sourceNames
+  .map((name) => readFileSync(new URL(`./bootstrap/${name}`, import.meta.url), "utf8"))
+  .map((part, index) => {
+    if (index === 6) return part.slice(0, -"};\n".length);
+    if (index === 7) return part.slice("const __krrElementPrototype = {\n".length);
+    return part;
+  })
+  .join("");
 const bodyLoadHandler = source.match(
   /^const __krrInstallBodyLoadHandler = \(body, source\) => \{[\s\S]*?^\};/m,
 )?.[0];

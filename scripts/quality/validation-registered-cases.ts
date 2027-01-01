@@ -44,6 +44,16 @@ export function registeredTestCases(): void {
       registered(`${header.replace("bun:test", "fake")}describe("suite",()=>{group();});`),
     ).toBe(false);
   });
+  test("direct assertion helpers require active tests and cannot conceal separate tests", () => {
+    const entry = 'import {test} from "bun:test";import {group} from "./group";';
+    const execute = 'test("active",()=>{group(1);});';
+    const helper =
+      'import {expect} from "bun:test";export function group(n:number){expect(n).toBe(1);}';
+    expect(registered(entry + execute, helper)).toBe(true);
+    expect(registered(entry, helper)).toBe(false);
+    expect(registered(entry + execute, definition)).toBe(false);
+    expect(registered(entry + execute, helper, false)).toBe(false);
+  });
   test("registered case accepts only executing side-effect modules", () => {
     expect(
       registered('import "./group";', 'import {test} from "bun:test";test("case",()=>{});'),

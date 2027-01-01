@@ -71,7 +71,7 @@ class HostLoadValidationTest(unittest.TestCase):
                                               "workerLoads": [{"before": 0.1, "after": 0.2}
                                                               for _ in range(5)]}]
         self.bundle = cast(gate.Bundle, FixtureBundle(self.order, {"samples": [{"sample": i} for i in range(5)]}))
-        self.records = {host.PRODUCER: ("p" * 64, 1), host.ADAPTER: ("a" * 64, 1),
+        self.records = {**host.PRODUCER_PARTS, host.PRODUCER: ("p" * 64, 1), host.ADAPTER: ("a" * 64, 1),
                         host.FREEZE_HELPER: (host.FREEZE_HELPER_SHA256, 1)}
         self.pins = patch.multiple(host, CPU_PRODUCER_SHA256="p" * 64, CPU_ADAPTER_SHA256="a" * 64)
         self.pins.start()

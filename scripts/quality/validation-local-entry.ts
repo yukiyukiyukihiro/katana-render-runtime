@@ -8,7 +8,7 @@ import {
   inspectOwnedValidationContract,
   inspectPlaywrightRoute,
 } from "./owned-validation-contract";
-import { actualRuntimeAssetUnitPaths } from "./validation-asset-invocations";
+import { actualRuntimeAssetUnitPaths, fixtureBunModules } from "./validation-asset-invocations";
 import {
   playwrightConfigHelperPath,
   playwrightConfigPath,
@@ -127,6 +127,7 @@ export function validationLocalEntry(): void {
     expect(report.units).toEqual({
       bun: [
         ...runtimeUnitPaths,
+        ...fixtureBunModules,
         "scripts/tool_test.ts",
         "tests/fixtures/quality-cache/moon-cache-subject.test.ts",
       ].sort(),

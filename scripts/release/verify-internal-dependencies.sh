@@ -89,7 +89,7 @@ if split:
         ["node_modules/katana-render-validation/scripts/source-quality/file_length_test.py"],
         ["scripts/quality/implementation_length_test.py"],
         ["scripts/quality/implementation_length.py",
-         "--root", ".", "--mode", "changed", "--base", "805d199265c015b515af11f3e5db640a59203d04"],
+         "--root", ".", "--mode", "full"],
         ["scripts/release/module_graph_test.py"],
         ["scripts/release/module_graph.py"],
         ["scripts/release/module_package_contract_test.py"],

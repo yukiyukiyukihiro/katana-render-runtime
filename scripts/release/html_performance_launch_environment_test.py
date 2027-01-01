@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import html_performance_launch_environment as launch
 import run_html_performance as runner
-from run_html_performance_test import bootstrap_fixture
+from run_html_performance_cases_support import bootstrap_fixture
 
 PRIVATE_FILES_SUPPORTED = bool(getattr(os, "O_NOFOLLOW", 0) and getattr(os, "O_DIRECTORY", 0))
 

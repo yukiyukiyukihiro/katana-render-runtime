@@ -1,4 +1,5 @@
 from __future__ import annotations
+import producer_files
 
 import os
 import subprocess
@@ -123,7 +124,7 @@ class MeasurementLifecycleIntegrationTestsImmutableGitMetadataCacheCases(Measure
                 raise OSError("lifecycle record unavailable")
             return original_write(path, value)
 
-        with patch.object(typed_producer, "write", side_effect=fail_lifecycle_record):
+        with patch.object(producer_files, "write", side_effect=fail_lifecycle_record):
             with self.assertRaisesRegex(RuntimeError, "lifecycle record write failed") as caught:
                 self.invoke("nonzero")
         self.assertIn("CalledProcessError", str(caught.exception))

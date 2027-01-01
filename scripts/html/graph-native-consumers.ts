@@ -12,9 +12,16 @@ export const HTML_NATIVE_CONSUMERS: Array<{
   producer: string;
 }> = [
   {
-    caller: "scripts/html/dynamic-fidelity.ts",
+    caller: "scripts/html/dynamic-fidelity-capture-krr-state.ts",
     function: "captureKrrState",
-    additionalFunctions: ["captureKrrCatalogCondition"],
+    selector: "writes_fixture_feature_state_interactive",
+    argvClass: "html-feature-lib-test",
+    entrypoint: "src/lib.rs",
+    producer: "src/renderer/backends/html_interactive/tests/feature_diagnostic.rs",
+  },
+  {
+    caller: "scripts/html/dynamic-fidelity-capture-krr-catalog-condition.ts",
+    function: "captureKrrCatalogCondition",
     selector: "writes_fixture_feature_state_interactive",
     argvClass: "html-feature-lib-test",
     entrypoint: "src/lib.rs",
@@ -39,7 +46,7 @@ export const HTML_NATIVE_CONSUMERS: Array<{
       "src/renderer/backends/html_interactive/tests/feature_diagnostic_writing_mode_geometry.rs",
   },
   {
-    caller: "scripts/html/fidelity-suite.ts",
+    caller: "scripts/html/fidelity-suite-run-probe.ts",
     function: "runProbe",
     selector: undefined,
     argvClass: "html-fidelity-example",

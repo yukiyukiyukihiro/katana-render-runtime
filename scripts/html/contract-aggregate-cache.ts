@@ -124,6 +124,7 @@ export function contractAggregateCache(): void {
       moonStaticTaskProjection(JSON.stringify(candidate), "krr", "runtime-bundle-check"),
     ).toThrow("runtime bundle cache fingerprint check changed");
 
+    runtimeTask.checks = config.tasks["runtime-bundle-check"]?.checks;
     const otherTask = candidate.tasks.lint;
     if (!otherTask) throw new Error("lint task missing");
     otherTask.options = { cache: true };

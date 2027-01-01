@@ -80,7 +80,7 @@ def create_library_alias_ownership(root: Path, target: Path, metadata: dict[str,
         from produce_html_performance_evidence import command
     finally:
         sys.path.remove(str(parser_root))
-    if Path(command.__code__.co_filename).resolve() != parser_root / "produce_html_performance_evidence.py":
+    if Path(command.__code__.co_filename).resolve() != parser_root / "measurement_native.py":
         raise RuntimeError("library alias process owner has a foreign origin")
 
     compact_query = None

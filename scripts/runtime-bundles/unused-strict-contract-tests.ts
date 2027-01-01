@@ -23,8 +23,9 @@ export function unusedStrictContractTests(): void {
     ({ pathIndex, change, error }) => {
       const { raw } = strictPhysicalFixture();
       expect(inspectOfficialStrictPrograms(raw)).toHaveLength(5);
-      const binding = officialStrictConsumerRoute[pathIndex],
-        source = raw.get(binding.sourcePath);
+      const binding = officialStrictConsumerRoute[pathIndex];
+      if (!binding) throw new Error("missing mutation route");
+      const source = raw.get(binding.sourcePath);
       if (!source) throw new Error("missing mutation source");
       const changed = change(source.code);
       expect(changed).not.toBe(source.code);

@@ -1,4 +1,6 @@
 from __future__ import annotations
+import html_performance_epoch_reuse
+import producer_context
 
 import os
 from typing import cast
@@ -9,7 +11,6 @@ from unittest.mock import Mock
 from unittest.mock import patch
 from collections.abc import Mapping
 import produce_html_performance_evidence as typed_producer
-import html_performance_epoch_reuse as epoch_reuse
 import html_performance_remote_evidence as remote_evidence
 import verify_html_performance_evidence as gate
 from performance_test_bindings import patch_evidence
@@ -115,11 +116,11 @@ class EpochResumeBoundaryTestFixture(unittest.TestCase):
              patch.object(remote_evidence, "_fixed_epoch_git_records", return_value=self.records), \
              patch_evidence(gate, "committed_records", return_value=self.records), \
              patch_evidence(gate, "_v3_program_source", return_value=self.records), \
-             patch.object(producer, "_live_checkout", return_value=(
+             patch.object(producer_context, "_live_checkout", return_value=(
                  after["liveCheckout"] if observed_live is None else observed_live)), \
              patch_evidence(gate, "_git_output", return_value=b"tree"), \
-             patch("html_performance_source_reuse._modes", return_value={"scripts/program.py": "100644"}), \
-             patch.object(epoch_reuse, "observe_system_only_worker", side_effect=observe):
+             patch('html_performance_source_reuse._modes', return_value={"scripts/program.py": "100644"}), \
+             patch.object(html_performance_epoch_reuse, "observe_system_only_worker", side_effect=observe):
             producer._validate_resume_batch(self.receipt, self.bundle, self.attempts,
                 head=head or self.head, source=self.source if source is None else source, before_context=before,
                 after_context=after, arms=self.arms, epoch_root=self.root,

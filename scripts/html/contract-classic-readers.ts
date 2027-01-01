@@ -13,6 +13,7 @@ import { compositeActionClosure, compositeActionPaths } from "./ci-action-source
 import { withModulePackage } from "./contract-base-fixtures";
 import { classicFactsCaller } from "./contract-classic-fixtures";
 import { mathjaxFactsReferences } from "./contract-mathjax-fixtures";
+import { CI_ADMISSION_SOURCES } from "./graph-moon-barrier";
 import { MOON_TERMINAL_SOURCES } from "./graph-moon-ci-leaves";
 import { justRecipes, readRootJustfile } from "./harness-contract-graph";
 
@@ -52,7 +53,7 @@ export function contractClassicReaders(): void {
         "biome.json",
         "tsconfig.json",
         "scripts/html/harness-contract-policy.json",
-        "scripts/hooks/full_check_admission.py",
+        ...Object.keys(CI_ADMISSION_SOURCES),
         ...Object.keys(MOON_TERMINAL_SOURCES),
         workflow,
         ...compositeActionPaths(Bun.YAML.parse(read(workflow)), read),

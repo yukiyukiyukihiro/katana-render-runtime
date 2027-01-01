@@ -7,6 +7,7 @@ from unittest.mock import patch
 import native_cli_build_bindings as bindings
 import cargo_capacity_guard_native_cli_observation as guard
 import produce_native_cli_build_receipt as producer
+from native_guard_inputs import GUARD_CODE
 from native_build_cases_fixture import AdmissionFixture
 
 
@@ -26,7 +27,8 @@ class Inputs(AdmissionFixture):
         manifest = json.loads(manifest_path.read_text())
         self.assertEqual(manifest["schema"], "krr-native-cli-managed-control-inputs-v1")
         self.assertEqual(bindings.CONTROL, tuple(manifest["control"]))
-        self.assertEqual(len(bindings.CONTROL), 27)
+        self.assertEqual(len(bindings.CONTROL), 192)
+        self.assertEqual(tuple(Path(p).name for p in bindings.CONTROL if p.startswith("scripts/build/")), GUARD_CODE)
         self.assertIn(str(manifest_path.relative_to(Path(__file__).parents[2])), bindings.CONTROL)
 
     def test_control_manifest_rejects_noncanonical_inventory(self) -> None:
@@ -41,6 +43,10 @@ class Inputs(AdmissionFixture):
             "traversal": {**valid, "control": ["scripts/../escape", *valid["control"][1:]]},
             "windows drive": {**valid, "control": ["C:/escape", *valid["control"][1:]]},
             "backslash": {**valid, "control": ["scripts\\escape", *valid["control"][1:]]},
+            "replaced guard": {**valid, "control": [
+                "scripts/build/unknown.py" if name == "scripts/build/native_guard_inputs.py" else name
+                for name in valid["control"]
+            ]},
             "missing self": {**valid, "control": [
                 *(name for name in valid["control"] if name != bindings.CONTROL_MANIFEST_NAME),
                 "scripts/mermaid/other.json",

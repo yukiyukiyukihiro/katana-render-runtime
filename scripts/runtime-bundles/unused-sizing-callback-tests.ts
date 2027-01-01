@@ -37,13 +37,13 @@ export function unusedSizingCallbackTests(): void {
 
   const sharedSvgSelectedSourceDrifts = [
     [
-      sharedSvgCaptureRoute[1],
+      sharedSvgCaptureRoute[5],
       "baseHtml selected method",
-      "  private baseHtml() {",
-      "  private baseHtml(changed: boolean) {",
+      "export function baseHtml(ctxTheme: DiagramTheme) {",
+      "export function baseHtml(theme: DiagramTheme) {",
     ],
     [
-      sharedSvgCaptureRoute[1],
+      sharedSvgCaptureRoute[5],
       "rasterCaptureHtml selected function",
       "export function rasterCaptureHtml(theme: DiagramTheme): string {",
       "export function rasterCaptureHtml(theme: unknown): string {",

@@ -1,15 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { nodeFunctionUnusedContext } from "./runtime-unused-contexts";
-import { BrowserUnusedOrigin, type physicalUnusedSource } from "./runtime-unused-origin";
+import {
+  BrowserUnusedOrigin,
+  nodeFunctionRoute,
+  type physicalUnusedSource,
+} from "./runtime-unused-origin";
+import { assembleNodeFunctionResource } from "./runtime-unused-origin-inspect-node-programs";
 import { browserRoot } from "./unused-browser-fixture";
 import { directory } from "./unused-source-fixture";
 
-const functionBase = "crates/katana-render-runtime/src/renderer/backends/html_runtime/";
-export const functionRoute = [
-  `${functionBase}dom_bootstrap_test.js`,
-  `${functionBase}dom_bootstrap.js`,
-];
+export const functionRoute = nodeFunctionRoute.map(({ sourcePath }) => sourcePath);
 export const functionRoot = fs.mkdtempSync(path.join(directory, "node-function-"));
 for (const name of functionRoute) {
   const target = path.join(functionRoot, name);
@@ -18,6 +19,7 @@ for (const name of functionRoute) {
 }
 export const functionRaw = new Map<string, ReturnType<typeof physicalUnusedSource>>();
 export const functionContext = nodeFunctionUnusedContext(functionRoot, functionRaw);
+export const functionResource = assembleNodeFunctionResource(functionRaw);
 const selectedfunctionOrigin = functionContext.origin;
 if (!(selectedfunctionOrigin instanceof BrowserUnusedOrigin))
   throw new Error("missing Function origin");

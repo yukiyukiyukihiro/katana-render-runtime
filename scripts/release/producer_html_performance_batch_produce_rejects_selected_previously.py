@@ -1,4 +1,10 @@
 from __future__ import annotations
+import producer_arm_build
+import producer_catalog
+import producer_receipts
+import producer_resume_roles
+import producer_source
+import producer_worker_pairs
 
 import platform
 from typing import cast
@@ -26,16 +32,16 @@ class HtmlPerformanceBatchUnitTestsProduceRejectsSelectedPreviouslyCases(HtmlPer
               patch.object(platform, "machine", return_value="arm64"),
               patch.object(load_validation, "require_current_cpu_observer_sources"),
               patch.object(load_validation, "verify_catalog_host_load"),
-              patch.object(producer, "_reassessment_candidates", side_effect=lambda _bundle, attempts: attempts),
-              patch.object(producer, "_require_cpu_busy_resume"),
-              patch.object(producer, "_make_git_query", return_value=None),
+              patch.object(producer_receipts, "_reassessment_candidates", side_effect=lambda _bundle, attempts: attempts),
+              patch.object(producer_resume_roles, "_require_cpu_busy_resume"),
+              patch.object(producer_source, "_make_git_query", return_value=None),
               patch_evidence(gate, "current_source", return_value={}),
               patch_evidence(gate, "validate_expected_builds", return_value={}),
               patch_evidence(gate, "validate_attempt", side_effect=validate),
               patch_evidence(gate, "committed_records", return_value={}),
-              patch.object(producer, "load_catalog_conditions", return_value=(catalog, None, None, None)),
-              patch.object(producer, "guarded_arm_build") as build,
-              patch.object(producer, "_collect_condition_worker_pairs") as worker):
+              patch.object(producer_catalog, "load_catalog_conditions", return_value=(catalog, None, None, None)),
+              patch.object(producer_arm_build, "guarded_arm_build") as build,
+              patch.object(producer_worker_pairs, "_collect_condition_worker_pairs") as worker):
             with self.assertRaisesRegex(ValueError, "already has a recorded attempt"):
                 producer.produce(self.root, self.root / "tmp/selected", catalog_manifest_path=self.root / "catalog",
                                  resume_batch=batch, condition_ids=["case-b"])
@@ -62,7 +68,7 @@ class HtmlPerformanceBatchUnitTestsProduceRejectsSelectedPreviouslyCases(HtmlPer
             sink.append(not sink_values.pop(0))
 
         sink_values = [False, True]
-        with patch.object(producer, "_reassessment_candidates", side_effect=lambda _bundle, attempts: attempts), \
+        with patch.object(producer_receipts, "_reassessment_candidates", side_effect=lambda _bundle, attempts: attempts), \
              patch_evidence(gate, "current_source", return_value={}), \
              patch_evidence(gate, "validate_expected_builds", return_value={}), \
              patch_evidence(gate, "validate_attempt", side_effect=validate), \

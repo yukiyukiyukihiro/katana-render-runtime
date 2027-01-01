@@ -44,8 +44,8 @@ export const NATIVE_UNIT_PROGRAM = {
   wrapperSourceSha256: "b78db7b249eeda045f8fb8784e0441fbafb060db41d5516bfdf44455b806f8f1",
   wrapperAstSha256: "c67d46e919b9c227a78b1f5de6f406035ad2d9597859de21da02cf7a50200430",
   caller: "scripts/mermaid/native-cli-process_test.ts",
-  callerSourceSha256: "aab01ce01af2d99be294032112a0e61fb3926c84928b0a0865600cd6596d1c0f",
-  callerAstSha256: "35a7bd9aa284fdc3a94f0fe7aab8f793c3b5ccd75a5e230703c4b22d15e5c93f",
+  callerSourceSha256: "60a093f2910d09833251065700e667365c0fcdf2ed6b645c5bc71dcb99d8b981",
+  callerAstSha256: "21ae2e2bd4a4515d413342efa04f72b30bb842733939b8f53393ac9a838d7706",
   swcVersion: REVIEWED_SWC_VERSION,
 };
 
@@ -56,8 +56,8 @@ export const NATIVE_BATCH_UNIT_CALLER = {
 
 export const RUNTIME_ASSET_COMPRESSOR_UNIT_PROGRAM = {
   caller: "scripts/runtime-assets/runtime-package-asset-compressor_test.ts",
-  callerSourceSha256: "375c606972ae3a9d171bc12a85126ff141d7166c82961a89d9183f9699b963c8",
-  callerAstSha256: "cfb2244d45095e84c5652d7ac598d45b5b71196f5171b9663c9442348d59cf89",
+  callerSourceSha256: "99371516ce225066395c3e19d179b9bfd9df2bc250a3a7b69325d1370b5f9807",
+  callerAstSha256: "30066e331f689fabe12ae3378c7725c8313c3e9c73838fa4350ae9b8c2fd9be6",
   wrapper: "scripts/runtime-assets/runtime-package-asset-compressor.ts",
   wrapperSourceSha256: "3e52d3e22f39dcd92cecb2b03e61b008a9a453ee00164199775347129b2e54c5",
   wrapperAstSha256: "ddf7dc209019deb2a029cffabc908a2a53ecc9a24f3c1492f975f86d3f5d0909",
@@ -65,14 +65,13 @@ export const RUNTIME_ASSET_COMPRESSOR_UNIT_PROGRAM = {
 };
 
 export const CHROME_FONT_IDENTITY_PROBE_IMPORTERS: readonly string[] = [
-  "scripts/html/fidelity-acceptance-cli.ts",
-  "scripts/html/visual-state-fidelity_test.ts",
-  "scripts/html/dynamic-fidelity_test.ts",
-  "scripts/html/feature-catalog_test.ts",
+  "scripts/html/visual-state-fidelity.ts",
+  "scripts/html/visual-state-fidelity-font-identity-response.ts",
+  "scripts/html/visual-state-fidelity-preflight-font-identity-condition.ts",
 ];
 
 export const CHROME_FONT_IDENTITY_PROBE = {
-  module: "scripts/html/visual-state-fidelity.ts",
+  module: "scripts/html/visual-state-fidelity-catalog-stage90observation.ts",
   importers: CHROME_FONT_IDENTITY_PROBE_IMPORTERS,
   functionName: "runChromeFontIdentityProbe",
   functionAstSha256: "c267370fec379e37b093c1731fffa134fabec63260763ce53ca6a9246ed6b4bf",

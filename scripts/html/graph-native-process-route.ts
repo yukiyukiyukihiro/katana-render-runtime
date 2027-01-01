@@ -33,16 +33,23 @@ export function domainProcessRoute(
   return {};
 }
 
+function validNativeImporter(context: SourceCodeContext): boolean {
+  const producer = "scripts/mermaid/native-render-provenance.ts";
+  const fixture = "scripts/mermaid/native-render-provenance-fixture.ts";
+  if (context.importer !== producer && context.importer !== fixture) return false;
+  const source = context.read(producer);
+  if (context.importer === producer) return nativeProducerVerified(source);
+  const prepare = context.read("scripts/mermaid/native-render-provenance-prepare.ts");
+  const renderer = context.read(fixture);
+  return !!prepare && !!renderer && nativeProducerVerified(source, { prepare, fixture: renderer });
+}
+
 export function nativeProcessRoute(
   module: Record<string, unknown>,
   source: string,
   context?: SourceCodeContext,
 ): DomainProcessRoute | undefined {
-  if (
-    context?.name === "scripts/mermaid/native-cli-process.ts" &&
-    context.importer === "scripts/mermaid/native-render-provenance.ts" &&
-    nativeProducerVerified(context.read("scripts/mermaid/native-render-provenance.ts"))
-  ) {
+  if (context?.name === "scripts/mermaid/native-cli-process.ts" && validNativeImporter(context)) {
     const wrapper = functionNamed(module, "spawnNativeCli");
     const binary = parameterKey(wrapper, 0);
     return binary && unchangedParameter(wrapper, binary) ? { nativeBinary: binary } : {};

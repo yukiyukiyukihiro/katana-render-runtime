@@ -1,0 +1,64 @@
+
+  <!-- 検証用構造コメント -->
+  <div id="changelog" class="section">
+    <div class="section-heading">
+      <span class="section-num">管理</span>
+      <span class="section-title">変更履歴</span>
+    </div>
+    <p style="margin-bottom:14px;color:#475569;font-size:0.88em;">検証用文書の版番号と変更点を記録します。内容を更新した場合は、確認した日付と対象の章を履歴へ記入します。</p>
+    <table style="width:100%;border-collapse:collapse;font-size:0.88em;">
+      <thead>
+        <tr style="background:#0f172a;color:#e2e8f0;">
+          <th style="padding:10px 14px;text-align:left;width:70px;white-space:nowrap;">Ver.</th>
+          <th style="padding:10px 14px;text-align:left;width:110px;white-space:nowrap;">日付</th>
+          <th style="padding:10px 14px;text-align:left;width:140px;white-space:nowrap;">変更者</th>
+          <th style="padding:10px 14px;text-align:left;">変更内容</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:10px 14px;font-weight:700;color:#0f172a;vertical-align:top;">v2.0</td>
+          <td style="padding:10px 14px;vertical-align:top;white-space:nowrap;">2025-02-14</td>
+          <td style="padding:10px 14px;vertical-align:top;">検証資料チーム</td>
+          <td style="padding:10px 14px;">架空の要件を整理</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:0.82em;color:#64748b;">
+      <strong>履歴を更新する手順：</strong>
+      履歴表の <code>&lt;tbody&gt;</code> に新しい <code>&lt;tr&gt;</code> を追加して記録します。
+      版番号の例は <code>v2.1</code>、<code>v3.0</code> です。表示文言だけの変更は小さい番号を進め、章の構成を見直した場合は大きい番号を進めます。
+    </div>
+  </div>
+
+  <!-- 検証用構造コメント -->
+  <div class="footer">
+    <div>架空資料整理サービス 要件定義書 v2.0 — 2025-02-14 作成 — 検証資料チーム</div>
+    <div>架空資料・検証専用</div>
+  </div>
+
+</div><!-- 検証用構造コメント -->
+</main>
+
+</div><!-- 検証用構造コメント -->
+
+<script>
+  const sections = document.querySelectorAll('[id]');
+  const links = document.querySelectorAll('.toc-item');
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        links.forEach(l => {
+          l.classList.remove('active');
+          if (l.getAttribute('href') === '#' + id) l.classList.add('active');
+        });
+      }
+    });
+  }, { rootMargin: '-10% 0% -75% 0%', threshold: 0 });
+
+  sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

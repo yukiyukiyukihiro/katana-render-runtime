@@ -29,8 +29,8 @@ def local_rtk_fixture(environment: dict[str, str]) -> Iterator[None]:
         return actual_run(arguments, *args, **kwargs)
 
     with patch.dict(os.environ, environment, clear=True), \
-            patch("local_review_state.shutil.which", return_value="/test-bin/rtk"), \
-            patch("local_review_state.subprocess.run", side_effect=run_with_rtk):
+            patch("review_command_io.shutil.which", return_value="/test-bin/rtk"), \
+            patch("review_command_io.subprocess.run", side_effect=run_with_rtk):
         yield
 
 

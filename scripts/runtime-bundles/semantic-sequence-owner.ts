@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  isBinaryExpression,
   isCallExpression,
+  isStringLiteral,
   isVariableDeclaration,
   isVariableDeclarationList,
   type Node,
@@ -78,9 +80,14 @@ export function inspectSequenceVmOwner(
       throw new Error("sequence VM alias is not direct call");
     return { symbol, call: node.parent };
   };
-  verifySequenceVmUrl(request.cwd, caller, owner.urlConstructorStart, project);
-  const read = alias(owner.readFileStart, "readFileSync", "fs"),
-    create = alias(owner.createContextStart, "createContext", "vm"),
+  verifySequenceVmUrl(
+    request.cwd,
+    caller,
+    owner.inputs.map((i) => i.urlConstructorStart),
+    project,
+  );
+  const reads = owner.inputs.map((input) => alias(input.readFileStart, "readFileSync", "fs"));
+  const create = alias(owner.createContextStart, "createContext", "vm"),
     load = alias(owner.loadCalleeStart, "runInContext", "vm"),
     lookup = alias(owner.lookupCalleeStart, "runInContext", "vm");
   if (load.symbol.id !== lookup.symbol.id) throw new Error("different sequence VM run alias");
@@ -103,12 +110,13 @@ export function inspectSequenceVmOwner(
     !isVariableDeclaration(contextDeclaration) ||
     !constDeclaration(declaration) ||
     !constDeclaration(contextDeclaration) ||
-    declaration.initializer !== read.call ||
+    !declaration.initializer ||
     contextDeclaration.initializer !== create.call ||
     project.checker.getSymbolAtPosition(caller, owner.loadSourceStart)?.id !== loaded.id ||
     project.checker.getSymbolAtPosition(caller, owner.lookupContextStart)?.id !== context.id
   )
     throw new Error("sequence VM source/context binding differs");
+  verifySourceConcatenation(declaration.initializer, reads);
   if (
     references(context).length !== 3 ||
     references(context).some(
@@ -131,4 +139,25 @@ export function inspectSequenceVmOwner(
     lookup.call.arguments?.[1]?.getStart() !== owner.lookupContextStart
   )
     throw new Error("sequence VM literal/call span differs");
+}
+
+function verifySourceConcatenation(initializer: Node, reads: readonly { call: Node }[]) {
+  let expression = initializer;
+  for (const [index, read] of [...reads].reverse().entries()) {
+    if (index === reads.length - 1) {
+      if (expression !== read.call) throw new Error("unexpected first sequence input");
+      break;
+    }
+    if (
+      !isBinaryExpression(expression) ||
+      expression.operatorToken.kind !== SyntaxKind.PlusToken ||
+      expression.right !== read.call ||
+      !isBinaryExpression(expression.left) ||
+      expression.left.operatorToken.kind !== SyntaxKind.PlusToken ||
+      !isStringLiteral(expression.left.right) ||
+      expression.left.right.text !== "\n"
+    )
+      throw new Error("sequence VM source concatenation differs");
+    expression = expression.left.left;
+  }
 }

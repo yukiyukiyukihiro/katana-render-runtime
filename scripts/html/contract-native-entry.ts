@@ -44,7 +44,7 @@ export function contractNativeEntry(): void {
   });
 
   test("native example target override cannot silently choose a different source", () => {
-    const actual = nativeHtmlSourceFixture("scripts/html/fidelity-suite.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/fidelity-suite-run-probe.ts");
     actual.files.set(
       "crates/katana-render-runtime/Cargo.toml",
       '[package]\nname="katana-render-runtime"\n[[example]]\nname="html_fidelity_probe"\npath="examples/other.rs"',
@@ -54,7 +54,7 @@ export function contractNativeEntry(): void {
   });
 
   test("native classification does not certify nonce or hash guards", () => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     const changed = actual.source.replace("value.executionNonce !== nonce", "false");
     expect(changed).not.toBe(actual.source);
     expect(actual.inspect(changed)).not.toContain("!unresolved-executable");
@@ -62,22 +62,19 @@ export function contractNativeEntry(): void {
   });
 
   test("native source records and Cargo entrypoints remain separate in both lanes", () => {
-    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity.ts");
+    const actual = nativeHtmlSourceFixture("scripts/html/dynamic-fidelity-capture-krr-state.ts");
     const snapshot = fixture();
     const source =
       'import { randomUUID } from "node:crypto"; import { sha256File } from "./reference-capture"; ' +
       "export function captureKrrState(binary:string, fixture:string, expression:string, output:string, caseId:string, viewport:{width:number;height:number}) {" +
       "const sourceSha256=sha256File(fixture); const binarySha256=sha256File(binary); const nonce=randomUUID(); " +
-      'Bun.spawnSync([binary,"writes_fixture_feature_state_interactive","--nocapture"],{env:{...process.env,KRR_HTML_FEATURE_INPUT:fixture,KRR_HTML_FEATURE_EXPRESSION:expression,KRR_HTML_FEATURE_NONCE:nonce,KRR_HTML_FEATURE_CASE:caseId,KRR_HTML_FEATURE_BINARY_SHA256:binarySha256,KRR_HTML_FEATURE_WIDTH:String(viewport.width),KRR_HTML_FEATURE_HEIGHT:String(viewport.height),KRR_HTML_FEATURE_OUTPUT:output}}); } ' +
-      "export function captureKrrCatalogCondition(binary:string, fixture:string, expression:string, output:string, request:{caseId:string;viewport:{width:number;height:number}}) {" +
-      'const sourceSha256=sha256File(fixture); const binarySha256=sha256File(binary); const nonce=randomUUID(); const operation={schema:"krr-html84-operation-v1"}; ' +
-      'Bun.spawnSync([binary,"writes_fixture_feature_state_interactive","--nocapture"],{env:{...process.env,KRR_HTML_FEATURE_INPUT:fixture,KRR_HTML_FEATURE_EXPRESSION:expression,KRR_HTML_FEATURE_NONCE:nonce,KRR_HTML_FEATURE_CASE:request.caseId,KRR_HTML_FEATURE_BINARY_SHA256:binarySha256,KRR_HTML_FEATURE_WIDTH:String(request.viewport.width),KRR_HTML_FEATURE_HEIGHT:String(request.viewport.height),KRR_HTML_FEATURE_OUTPUT:output,KRR_HTML_FEATURE_OPERATION_JSON:JSON.stringify(operation)}}); }';
+      'Bun.spawnSync([binary,"writes_fixture_feature_state_interactive","--nocapture"],{env:{...process.env,KRR_HTML_FEATURE_INPUT:fixture,KRR_HTML_FEATURE_EXPRESSION:expression,KRR_HTML_FEATURE_NONCE:nonce,KRR_HTML_FEATURE_CASE:caseId,KRR_HTML_FEATURE_BINARY_SHA256:binarySha256,KRR_HTML_FEATURE_WIDTH:String(viewport.width),KRR_HTML_FEATURE_HEIGHT:String(viewport.height),KRR_HTML_FEATURE_OUTPUT:output}}); } ';
     actual.files.set(
       "scripts/html/reference-capture.ts",
       "export function sha256File(value:string): string { return value; }",
     );
-    actual.files.set("scripts/html/main.ts", 'import "./dynamic-fidelity";');
-    actual.files.set("scripts/html/dynamic-fidelity.ts", source);
+    actual.files.set("scripts/html/main.ts", 'import "./dynamic-fidelity-capture-krr-state";');
+    actual.files.set("scripts/html/dynamic-fidelity-capture-krr-state.ts", source);
     const graph = executionGraph(
       { ...snapshot.policy, codeRoots: ["scripts/", "crates/"] },
       (name) => actual.files.get(name) ?? snapshot.read(name),

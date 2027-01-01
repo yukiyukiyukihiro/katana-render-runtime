@@ -8,6 +8,24 @@ export const TOMLI_RUFF_CONFIG = `${TOMLI_ROOT}/ruff.toml`;
 export const TOMLI_PROVENANCE = `${TOMLI_ROOT}/upstream-provenance.json`;
 export const MOON_CACHE_FIXTURE = "tests/fixtures/quality-cache/moon-cache-subject.test.ts";
 export const MOON_CACHE_OWNER = "scripts/quality/moon_cache_contract_test.py";
+export const MOON_OWNER_PARTS = [
+  MOON_CACHE_OWNER,
+  "scripts/quality/moon_cache_behavior.py",
+  "scripts/quality/moon_cache_hydration.py",
+  "scripts/quality/moon_cache_integrity.py",
+  "scripts/quality/moon_direct_scenarios.py",
+  "scripts/quality/moon_direct_workspace.py",
+  "scripts/quality/moon_probe_binding.py",
+  "scripts/quality/moon_probe_coverage.py",
+  "scripts/quality/moon_probe_execution.py",
+  "scripts/quality/moon_probe_fixture.py",
+  "scripts/quality/moon_probe_inputs.py",
+  "scripts/quality/moon_probe_report.py",
+  "scripts/quality/moon_probe_scheduler.py",
+  "scripts/quality/moon_probe_tasks.py",
+  "scripts/quality/moon_scheduler_barriers.py",
+  "scripts/quality/moon_scheduler_bootstrap.py",
+] as const;
 export const MOON_CACHE_OWNER_AST = "scripts/quality/owned_python_owner_contract.py";
 export const MOON_CACHE_RECIPE = "runtime-asset-script-test";
 export const MOON_CACHE_OWNER_COMMAND = `python3 ${MOON_CACHE_OWNER} --moon bun run moon`;

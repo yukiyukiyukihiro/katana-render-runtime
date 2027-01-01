@@ -7,6 +7,7 @@ from ci_contract_workflow import expanded_ci
 from draft_ci_conditions import (
     PR_EVENTS, ROOT, VERIFIER, context, evaluate as evaluate, trigger_types, workflow_job_if,
 )
+from ci_evidence_jobs import _verify_jobs
 
 
 class DraftCiContractTest(unittest.TestCase):
@@ -150,9 +151,9 @@ class DraftCiContractTest(unittest.TestCase):
             "steps": [],
         }
         with self.assertRaisesRegex(VERIFIER.EvidenceError, "completed unsuccessfully"):
-            VERIFIER._verify_jobs({"total_count": 1, "jobs": [skipped_job]}, 42, ())
+            _verify_jobs({"total_count": 1, "jobs": [skipped_job]}, 42, ())
         with self.assertRaisesRegex(VERIFIER.EvidenceError, "expected exactly one Ubuntu CI job"):
-            VERIFIER._verify_jobs({"total_count": 0, "jobs": []}, 42, ())
+            _verify_jobs({"total_count": 0, "jobs": []}, 42, ())
 
 
 if __name__ == "__main__":

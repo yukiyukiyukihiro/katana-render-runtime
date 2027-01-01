@@ -119,7 +119,7 @@ class CargoSettingsTest(unittest.TestCase):
     def test_coverage_target_paths_are_effective_and_normalized(self) -> None:
         from local_review_state import gate_configuration
         root = Path(__file__).resolve().parents[2]
-        with patch("local_review_state.command", return_value="value\n"), patch.dict(os.environ, {}, clear=True):
+        with patch("review_command_io.command", return_value="value\n"), patch.dict(os.environ, {}, clear=True):
             before = gate_configuration(root)
             self.assertEqual(before["CARGO_LLVM_COV_TARGET_DIR"], str(root / "target/llvm-cov-target"))
             with patch.dict(os.environ, {"CARGO_LLVM_COV_BUILD_DIR": "tmp/unused-without-target"}):

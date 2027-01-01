@@ -1,4 +1,7 @@
 from __future__ import annotations
+import measurement_descriptors
+import measurement_limits
+import measurement_process
 
 import errno
 import os
@@ -34,9 +37,9 @@ class MeasurementLifecycleUnitTests(unittest.TestCase):
 
     def test_observation_failure_still_kills_and_reaps_owned_child(self) -> None:
         with patch.object(subprocess, "Popen") as constructor, \
-                patch.object(typed_producer, "_measurement_exit", side_effect=ValueError("identity differs")), \
+                patch.object(measurement_process, "_measurement_exit", side_effect=ValueError("identity differs")), \
                 patch.object(os, "killpg") as group, \
-                patch.object(typed_producer, "_measurement_group_exists", return_value=False):
+                patch.object(measurement_process, "_measurement_group_exists", return_value=False):
             process = constructor.return_value
             process.pid = 42
             with self.assertRaisesRegex(RuntimeError, "identity differs"):
@@ -50,10 +53,10 @@ class MeasurementLifecycleUnitTests(unittest.TestCase):
     def test_permission_or_remaining_group_never_becomes_closed(self) -> None:
         for observed in (True, PermissionError(errno.EPERM, "denied")):
             with self.subTest(observed=observed), patch.object(subprocess, "Popen") as constructor, \
-                    patch.object(typed_producer, "_measurement_exit", return_value=True), \
+                    patch.object(measurement_process, "_measurement_exit", return_value=True), \
                     patch.object(os, "killpg"), \
-                    patch.object(typed_producer, "MEASUREMENT_CLEANUP_SECONDS", 0.02), \
-                    patch.object(typed_producer, "_measurement_group_exists",
+                    patch.object(measurement_limits, "MEASUREMENT_CLEANUP_SECONDS", 0.02), \
+                    patch.object(measurement_process, "_measurement_group_exists",
                                  side_effect=observed if isinstance(observed, Exception) else None,
                                  return_value=observed):
                 process = constructor.return_value
@@ -98,7 +101,7 @@ class MeasurementLifecycleUnitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             logs = root / "raw"
-            with patch.object(typed_producer, "_native_raw_fd_closure", return_value={"holders": []}) as closure:
+            with patch.object(measurement_descriptors, "_native_raw_fd_closure", return_value={"holders": []}) as closure:
                 with self.assertRaises(FileNotFoundError):
                     typed_producer._measurement_command(
                         [str(root / "missing-worker")], role="worker", log_directory=logs,

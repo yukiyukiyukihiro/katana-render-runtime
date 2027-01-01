@@ -121,7 +121,11 @@ test("実Bezierとpath bounds utilityは極値と座標group stateを保持す�
   ];
   for (const pathCase of pathCases) {
     const caseContext = createContext({ pathCase });
-    for (const name of ["svg_path_bezier_bounds.js", "svg_path_bounds.js"]) {
+    for (const name of [
+      "svg_path_bezier_bounds.js",
+      "svg_path_bounds.js",
+      "svg_path_bounds_coordinate_groups.js",
+    ]) {
       runInContext(fs.readFileSync(path.join(runtimeDirectory, name), "utf8"), caseContext);
     }
     const result: unknown = runInContext(

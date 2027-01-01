@@ -35,10 +35,14 @@ export const terminalSourceMutations: Array<[string, string, (source: string) =>
     "bridge",
     (source) => source.replace("input=verification_request", "input=preflight.stdout"),
   ],
-  ["wrong verifier mode", "bridge", (source) => source.replace("--verify-moon-run", "--code-path")],
+  [
+    "wrong verifier mode",
+    "scripts/hooks/check_authority.py",
+    (source) => source.replace("--verify-moon-run", "--code-path"),
+  ],
   [
     "wrong verifier source",
-    "bridge",
+    "scripts/hooks/check_authority.py",
     (source) =>
       source.replace("scripts/html/harness-contract-cli.ts", "scripts/html/fake-verifier.ts"),
   ],

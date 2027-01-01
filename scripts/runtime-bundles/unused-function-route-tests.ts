@@ -8,9 +8,11 @@ import {
   verifyUnusedSources,
 } from "./runtime-unused-contexts";
 import { BrowserUnusedOrigin, physicalUnusedSource } from "./runtime-unused-origin";
+import { assembleNodeFunctionResource } from "./runtime-unused-origin-inspect-node-programs";
 import {
   functionOrigin,
   functionRaw,
+  functionResource,
   functionRoot,
   functionRoute,
   replaceNodeFunctionSource,
@@ -57,20 +59,30 @@ export function unusedFunctionRouteTests(): void {
     "node Function refuses actual %s drift",
     (_kind, target, before, after) => {
       const producer = functionRaw.get(functionRoute[0] ?? "");
-      const resource = functionRaw.get(functionRoute[1] ?? "");
-      if (!producer || !resource) throw new Error("missing Function fixtures");
+      if (!producer) throw new Error("missing Function fixture");
       const changedProducer =
         target === "producer"
           ? physicalUnusedSource(
               Buffer.from(replaceNodeFunctionSource(producer.code, before, after)),
             )
           : producer;
+      const resourceName =
+        _kind === "static-body-load-handler selected span"
+          ? functionRoute.find((name) => name.endsWith("11-document.js"))
+          : functionRoute.find((name) => name.endsWith("05-element-identity.js"));
+      const changedRaw = new Map(functionRaw);
+      if (target === "resource" && resourceName) {
+        const resource = changedRaw.get(resourceName);
+        if (!resource) throw new Error("missing Function resource fixture");
+        changedRaw.set(
+          resourceName,
+          physicalUnusedSource(
+            Buffer.from(replaceNodeFunctionSource(resource.code, before, after)),
+          ),
+        );
+      }
       const changedResource =
-        target === "resource"
-          ? physicalUnusedSource(
-              Buffer.from(replaceNodeFunctionSource(resource.code, before, after)),
-            )
-          : resource;
+        target === "resource" ? assembleNodeFunctionResource(changedRaw) : functionResource;
       expect(() => inspectNodeFunctionPrograms(changedProducer, changedResource)).toThrow(
         /node Function/,
       );
@@ -82,7 +94,7 @@ export function unusedFunctionRouteTests(): void {
     try {
       fs.writeFileSync(file, `${before.toString()}\n// changed`);
       expect(() => verifyUnusedSources(functionRoot, functionRaw)).toThrow();
-      expect(() => nodeFunctionUnusedContext(functionRoot, functionRaw)).not.toThrow();
+      expect(() => nodeFunctionUnusedContext(functionRoot, functionRaw)).toThrow();
     } finally {
       fs.writeFileSync(file, before);
     }
@@ -97,7 +109,7 @@ export function unusedFunctionRouteTests(): void {
       if (kind === "body-code")
         code = code.replace("__krrInstallBodyLoadHandler", "__krrChangedBodyLoadHandler");
       if (kind === "source-hash") {
-        const name = functionRoute[1] ?? "";
+        const name = functionRoute[6] ?? "";
         const source = raw.get(name);
         if (!source) throw new Error("missing Function resource");
         raw.set(name, { ...source, sha256: "0".repeat(64) });

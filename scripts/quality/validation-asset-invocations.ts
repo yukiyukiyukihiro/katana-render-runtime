@@ -44,3 +44,20 @@ export function actualRuntimeAssetUnitPaths(): string[] {
   ];
   return [...new Set(paths)].sort();
 }
+
+export const fixtureBunModules = [
+  "scripts/quality/duplication-check-cases-ambient-local-cannot-suppress.ts",
+  "scripts/quality/duplication-check-cases-archives-compressed-probe-final.ts",
+  "scripts/quality/duplication-check-cases-excludes-physically-empty-sources.ts",
+  "scripts/quality/duplication-check-cases-gate-cli-arguments-keeps.ts",
+  "scripts/quality/duplication-check-cases-keeps-short-owned-sources.ts",
+  "scripts/quality/duplication-check-cases-root-value-type-typeof.ts",
+  "scripts/quality/duplication-check-cases-source-changes-paths-escaping.ts",
+  "scripts/quality/duplication-check-cases-unknown-manifest-fields-escaping.ts",
+  "scripts/quality/duplication-check-cases-validates-actual-inventory-probe.ts",
+  "scripts/quality/duplication-check-fixture-cli.ts",
+  "scripts/runtime-bundles/parser-body-onload-generation-cases-artifact-generated-generate.ts",
+  "scripts/runtime-bundles/parser-body-onload-generation-cases-captured-uncurried-methods-survive.ts",
+  "scripts/runtime-bundles/parser-body-onload-generation-cases-exact-byte-whitespace-comments.ts",
+  "scripts/runtime-bundles/parser-body-onload-generation-cases-valid-wire-calls-compile.ts",
+] as const;

@@ -1,4 +1,6 @@
 from __future__ import annotations
+import producer_flow
+import producer_proof
 
 import io
 import sys
@@ -76,7 +78,7 @@ class CatalogProducerOperationTestReferenceParentLoaderForwardsCases(CatalogProd
                 if diagnostic:
                     argv.append("--diagnostic-only")
                 with patch.object(sys, "argv", argv), \
-                     patch.object(producer, "produce", side_effect=assert_lock_is_held):
+                     patch.object(producer_flow, "produce", side_effect=assert_lock_is_held):
                     producer.main()
 
     def test_candidate_build_cli_forwards_pinned_capacity_without_catalog(self) -> None:
@@ -89,7 +91,7 @@ class CatalogProducerOperationTestReferenceParentLoaderForwardsCases(CatalogProd
                 "--output", str(output), "--capacity-binding", str(capacity),
                 "--capacity-binding-sha256", "c" * 64, "--candidate-build-only",
             ]), patch.object(sys, "stdout", io.StringIO()), \
-                 patch.object(producer, "produce_candidate_build_proof",
+                 patch.object(producer_proof, "produce_candidate_build_proof",
                               return_value={"buildProofValidated": True}) as run:
                 producer.main()
             run.assert_called_once_with(root, output, capacity, "c" * 64)

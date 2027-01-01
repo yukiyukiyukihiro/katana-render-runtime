@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
-import cargo_capacity_guard_debug_object_ownership as debug_ownership
+import cargo_capacity_guard_debug_object_ownership_capture as debug_ownership
 from cargo_capacity_guard_debug_object_ownership import debug_object_paths
 from debug_object_cases_fixture import DebugObjectFixture, _macho, _symtab
 

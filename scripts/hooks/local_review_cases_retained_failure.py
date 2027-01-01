@@ -1,4 +1,9 @@
 from __future__ import annotations
+import local_review_state
+import review_command_io
+import review_process
+import review_repository
+import review_snapshot
 
 import copy
 import json
@@ -24,10 +29,10 @@ class RetainedFailureTest(unittest.TestCase):
             receipt.parent.mkdir(parents=True)
             args = Namespace(issue=[89], base="origin/master", requirements=None,
                                    receipt="tmp/receipt.json", print_input=False, check_receipt=False)
-            with patch.object(local_review, "repository_root", return_value=root), \
-                    patch.object(local_review, "source_snapshot", return_value=inputs()["source"]), \
-                    patch.object(local_review, "issue_context", return_value=inputs()["issues"]), \
-                    patch.object(local_review, "gate_configuration", return_value={}):
+            with patch.object(review_command_io, "repository_root", return_value=root), \
+                    patch.object(review_snapshot, "source_snapshot", return_value=inputs()["source"]), \
+                    patch.object(review_repository, "issue_context", return_value=inputs()["issues"]), \
+                    patch.object(local_review_state, "gate_configuration", return_value={}):
                 current = local_review.build_inputs(root, args, [89])
                 stale = copy.deepcopy(current)
                 stale["source"] = {**local_review.json_object(stale["source"], "fixture source"), "files": {"old.py": {"sha256": "e" * 64}}}
@@ -35,7 +40,7 @@ class RetainedFailureTest(unittest.TestCase):
                 (receipt.parent / "last-review.json").write_text(json.dumps(review(current)))
                 self.assertIsNone(local_review.retained_inputs(receipt, [89]))
                 fresh = review(current)
-                with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
                         patch.object(local_review, "invoke_review", return_value=fresh) as invoke:
                     self.assertEqual(local_review.run(args), 0)
                 invoke.assert_called_once()
@@ -65,9 +70,9 @@ class RetainedFailureTest(unittest.TestCase):
                 Path(arguments[arguments.index("--output-last-message") + 1]).write_text(json.dumps(result))
                 return 0
 
-            with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                    patch.object(local_review, "compact_input", return_value={}), \
-                    patch.object(local_review, "run_review_process", side_effect=returned):
+            with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                    patch.object(review_process, "compact_input", return_value={}), \
+                    patch.object(review_process, "run_review_process", side_effect=returned):
                 with self.assertRaisesRegex(ReviewError, "findings retained"):
                     local_review.invoke_review(root, child, value)
             self.assertEqual(json.loads((root / "last-review.json").read_text()), result)
@@ -78,9 +83,9 @@ class RetainedFailureTest(unittest.TestCase):
             root = Path(temporary)
             child = root / "codex-test"
             child.mkdir()
-            with patch.object(local_review, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
-                    patch.object(local_review, "compact_input", return_value={}), \
-                    patch.object(local_review, "run_review_process", return_value=2):
+            with patch.object(review_command_io, "command", return_value=TEST_REVIEWED_HEAD_SHA + "\n"), \
+                    patch.object(review_process, "compact_input", return_value={}), \
+                    patch.object(review_process, "run_review_process", return_value=2):
                 with self.assertRaisesRegex(ReviewError, "exit 2"):
                     local_review.invoke_review(root, child, inputs())
             self.assertFalse((root / "receipt.json").exists())

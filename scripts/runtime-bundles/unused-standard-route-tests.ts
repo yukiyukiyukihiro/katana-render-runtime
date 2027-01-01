@@ -20,10 +20,21 @@ export function unusedStandardRouteTests(): void {
       result = inspectStandardUnusedGate(item.root, path.join(item.root, "tmp/semantic"), run, [
         context,
       ]);
-    expect(result.counts.resolved).toBe(1);
+    const expected = [
+      "katanaNormalizeSequenceActivationSvg",
+      "KATANA_SEQUENCE_ACTIVATION_LAYOUTS",
+      "KATANA_SEQUENCE_ACTIVATION_LAYOUTS_JA",
+      "KATANA_SEQUENCE_ACTIVATION_LAYOUTS_USER_APP",
+      "KATANA_SEQUENCE_ACTIVATION_JA_SHARED_REPLACEMENTS",
+      "KATANA_SEQUENCE_ACTIVATION_Y_REPLACEMENTS",
+    ];
+    expect(result.counts.resolved).toBe(expected.length);
     expect(result.lintAccepted).toBe(true);
-    expect(result.rows[0]?.candidate?.symbol).toBe("katanaNormalizeSequenceActivationSvg");
-    expect(result.rows[0]?.proofs[0]?.provenLive).toBe(true);
+    expect(result.rows.map((row) => row.candidate?.symbol).sort()).toEqual(expected.sort());
+    for (const row of result.rows) {
+      expect(row.status).toBe("resolved");
+      expect(row.proofs[0]?.provenLive).toBe(true);
+    }
   });
 
   test.each([

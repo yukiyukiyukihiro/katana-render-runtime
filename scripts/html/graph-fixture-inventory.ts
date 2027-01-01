@@ -11,16 +11,26 @@ export function gitInventoryConsumersVerified(
   module: Record<string, unknown>,
   context: SourceCodeContext,
 ): boolean {
-  const local = functionNamed(module, "assertCurrentGitSourceSet");
-  const nativeCalls = astNodes(module).filter((node) =>
-    callArguments(node, identifierKey(local?.identifier)),
+  if (!functionNamed(module, "assertCurrentGitSourceSet")) return false;
+  const sourceCode = context.read("scripts/mermaid/native-build-receipt-verification.ts");
+  if (!sourceCode) return false;
+  const verification = parseSync(sourceCode, { syntax: "typescript" }) as unknown as Record<
+    string,
+    unknown
+  >;
+  const binding = importKey(
+    verification,
+    "./native-build-receipt-current-git-source",
+    "assertCurrentGitSourceSet",
   );
+  if (!binding) return false;
+  const nativeCalls = astNodes(verification).filter((node) => callArguments(node, binding));
   if (
     canonicalNativeUnitAstDigest(nativeCalls) !==
     "f6d7d84c736c6c7ccbfc2e4aa62fbb24b6853cb115684babb510a35925f3857a"
   )
     return false;
-  const source = context.read("scripts/mermaid/native-cli-managed-inputs.ts");
+  const source = context.read("scripts/mermaid/native-cli-managed-inputs-verification.ts");
   if (!source) return false;
   const managed = parseSync(source, { syntax: "typescript", tsx: true }) as unknown as Record<
     string,
@@ -39,7 +49,7 @@ export function gitSourceInventoryCalls(
   context: SourceCodeContext | undefined,
 ): Set<Record<string, unknown>> {
   const result = new Set<Record<string, unknown>>();
-  if (context?.name !== "scripts/mermaid/native-build-receipt.ts") return result;
+  if (context?.name !== "scripts/mermaid/native-build-receipt-current-git-source.ts") return result;
   const inventory = functionNamed(module, "assertCurrentGitSourceSet");
   if (
     !inventory ||
@@ -114,7 +124,7 @@ export function semanticFixtureImports(
       )
   )
     return result;
-  const catalog = context.read("scripts/runtime-bundles/runtime-unused-entrypoint-owner.ts");
+  const catalog = context.read("scripts/runtime-bundles/runtime-unused-entrypoint-owner-schema.ts");
   const catalogModule = catalog ? parseSync(catalog, { syntax: "typescript" }) : undefined;
   const declarations = astNodes(catalogModule).filter(
     (node) =>

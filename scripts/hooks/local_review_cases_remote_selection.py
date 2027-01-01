@@ -1,4 +1,6 @@
 from __future__ import annotations
+import review_command_io
+import review_topic
 
 import io
 import json
@@ -43,11 +45,11 @@ class RemoteSelectionTest(RepositoryFixture):
                      "REVIEW_REMOTE_URL", "CI", "GITHUB_ACTIONS"):
             test_environment.pop(name, None)
         with local_rtk_fixture(test_environment), \
-                patch.object(local_review_state, "command", side_effect=real_git_mock_gh), \
-                patch.object(local_review, "repository_root", return_value=self.root), \
-                patch.object(local_review, "cache_path", return_value=self.root / "tmp/receipt.json"), \
-                patch.object(local_review, "requirements_path", return_value=None), \
-                patch.object(local_review, "gate_configuration", return_value={}), \
+                patch.object(review_command_io, "command", side_effect=real_git_mock_gh), \
+                patch.object(review_command_io, "repository_root", return_value=self.root), \
+                patch.object(local_review_state, "cache_path", return_value=self.root / "tmp/receipt.json"), \
+                patch.object(review_topic, "requirements_path", return_value=None), \
+                patch.object(local_review_state, "gate_configuration", return_value={}), \
                 redirect_stdout(output):
             self.assertEqual(local_review.run(args), 0)
 
