@@ -27,7 +27,7 @@ jobs:
           git config --global core.eol lf
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: d4d9a1bfbddc838a7f51861887adc5cf1281d458
+          ref: f1d0ec9eca0fd97febb277d23732c71d9872e4c1
           fetch-depth: 0
           persist-credentials: false
       - name: Verify the pinned manual release candidate
@@ -36,7 +36,7 @@ jobs:
           BASE_SHA: ${{ inputs.base_sha }}
         run: |
           test "$BASE_SHA" = "688b89ec295d6267f64170dd6aa4d9491199afb9"
-          test "$HEAD_SHA" = "d4d9a1bfbddc838a7f51861887adc5cf1281d458"
+          test "$HEAD_SHA" = "f1d0ec9eca0fd97febb277d23732c71d9872e4c1"
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           test "$(git rev-parse "$GITHUB_SHA^2")" = "$HEAD_SHA"
           git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: d4d9a1bfbddc838a7f51861887adc5cf1281d458
+          ref: f1d0ec9eca0fd97febb277d23732c71d9872e4c1
           fetch-depth: 0
           persist-credentials: false
       - name: Verify the pinned manual release candidate
@@ -72,7 +72,7 @@ jobs:
           BASE_SHA: ${{ inputs.base_sha }}
         run: |
           test "$BASE_SHA" = "688b89ec295d6267f64170dd6aa4d9491199afb9"
-          test "$HEAD_SHA" = "d4d9a1bfbddc838a7f51861887adc5cf1281d458"
+          test "$HEAD_SHA" = "f1d0ec9eca0fd97febb277d23732c71d9872e4c1"
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           test "$(git rev-parse "$GITHUB_SHA^2")" = "$HEAD_SHA"
           git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
