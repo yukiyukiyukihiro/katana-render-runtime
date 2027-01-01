@@ -98,6 +98,8 @@
     "scripts/release/coverage_report_policy.py": true,
     "scripts/release/coverage_source_map.py": true,
     "scripts/release/linux_coverage_environment.py": true,
-    "scripts/release/linux_coverage_files.py": true
+    "scripts/release/linux_coverage_files.py": true,
+    "scripts/hooks/review_command_io.py": true,
+    "scripts/mermaid/native-cli-managed-inputs-control-manifest.ts": true
   }
 }
