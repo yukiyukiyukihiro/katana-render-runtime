@@ -15,7 +15,7 @@ import { digest, type StandardUnusedRawRun } from "./unused-raw-schema";
 const program = "crates/katana-render-runtime/src/renderer/backends/html_runtime/dom_bootstrap.js";
 const assembledSha = "2027154175f59e7619495b1451876abce774d758d4e57aef0c6e2c1d93c2f82b";
 
-export function verifyBootstrapLint(root: string, cwd: string, code: string) {
+export function createBootstrapLint(root: string, cwd: string, code: string) {
   const file = path.join(cwd, program);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, code, { flag: "wx" });
@@ -26,20 +26,30 @@ export function verifyBootstrapLint(root: string, cwd: string, code: string) {
   }
   const modules = path.join(cwd, "node_modules");
   fs.symlinkSync(path.join(root, "node_modules"), modules, "junction");
-  try {
-    const selected = collectStandardUnusedRawBiome(cwd, path.join(cwd, "tmp/gate"));
-    const report = gateRawReport(cwd, selected);
-    if (
-      selected.exitCode !== 0 ||
-      report.diagnostics.length ||
-      !selected.snapshot.sources.some(
-        (row) => row.sourcePath === program && row.sourceSha256 === digest(code),
+  return {
+    collect: () => collectStandardUnusedRawBiome(cwd, path.join(cwd, "tmp/gate")),
+    inspect(selected: StandardUnusedRawRun) {
+      const report = gateRawReport(cwd, selected);
+      if (
+        selected.exitCode !== 0 ||
+        report.diagnostics.length ||
+        !selected.snapshot.sources.some(
+          (row) => row.sourcePath === program && row.sourceSha256 === digest(code),
+        )
       )
-    )
-      throw new Error("assembled bootstrap Biome check failed");
-    return selected.snapshot;
+        throw new Error("assembled bootstrap Biome check failed");
+      return selected.snapshot;
+    },
+    close: () => fs.unlinkSync(modules),
+  };
+}
+
+function verifyBootstrapLint(root: string, cwd: string, code: string) {
+  const lint = createBootstrapLint(root, cwd, code);
+  try {
+    return lint.inspect(lint.collect());
   } finally {
-    fs.unlinkSync(modules);
+    lint.close();
   }
 }
 
