@@ -10,7 +10,11 @@ import {
   suiteArgumentValues,
   VIEWPORTS,
 } from "./fidelity-suite-options";
-import { requirementsFile, requirementsInput } from "./requirements-document";
+import {
+  isRequirementsAssemblyFile,
+  requirementsFile,
+  requirementsInput,
+} from "./requirements-document";
 export function parseSuiteOptions(argv: string[]): SuiteOptions {
   const values = suiteArgumentValues(argv);
   const binary = values.get("--binary");
@@ -61,19 +65,25 @@ export function inputFiles(options: SuiteOptions): string[] {
     return [path.resolve(options.input) === requirementsInput ? requirementsFile() : options.input];
   if (!fs.statSync(options.inputs).isDirectory())
     throw new Error(`HTML input directory is missing: ${options.inputs}`);
-  const files = collectHtmlFiles(options.inputs);
-  if (path.resolve(options.inputs) === path.dirname(requirementsInput)) {
-    if (files.some((file) => path.resolve(file) === requirementsInput))
-      throw new Error("Duplicate requirements fixture");
-    files.push(requirementsInput);
-  }
-  return files.sort().map((file) => (file === requirementsInput ? requirementsFile() : file));
+  return collectHtmlFiles(options.inputs);
 }
 export function collectHtmlFiles(directory: string): string[] {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  // 復元先の一時パスではなく、分割前の文書パスで採点順を決める。
+  return discoverInputs(directory)
+    .sort()
+    .map((file) => (file === requirementsInput ? requirementsFile() : file));
+}
+function discoverInputs(directory: string): string[] {
+  const canonical = fs.realpathSync(directory);
+  const files = fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     if (entry.name.startsWith(".")) return [];
     const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) return collectHtmlFiles(entryPath);
-    return entry.isFile() && entry.name.endsWith(".html") ? [entryPath] : [];
+    if (entry.isDirectory()) return discoverInputs(entryPath);
+    if (!entry.isFile() || !entry.name.endsWith(".html")) return [];
+    const file = path.join(canonical, entry.name);
+    if (file === requirementsInput) throw new Error("Duplicate requirements fixture");
+    return isRequirementsAssemblyFile(file) ? [] : [entryPath];
   });
+  if (canonical === path.dirname(requirementsInput)) files.push(requirementsInput);
+  return files;
 }

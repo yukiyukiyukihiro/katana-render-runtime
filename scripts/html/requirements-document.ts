@@ -26,6 +26,15 @@ const documentOrder = [
   "history.html",
 ];
 
+const parent = path.join(repo, "tmp", "html-fixtures", expected);
+const target = path.join(parent, filename);
+const assemblyFiles = new Set([target, ...documentOrder.map((name) => path.join(sources, name))]);
+
+// 構成ファイルと復元済みの一時ファイルは、元の入力パスからだけ採点する。
+export function isRequirementsAssemblyFile(file: string): boolean {
+  return assemblyFiles.has(file);
+}
+
 export function requirementsBytes(): Buffer {
   const parts = documentOrder.map((name) => fs.readFileSync(path.join(sources, name)));
   const document = Buffer.concat(parts);
@@ -37,8 +46,6 @@ export function requirementsBytes(): Buffer {
 // 比較対象とブラウザーは、改行も含め元の文書と一致する一つのファイルを使う。
 export function requirementsFile(): string {
   const document = requirementsBytes();
-  const parent = path.join(repo, "tmp", "html-fixtures", expected);
-  const target = path.join(parent, filename);
   fs.mkdirSync(parent, { recursive: true });
   if (!fs.existsSync(target)) {
     const work = fs.mkdtempSync(path.join(parent, ".assembling-"));
