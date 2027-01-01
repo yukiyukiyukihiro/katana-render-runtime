@@ -7,9 +7,16 @@ import {
 } from "./official_raw_metrics_diagnostic";
 
 test("raw metrics diagnostics keep text geometry separate from vendor bbox errors", async () => {
-  const source = await Bun.file(
-    `${process.cwd()}/scripts/mermaid/official_raw_metrics_diagnostic.ts`,
-  ).text();
+  const read = (name: string) => Bun.file(`${import.meta.dir}/${name}.ts`).text();
+  const entry = await read("official_raw_metrics_diagnostic");
+  const observer = await read("official-raw-metrics-diagnostic-install-observer");
+  const source = await read("official-raw-page-metrics");
+  expect(entry).toContain(
+    'import { installRawMetricsObserver } from "./official-raw-metrics-diagnostic-install-observer"',
+  );
+  expect(entry).toContain("await installRawMetricsObserver(page)");
+  expect(observer).toContain('import { installPageMetrics } from "./official-raw-page-metrics"');
+  expect(observer).toContain("await page.evaluate(installPageMetrics)");
   expect(source).toContain("textGeometryError");
   expect(source).toContain("getStartPositionOfChar(0)");
   expect(source).toContain("baseVal");

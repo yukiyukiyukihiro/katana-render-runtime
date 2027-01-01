@@ -15,11 +15,19 @@ import {
 } from "./managed-full-compare-results";
 export function registerInputPinsCanonical(): void {
   test("managed native frame verification and capture follow raster PNG production", () => {
-    const source = fs.readFileSync(
-        path.join(process.cwd(), "scripts/mermaid/managed-full-compare-language.ts"),
-        "utf8",
-      ),
-      rasterProcess = source.indexOf("-raster-process`"),
+    const read = (name: string) =>
+      fs.readFileSync(path.join(import.meta.dir, `${name}.ts`), "utf8");
+    const entry = read("managed-full-compare-language");
+    const run = read("managed-full-compare-language-run");
+    const source = read("managed-language-render");
+    const capture = read("managed-full-compare-language-capture-native-frame");
+    expect(entry).toContain(
+      'export { runManagedLanguage } from "./managed-full-compare-language-run"',
+    );
+    expect(run).toContain('import { renderLanguage } from "./managed-language-render"');
+    expect(run).toContain("const context = renderLanguage(");
+    expect(source).toContain('from "./managed-full-compare-language-capture-native-frame"');
+    const rasterProcess = source.indexOf("-raster-process`"),
       rasterOutputValidation = source.indexOf(
         "if (!fs.existsSync(rasterEvidence) || !fs.existsSync(rasterReceipt))",
       ),
@@ -32,9 +40,9 @@ export function registerInputPinsCanonical(): void {
     expect(rasterOutputValidation).toBeGreaterThan(rasterProcess);
     expect(sidecarValidation).toBeGreaterThan(rasterOutputValidation);
     expect(frameCapture).toBeGreaterThan(rasterOutputValidation);
-    expect(source).toContain("readNativeFrameCaptureConfig(capture.config)");
-    expect(source).toContain("scale: config.scale");
-    expect(source).toContain("scrollY: config.scrollY");
+    expect(capture).toContain("readNativeFrameCaptureConfig(capture.config)");
+    expect(capture).toContain("scale: config.scale");
+    expect(capture).toContain("scrollY: config.scrollY");
   });
   test("managed full acceptance rejects partial inventory or any score below 99", () => {
     const en: FullScoreAcceptance = {
