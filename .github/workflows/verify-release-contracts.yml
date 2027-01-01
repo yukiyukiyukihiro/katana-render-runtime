@@ -1,0 +1,89 @@
+name: KRR release contract diagnosis
+on:
+  workflow_call:
+    inputs:
+      head_sha: {type: string, required: true}
+      base_sha: {type: string, required: true}
+permissions:
+  contents: read
+env:
+  __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT: "1"
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+  TEST_THREADS: "1"
+jobs:
+  windows-contracts:
+    if: github.ref == 'refs/heads/release/verify' && github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prepare Windows Git checkout
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: bb96fb561da86900b9fc9ba591e5599e6d1c44e1
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the pinned manual release candidate
+        env:
+          HEAD_SHA: ${{ inputs.head_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          test "$BASE_SHA" = "688b89ec295d6267f64170dd6aa4d9491199afb9"
+          test "$HEAD_SHA" = "bb96fb561da86900b9fc9ba591e5599e6d1c44e1"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse "$GITHUB_SHA^2")" = "$HEAD_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
+          git rev-parse HEAD
+      - uses: ./.github/actions/native-tools
+        with: {os: windows-latest, platform: win64, mac_reuse: 'false'}
+      - name: Check Windows tools for the release contract
+        run: |
+          test "$(bun --version)" = "1.4.5"
+          cargo clean -p katana-js-runtime
+      - name: Run selected native tests
+        timeout-minutes: 45
+        env:
+          KRR_VERIFY_FILTERSET: 'test(=ast_linter_release_contracts::automation::local_quality_gate_runs_repository_automation_contract_tests) | test(=ast_linter_release_contracts::dependency_updates::dependency_update_all_keeps_direct_transitive_and_strict_quality_gates)'
+        run: >-
+          just --command cargo nextest run --workspace --all-targets --all-features
+          --locked --no-fail-fast --retries 0 --no-tests fail --test-threads "$TEST_THREADS"
+          --user-config-file scripts/release/nextest-local-user.toml -E "$KRR_VERIFY_FILTERSET"
+
+  linux-bootstrap:
+    if: github.ref == 'refs/heads/release/verify' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: bb96fb561da86900b9fc9ba591e5599e6d1c44e1
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the pinned manual release candidate
+        env:
+          HEAD_SHA: ${{ inputs.head_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          test "$BASE_SHA" = "688b89ec295d6267f64170dd6aa4d9491199afb9"
+          test "$HEAD_SHA" = "bb96fb561da86900b9fc9ba591e5599e6d1c44e1"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse "$GITHUB_SHA^2")" = "$HEAD_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
+          git rev-parse HEAD
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+      - name: Run selected bootstrap diagnostics
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/runtime-bundles/runtime-unused-check_test.ts
+          -t 'the assembled bootstrap must pass real Biome with all cross-file assignments'

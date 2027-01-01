@@ -15,7 +15,7 @@ on:
         description: Platform requiring the correction
         required: true
         type: choice
-        options: [linux, macos, windows, linux-root-coverage]
+        options: [linux, macos, windows, linux-root-coverage, release-contracts]
       rust_cases:
         description: JSON array of exact Rust test names
         required: true
@@ -43,7 +43,7 @@ env:
 
 jobs:
   target:
-    if: github.ref == 'refs/heads/release/verify' && inputs.target_os != 'linux-root-coverage'
+    if: github.ref == 'refs/heads/release/verify' && inputs.target_os != 'linux-root-coverage' && inputs.target_os != 'release-contracts'
     runs-on: ${{ fromJSON('{"linux":"ubuntu-latest","macos":"macos-latest","windows":"windows-latest"}')[inputs.target_os] }}
     timeout-minutes: 90
     defaults:
@@ -188,3 +188,10 @@ jobs:
                   data = json.loads(result.read_bytes())
                   print(stage, int(data['exit']), float(data['seconds']))
           PY
+
+  release-contracts:
+    if: github.ref == 'refs/heads/release/verify' && inputs.target_os == 'release-contracts'
+    uses: ./.github/workflows/verify-release-contracts.yml
+    with:
+      base_sha: ${{ inputs.base_sha }}
+      head_sha: ${{ inputs.head_sha }}
