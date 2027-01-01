@@ -28,7 +28,7 @@ debug = 0
 incremental = false
 
 [workspace.package]
-version = "0.4.32"
+version = "0.4.33"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/yukiyukiyukihiro/katana-render-runtime"
@@ -37,8 +37,8 @@ authors = ["Hiroyuki Furuno"]
 description = "Versioned render runtime for KatanA diagrams and math (Mermaid, Draw.io, ZenUML, PlantUML, MathJax)."
 
 [workspace.dependencies]
-katana-render-runtime = { path = "crates/katana-render-runtime", version = "0.4.32" }
-katana-render-runtime-assets = { path = "crates/katana-render-runtime-assets", version = "=0.4.32" }
+katana-render-runtime = { path = "crates/katana-render-runtime", version = "0.4.33" }
+katana-render-runtime-assets = { path = "crates/katana-render-runtime-assets", version = "=0.4.33" }
 katana-ast-lint = "0.7.1"
 serde_json = "1"
 tempfile = "3.27.0"

@@ -59,7 +59,7 @@ The CLI and default library configuration use embedded V8. A host that already
 manages Node.js can build a Mermaid-only consumer with this dependency.
 
 ```toml
-katana-render-runtime = { version = "0.4.32", default-features = false, features = ["node-mermaid"] }
+katana-render-runtime = { version = "0.4.33", default-features = false, features = ["node-mermaid"] }
 ```
 
 Pass the absolute executable path selected by the host and a positive timeout to
