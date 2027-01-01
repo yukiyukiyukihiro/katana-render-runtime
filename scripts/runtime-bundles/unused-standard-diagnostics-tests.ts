@@ -7,12 +7,16 @@ import { directory, repositoryRoot } from "./unused-source-fixture";
 import { standardGateFixture } from "./unused-standard-fixture";
 
 export function unusedStandardDiagnosticsTests(): void {
+  const inspect = (code: string) =>
+    verifyBootstrapLint(repositoryRoot, fs.mkdtempSync(path.join(directory, "assembled-")), code);
+  const variable = "let state = false;\n";
   test("the assembled bootstrap must pass real Biome with all cross-file assignments", () => {
-    const inspect = (code: string) =>
-      verifyBootstrapLint(repositoryRoot, fs.mkdtempSync(path.join(directory, "assembled-")), code);
-    const variable = "let state = false;\n";
     inspect(`${variable}state = true;\nconsole.log(state);\n`);
+  });
+  test("the assembled bootstrap rejects a missing cross-file assignment", () => {
     expect(() => inspect(`${variable}console.log(state);\n`)).toThrow("assembled bootstrap Biome");
+  });
+  test("the assembled bootstrap rejects an assignment to a different binding", () => {
     expect(() =>
       inspect(`${variable}let other = false;\nother = true;\nconsole.log(state, other);\n`),
     ).toThrow("assembled bootstrap Biome");
