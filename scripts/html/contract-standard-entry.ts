@@ -53,6 +53,7 @@ export function contractStandardEntry(): void {
     ["scripts/runtime-assets/update_test.ts", undefined],
     ["scripts/runtime-assets/update-drawio_test.ts", undefined],
     ["scripts/runtime-assets/published-asset.ts", "!execute:scripts/release/module_packages.py"],
+    ["scripts/runtime-assets/published-arista.ts", "!execute:scripts/release/published_arista.py"],
   ])("actual bounded data or managed-source caller remains classified: %s", (name, child) => {
     const source = fs.readFileSync(path.join(import.meta.dir, "../..", name), "utf8");
     const references = sourceCode(source, { name, read: () => undefined });

@@ -120,6 +120,7 @@ class EvidenceScopeCases(MacWorkflowContractBase):
             "bfc837380ceca4025bf9f8e4c6fec7e666a74c25c8c242755de949dbc1d0718b",
             "eeb6ee4a7b8941b543715f07596c47f0bee8563d25450ef640176390fbad8502",
             "c3899cef46f58b9478e84f88c21686f5ba0e7488381ed6b7fb7e78ef224bdeb8",
+            "f21c3795922bbe6ce63d08aad854e21953b0e6f87085fc54ecefbaeac652f54d",
         )
         current_hash = EVIDENCE.workflow_digest(CI_PATH)
         self.assertTrue(EVIDENCE.workflow_scope_supported(CI_PATH))

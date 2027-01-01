@@ -59,8 +59,8 @@ export const RUNTIME_ASSET_COMPRESSOR_UNIT_PROGRAM = {
   callerSourceSha256: "375c606972ae3a9d171bc12a85126ff141d7166c82961a89d9183f9699b963c8",
   callerAstSha256: "cfb2244d45095e84c5652d7ac598d45b5b71196f5171b9663c9442348d59cf89",
   wrapper: "scripts/runtime-assets/runtime-package-asset-compressor.ts",
-  wrapperSourceSha256: "5f66e8d22affb5eb8f6a774c0997cdb73eb5098b446f3221f1d41580c9304763",
-  wrapperAstSha256: "facb42c2ca1db74898ccd2a494b427c4ba499316f745ab6f835635d51235744f",
+  wrapperSourceSha256: "3e52d3e22f39dcd92cecb2b03e61b008a9a453ee00164199775347129b2e54c5",
+  wrapperAstSha256: "ddf7dc209019deb2a029cffabc908a2a53ecc9a24f3c1492f975f86d3f5d0909",
   swcVersion: REVIEWED_SWC_VERSION,
 };
 

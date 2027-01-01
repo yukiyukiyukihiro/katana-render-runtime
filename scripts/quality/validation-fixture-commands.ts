@@ -14,6 +14,12 @@ export const sources = {
   "scripts/runtime-assets/runtime-asset-paths.ts": "export const pathsFixture = true;\n",
   "scripts/runtime-assets/runtime-asset-checksum.ts": "export const checksumFixture = true;\n",
   "scripts/runtime-assets/runtime-package-asset-compressor.ts": 'export const mode = "--check";\n',
+  "scripts/runtime-assets/arista-resource-archive.ts": "export const packageFixture = true;\n",
+  "scripts/runtime-assets/published-arista.ts": "export const packageFixture = true;\n",
+  "scripts/runtime-assets/package-compression.ts": "export const packageFixture = true;\n",
+  "scripts/runtime-assets/drawio-resource-archive.ts": "export const packageFixture = true;\n",
+  "scripts/runtime-assets/package-resource-files.ts": "export const packageFixture = true;\n",
+  "scripts/release/published_arista.py": "PACKAGE_FIXTURE = True\n",
   "scripts/tool_test.ts": 'import { test } from "bun:test"; test("value", () => {});\n',
   "scripts/helper.js": "export const helper = 1;\n",
   "scripts/tool_test.py":
