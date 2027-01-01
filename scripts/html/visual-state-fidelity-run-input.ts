@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright";
 import {
   assertCatalogManifestBinaryProof,
   CATALOG_CAPTURE_SCHEMA,
@@ -39,6 +38,7 @@ export async function runInputStateFidelity(
   const binarySha = sha256File(binary);
   const fixtureSha = sha256File(INPUT_STATE_FIXTURE);
   fs.mkdirSync(outputDirectory, { recursive: true });
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage();
   const results: VisualStateResult[] = [];

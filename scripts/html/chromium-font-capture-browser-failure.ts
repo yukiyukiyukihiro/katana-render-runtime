@@ -1,7 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { type Browser, type BrowserServer, chromium } from "playwright";
+import type { Browser, BrowserServer } from "playwright";
 import {
   assertExecutable,
   errorMessage,
@@ -29,6 +29,7 @@ export async function captureBrowser<T>(
     if (!process.spawnfile || fs.realpathSync(process.spawnfile) !== options.executablePath)
       throw new Error("observer Chrome executable path mismatch");
     assertExecutable(process.spawnfile, options.executableSha256);
+    const { chromium } = await import("playwright");
     browser = await chromium.connect(server.wsEndpoint());
     return { browser, captured: true, value: await options.capture(browser) };
   } catch (failure) {

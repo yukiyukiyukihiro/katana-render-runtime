@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright";
 import {
   type CatalogCaptureProducerContext,
   captureCatalogProducerContext,
@@ -91,6 +90,7 @@ async function captureCatalogStage90WithBrowser(
 ): Promise<
   Pick<CatalogStage90Capture, "conditions" | "fontIdentityCaptures" | "chromeRuntimeVersion">
 > {
+  const { chromium } = await import("playwright");
   const server = requestedChrome
     ? await chromium.launchServer({ executablePath: requestedChrome.path, headless: true })
     : await chromium.launchServer({ channel: "chrome", headless: true });

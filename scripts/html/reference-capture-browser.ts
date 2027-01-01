@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { type Browser, chromium } from "playwright";
+import type { Browser } from "playwright";
 import {
   assertExpectedInputSha,
   type BrowserMetadata,
@@ -61,6 +61,7 @@ export function createCaptureBrowser(): CaptureBrowser {
   let browser: Browser | undefined;
   return {
     async capture(options) {
+      const { chromium } = await import("playwright");
       browser ??= await chromium.launch({ channel: "chrome", headless: true });
       return captureWithBrowser(browser, options);
     },

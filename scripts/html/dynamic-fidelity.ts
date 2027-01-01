@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright";
 import {
   captureDynamicStatePair,
   captureKrrState,
@@ -34,6 +33,7 @@ export async function runDynamicFidelity(
   const threshold = fidelityThresholdForPhase(phase, minScore);
   const binarySha256 = sha256File(binary);
   fs.mkdirSync(outputDirectory, { recursive: true });
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage();
   const results: DynamicFidelityResult[] = [];

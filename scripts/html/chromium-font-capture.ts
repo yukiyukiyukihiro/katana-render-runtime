@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { chromium } from "playwright";
+import type { Browser } from "playwright";
 import {
   browserFailure,
   browserObservation,
@@ -27,7 +27,7 @@ export async function withObserverBrowser<T>(options: {
   executableSha256: string;
   tracePath: string;
   sessionId: string;
-  capture: (browser: Awaited<ReturnType<typeof chromium.connect>>) => Promise<T>;
+  capture: (browser: Browser) => Promise<T>;
 }): Promise<{
   value: T;
   trace: ChromiumFontTrace;
@@ -39,6 +39,7 @@ export async function withObserverBrowser<T>(options: {
   const argv = observerLaunchArguments(options.sessionId, options.tracePath);
   assertExecutable(options.executablePath, options.executableSha256);
   if (fs.existsSync(options.tracePath)) throw new Error("observer trace already exists");
+  const { chromium } = await import("playwright");
   const server = await chromium.launchServer({
     executablePath: options.executablePath,
     headless: true,
