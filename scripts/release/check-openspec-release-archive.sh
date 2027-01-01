@@ -168,7 +168,7 @@ run_archive_gate() {
 
 case "${1:-}" in
   --self-test)
-    source "$(dirname "${BASH_SOURCE[0]}")/openspec-archive-self-test.sh"
+    source "$(dirname "${BASH_SOURCE[0]}")/archive-gate-self-test.sh"
     run_archive_gate_self_test
     ;;
   *)
